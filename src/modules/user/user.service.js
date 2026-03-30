@@ -33,7 +33,7 @@ loginSuperAdminService : async ({ email, password }) => {
         userId: user._id,
         role: role?.name || "SUPER_ADMIN"
       },
-      process.env.JWT_SECRET,
+process.env.ACCESS_TOKEN_SECRET,
       { expiresIn: "15m" } // short life
     );
 
@@ -41,7 +41,7 @@ loginSuperAdminService : async ({ email, password }) => {
       {
         userId: user._id
       },
-      process.env.JWT_REFRESH_SECRET || "refreshsecret",
+  process.env.REFRESH_TOKEN_SECRET,
       { expiresIn: "7d" } // long life
     );
 
