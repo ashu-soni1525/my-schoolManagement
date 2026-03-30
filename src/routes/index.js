@@ -1,6 +1,11 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 
-router.get('/', (req, res) => res.json({ status: 'ok' }));
+const superAdminRoute = require("../modules/user/user.routes");
+
+router.get("/", (req, res) => res.json({ status: "ok" }));
+
+//  FIX HERE
+router.use("/super-admin", superAdminRoute);
 
 module.exports = router;
