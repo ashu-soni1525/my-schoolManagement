@@ -3,16 +3,21 @@ const Role = require("./role.model");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 module.exports ={
- loginSuperAdminService : async ({ email, password }) => {
+loginSuperAdminService : async ({ email, password }) => {
   try {
+    // 1. Find user
     const user = await User.findOne({ email });
 
     if (!user) {
       return { success: false, message: "Invalid email" };
     }
+
+    // 2. Check super admin
     if (user.school_id !== null) {
       return { success: false, message: "Not a Super Admin" };
     }
+
+    // 3. Compare password
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
@@ -22,21 +27,34 @@ module.exports ={
     // 4. Get role
     const role = await Role.findOne({ role_id: user._id });
 
-    // 5. Generate token
-    const token = jwt.sign(
+    // 5. Generate tokens
+    const accessToken = jwt.sign(
       {
         userId: user._id,
         role: role?.name || "SUPER_ADMIN"
       },
-      process.env.JWT_SECRET || "secret123",
-      { expiresIn: "1d" }
+      process.env.JWT_SECRET,
+      { expiresIn: "15m" } // short life
     );
+
+    const refreshToken = jwt.sign(
+      {
+        userId: user._id
+      },
+      process.env.JWT_REFRESH_SECRET || "refreshsecret",
+      { expiresIn: "7d" } // long life
+    );
+
+    // 6. Save refresh token in DB
+    user.refreshToken = refreshToken;
+    await user.save();
 
     return {
       success: true,
       message: "Login successful",
       data: {
-        token,
+        accessToken,
+        refreshToken,
         user: {
           id: user._id,
           name: user.name,

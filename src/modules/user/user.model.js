@@ -36,8 +36,9 @@ const userSchema = new mongoose.Schema(
   created_at: {
     type: Date,
     default: Date.now
-  }
-
+  },
+ accessToken: { type: String },
+  refreshToken: { type: String },
 },
 {
     timestamps: true ,
