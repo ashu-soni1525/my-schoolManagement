@@ -1,16 +1,11 @@
-const express = require("express")
-const router = express.Router()
+const express = require("express");
+const router = express.Router();
 
-const schoolController = require("./superadmin.controller")
-const { protectSuperAdmin } = require("../../middleware/auth.middleware")
-
+const schoolController = require("./superadmin.controller");
+const { protectSuperAdmin } = require("../../middleware/auth.middleware");
 
 // ─── Register School ─────────────────────────────────────────────
-router.post(
-  "/",
-protectSuperAdmin,
-  schoolController.registerSchool
-)
+router.post("/", protectSuperAdmin, schoolController.registerSchool);
 
 // ─── Get All Schools ─────────────────────────────────────────────
 // router.get(
@@ -32,4 +27,4 @@ protectSuperAdmin,
 //   schoolController.toggleSchoolStatus
 // )
 
-module.exports = router
+module.exports = router;

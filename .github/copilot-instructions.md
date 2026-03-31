@@ -7,6 +7,7 @@ This is a **multi-tenant School Management SaaS backend** built with Express.js.
 ### Key Architectural Patterns
 
 **Module-Based Organization**: Each feature domain (`school`, `student`, `assignment`, etc.) is self-contained in `/src/modules/<domain>/`:
+
 - `<domain>.routes.js` - Express route definitions
 - `<domain>.controller.js` - Request handlers
 - `<domain>.service.js` - Business logic
@@ -14,6 +15,7 @@ This is a **multi-tenant School Management SaaS backend** built with Express.js.
 - `<domain>.validation.js` - Input validation rules (optional)
 
 **Middleware Stack** (`/src/middleware/`):
+
 - `auth.middleware.js` - Authentication (currently placeholder)
 - `tenant.middleware.js` - Multi-tenant isolation
 - `role.middleware.js` - Role-based route protection
@@ -22,6 +24,7 @@ This is a **multi-tenant School Management SaaS backend** built with Express.js.
 - `validation.middleware.js` - Input validation
 
 **Cross-Domain Services** (`/src/services/`):
+
 - `email.service.js` - Email notifications
 - `paymentGateway.service.js` - Payment processing
 - `sms.service.js` - SMS notifications
@@ -52,16 +55,18 @@ Port configured via `PORT` env var in `/src/config/env.js`.
 ### Module Creation
 
 When adding a new domain feature:
+
 1. Create `/src/modules/<feature>/` directory
 2. Add: `<feature>.routes.js`, `.controller.js`, `.service.js`, `.model.js`
 3. Register routes in `/src/routes/index.js`
 4. Add validation in `<feature>.validation.js` if needed
 
 **Example Pattern** - See `school.routes.js`:
+
 ```javascript
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-router.get('/', (req, res) => res.json([]));
+router.get("/", (req, res) => res.json([]));
 module.exports = router;
 ```
 
@@ -74,21 +79,23 @@ module.exports = router;
 ### Response Format
 
 Use `/src/utils/response.js` helpers for consistency:
-```javascript
-const { success, error } = require('../utils/response');
 
-success(res, data);           // Returns { success: true, data }
-error(res, msg, status);      // Returns { success: false, error: msg }
+```javascript
+const { success, error } = require("../utils/response");
+
+success(res, data); // Returns { success: true, data }
+error(res, msg, status); // Returns { success: false, error: msg }
 ```
 
 ### Logging
 
 Use `/src/utils/logger.js`:
+
 ```javascript
-const logger = require('../utils/logger');
-logger.info('Message');
-logger.warn('Warning');
-logger.error('Error');
+const logger = require("../utils/logger");
+logger.info("Message");
+logger.warn("Warning");
+logger.error("Error");
 ```
 
 ## Project-Specific Conventions
@@ -96,12 +103,16 @@ logger.error('Error');
 ### Middleware Composition Pattern
 
 Higher-order functions for parameterized middleware:
+
 ```javascript
 // /src/middleware/role.middleware.js
-module.exports = (roles = []) => (req, res, next) => next();
+module.exports =
+  (roles = []) =>
+  (req, res, next) =>
+    next();
 
 // Usage in routes
-router.get('/', roleMiddleware(['ADMIN']), controller.getAll);
+router.get("/", roleMiddleware(["ADMIN"]), controller.getAll);
 ```
 
 ### Tenant Isolation
@@ -111,6 +122,7 @@ Multi-tenant architecture - `tenant.middleware.js` extracts tenant context from 
 ### RBAC Structure
 
 Three models support permission system (`/src/modules/rbac/`):
+
 - `role.model.js` - Role definitions
 - `permission.model.js` - Permissions
 - `rolePermission.model.js` - Role-permission mapping
@@ -121,6 +133,7 @@ Check these models when implementing permission features.
 ### Background Jobs
 
 Jobs in `/src/jobs/`:
+
 - `feeReminder.job.js` - Scheduled fee reminders
 - `subscriptionExpiry.job.js` - Subscription expiration handling
 
@@ -148,6 +161,7 @@ All services are stubbed; implement with actual providers during development.
 ### Database
 
 Connection managed in `/src/database/connection.js`:
+
 - `migrate()` - Run migrations
 - `seed()` - Populate seed data
 
@@ -179,16 +193,16 @@ npm start
 
 ## Key Files Reference
 
-| File | Purpose |
-|------|---------|
-| `src/app.js` | Express app setup, middleware registration |
-| `src/server.js` | HTTP server initialization |
-| `src/routes/index.js` | Route registration hub |
-| `src/config/env.js` | Environment configuration |
-| `src/utils/response.js` | Response helper functions |
-| `src/database/connection.js` | Database connection & migrations |
-| `src/modules/rbac/` | Role and permission system |
-| `src/modules/auth/` | Authentication logic (to be implemented) |
+| File                         | Purpose                                    |
+| ---------------------------- | ------------------------------------------ |
+| `src/app.js`                 | Express app setup, middleware registration |
+| `src/server.js`              | HTTP server initialization                 |
+| `src/routes/index.js`        | Route registration hub                     |
+| `src/config/env.js`          | Environment configuration                  |
+| `src/utils/response.js`      | Response helper functions                  |
+| `src/database/connection.js` | Database connection & migrations           |
+| `src/modules/rbac/`          | Role and permission system                 |
+| `src/modules/auth/`          | Authentication logic (to be implemented)   |
 
 ---
 
