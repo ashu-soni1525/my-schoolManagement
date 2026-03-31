@@ -34,11 +34,11 @@ phone:{
     minlength: 6
   },
 
-  role: {
-    type: String,
-    enum: ["admin"],
-    default: "admin"
-  },
+  // role: {
+  //   type: String,
+  //   enum: ["admin"],
+  //   default: "admin"
+  // },
 isActive:{
     type:Boolean,
     required:true

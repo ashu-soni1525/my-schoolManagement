@@ -2,6 +2,8 @@
 const crypto = require("crypto")
 const SchoolModel = require("../../modules/super-admin/school.model")
 const AdminModel = require("../../modules/super-admin/admin.model")
+const userModel = require("../user/user.model")
+const roleModel = require("../user/role.model")
 
 const generateTempPassword = () => {
   const rand = crypto.randomBytes(4).toString("hex").toUpperCase()
@@ -43,7 +45,7 @@ const schoolService = {
     })
 
     // Check duplicate admin
-    const existingAdmin = await AdminModel.findOne({ email: adminEmail })
+    const existingAdmin = await userModel.findOne({   $or: [{ email: adminEmail }, { phone :adminPhone}], })
 
     if (existingAdmin) {
 
@@ -62,10 +64,21 @@ const schoolService = {
       email: adminEmail,
       phone: adminPhone || null,
       password: tempPassword,
-      role: "admin",
+      // role: "admin",
       isActive: true,
     })
+if (!admin) {
+      // await SchoolModel.findByIdAndDelete(school._id)
 
+      const err = new Error("ADMIN_CREATION_FAILED")
+      err.statusCode = 500
+      throw err
+    } 
+    await roleModel.create({
+      school_id: school._id,
+      userId: admin._id,
+      name: "ADMIN",
+    });
     return {
       school,
       admin: {

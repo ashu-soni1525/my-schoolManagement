@@ -34,14 +34,14 @@ loginSuperAdminService : async ({ email, password }) => {
         role: role?.name || "SUPER_ADMIN"
       },
 process.env.ACCESS_TOKEN_SECRET,
-      { expiresIn: "15m" } // short life
+      { expiresIn: "7d" } // short life
     );
 
     const refreshToken = jwt.sign(
       {
         userId: user._id
       },
-  process.env.REFRESH_TOKEN_SECRET,
+  process.env.JWT_SECRET_REFRESH,
       { expiresIn: "7d" } // long life
     );
 
@@ -57,9 +57,9 @@ process.env.ACCESS_TOKEN_SECRET,
         refreshToken,
         user: {
           id: user._id,
-          name: user.name,
+          // name: user.name,
           email: user.email,
-          role: role?.name || "SUPER_ADMIN"
+          // role: role?.name || "SUPER_ADMIN"
         }
       }
     };
