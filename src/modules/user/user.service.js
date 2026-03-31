@@ -7,7 +7,7 @@ module.exports = {
     try {
       // 1. Find user
       const user = await User.findOne({ email })
-console.log(user, 'user found')
+      console.log(user, 'user found')
       if (!user) {
         return { success: false, message: 'Invalid email' }
       }
@@ -68,5 +68,4 @@ console.log(user, 'user found')
       }
     }
   },
- 
 }

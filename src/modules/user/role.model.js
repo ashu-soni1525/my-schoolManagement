@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose')
 
 const roleSchema = new mongoose.Schema(
   {
@@ -28,8 +28,8 @@ const roleSchema = new mongoose.Schema(
   {
     timestamps: true,
     versionKey: false,
-  },
-);
+  }
+)
 
 // ✅ Unique email index
-module.exports = mongoose.model("Role", roleSchema);
+module.exports = mongoose.model('Role', roleSchema)
