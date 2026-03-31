@@ -1,8 +1,8 @@
-// module.exports = (req, res, next) => {
-//   // placeholder auth
-//   next()
-// }
+const jwt = require('jsonwebtoken')
 
+const SuperAdmin = require('../modules/user/user.model')
+
+// ─── Protect SuperAdmin routes ────────────────────────────────────────────────
 const protectSuperAdmin = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization
@@ -19,7 +19,6 @@ const protectSuperAdmin = async (req, res, next) => {
     let decoded
     try {
       decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
-      console.log(decoded)
     } catch (err) {
       const message =
         err.name === 'TokenExpiredError' ? 'Access token expired.' : 'Invalid access token.'

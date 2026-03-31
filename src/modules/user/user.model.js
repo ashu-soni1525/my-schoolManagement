@@ -7,7 +7,11 @@ const userSchema = new mongoose.Schema(
       ref: 'School',
       default: null, // NULL = super_admin
     },
-
+    phone: {
+      type: Number,
+      required: true,
+      unique: true,
+    },
     name: {
       type: String,
       required: true,
@@ -33,10 +37,6 @@ const userSchema = new mongoose.Schema(
       default: 'active',
     },
 
-    created_at: {
-      type: Date,
-      default: Date.now,
-    },
     accessToken: { type: String },
     refreshToken: { type: String },
   },

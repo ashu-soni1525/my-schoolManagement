@@ -27,7 +27,7 @@ const seedSuperAdmin = async () => {
 
       await roleModel.create({
         school_id: null,
-        role_id: admin._id,
+        userId: admin._id,
         name: 'SUPER_ADMIN',
       })
 
