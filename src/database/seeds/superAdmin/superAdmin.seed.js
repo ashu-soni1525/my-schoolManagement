@@ -21,6 +21,7 @@ const seedSuperAdmin = async () => {
       admin = await User.create({
         name: 'Super Admin',
         email: process.env.SUPERADMIN_SEED_EMAIL,
+        phone: process.env.SUPERADMIN_SEED_PHONE,
         password: hashedPassword,
         school_id: null,
       })

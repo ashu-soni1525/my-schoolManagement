@@ -5,7 +5,7 @@ const userSchema = new mongoose.Schema(
     school_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'School',
-      default: null, // NULL = super_admin
+     
     },
     phone: {
       type: Number,

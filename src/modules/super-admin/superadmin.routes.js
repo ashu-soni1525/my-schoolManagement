@@ -5,7 +5,7 @@ const schoolController = require('./superadmin.controller')
 const { protectSuperAdmin } = require('../../middleware/auth.middleware')
 
 // ─── Register School ─────────────────────────────────────────────
-router.post('/', protectSuperAdmin, schoolController.registerSchool)
+router.post('/school-reg', protectSuperAdmin, schoolController.registerSchool)
 
 // ─── Get All Schools ─────────────────────────────────────────────
 // router.get(

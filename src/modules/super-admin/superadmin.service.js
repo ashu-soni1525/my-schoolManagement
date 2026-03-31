@@ -40,6 +40,9 @@ const schoolService = {
       isActive: true,
       registeredBy: superAdminId,
     })
+    if(!school){
+      throw new AppError(500, 'School creation failed')
+    }
 
     // Check duplicate admin
     const existingAdmin = await userModel.findOne({
@@ -55,23 +58,17 @@ const schoolService = {
     }
 
     const tempPassword = generateTempPassword()
-
-    const admin = await AdminModel.create({
-      schoolId: school._id,
+console.log(school,"school")
+ const admin =  await userModel.create({
+      school_id: school._id,
       name: adminName,
       email: adminEmail,
       phone: adminPhone || null,
       password: tempPassword,
-      // role: "admin",
+     
       isActive: true,
     })
-    if (!admin) {
-      // await SchoolModel.findByIdAndDelete(school._id)
-
-      const err = new Error('ADMIN_CREATION_FAILED')
-      err.statusCode = 500
-      throw err
-    }
+  
     await roleModel.create({
       school_id: school._id,
       userId: admin._id,

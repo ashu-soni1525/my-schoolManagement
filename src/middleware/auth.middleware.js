@@ -19,6 +19,7 @@ const protectSuperAdmin = async (req, res, next) => {
     let decoded
     try {
       decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
+      console.log(decoded, 'decoded token')
     } catch (err) {
       const message =
         err.name === 'TokenExpiredError' ? 'Access token expired.' : 'Invalid access token.'
@@ -32,7 +33,7 @@ const protectSuperAdmin = async (req, res, next) => {
       })
     }
 
-    const superAdmin = await SuperAdmin.findById(decoded._id)
+    const superAdmin = await SuperAdmin.findById(decoded.userId)
 
     if (!superAdmin) {
       return res.status(401).json({

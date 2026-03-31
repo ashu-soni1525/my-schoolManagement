@@ -4,7 +4,7 @@ const schoolController = {
   // ─── Register School ─────────────────────────────
   registerSchool: async (req, res, next) => {
     try {
-      const superAdminId = req.user._id
+      const superAdminId = req.user.userId
 
       const school = await schoolService.registerSchool({
         ...req.body,
