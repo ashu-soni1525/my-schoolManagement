@@ -7,7 +7,7 @@ const validationRule = require('../../validations/superAdmin/schoolRegistration'
 
 router.use(protectSuperAdmin)
 // ─── Register School ─────────────────────────────────────────────
-router.post('/school-reg',validationRule.validate('addSchool'), schoolController.registerSchool)
+router.post('/school-reg', validationRule.validate('addSchool'), schoolController.registerSchool)
 
 // ─── Get All Schools ─────────────────────────────────────────────
 router.get('/schools', schoolController.getAllSchools)

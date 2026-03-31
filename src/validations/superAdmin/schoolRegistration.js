@@ -3,14 +3,9 @@ const { validatorMiddleware } = require('../../middleware/error.middleware')
 
 module.exports.validate = (method) => {
   switch (method) {
-
     case 'addSchool': {
       return [
-
-        body('name')
-          .trim()
-          .notEmpty()
-          .withMessage('Name is required'),
+        body('name').trim().notEmpty().withMessage('Name is required'),
 
         body('email')
           .trim()
@@ -25,15 +20,9 @@ module.exports.validate = (method) => {
           .isMobilePhone()
           .withMessage('Invalid phone number'),
 
-        body('address')
-          .trim()
-          .notEmpty()
-          .withMessage('Address is required'),
+        body('address').trim().notEmpty().withMessage('Address is required'),
 
-        body('adminName')
-          .trim()
-          .notEmpty()
-          .withMessage('Admin name is required'),
+        body('adminName').trim().notEmpty().withMessage('Admin name is required'),
 
         body('adminEmail')
           .trim()
@@ -48,9 +37,8 @@ module.exports.validate = (method) => {
           .isMobilePhone()
           .withMessage('Invalid admin phone'),
 
-        validatorMiddleware
+        validatorMiddleware,
       ]
     }
-
   }
 }

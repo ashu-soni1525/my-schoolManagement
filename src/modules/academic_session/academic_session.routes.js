@@ -11,16 +11,8 @@ router.post(
   validationRule.validate('addSession'),
   academicSessionController.createSession
 )
-router.get(
-  '/:schoolId',
-  protectSuperAdmin,
-  academicSessionController.getAllSessionsController
-)
-router.get(
-  '/session/:id',
-  protectSuperAdmin,
-  academicSessionController.getSessionByIdController
-)
+router.get('/:schoolId', protectSuperAdmin, academicSessionController.getAllSessionsController)
+router.get('/session/:id', protectSuperAdmin, academicSessionController.getSessionByIdController)
 router.put(
   '/session/:id',
   protectSuperAdmin,
