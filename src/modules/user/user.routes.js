@@ -1,4 +1,9 @@
-const express = require('express');
-const router = express.Router();
-router.get('/', (req, res) => res.json([]));
-module.exports = router;
+const express = require("express")
+const { login } = require("./user.controller")
+
+const router = express.Router()
+
+
+router.post('/',login)
+
+module.exports = router
