@@ -123,9 +123,7 @@ const schoolService = {
     const school = await SchoolModel.findById(id).populate('registeredBy', 'name email')
 
     if (!school) {
-      const err = new Error('SCHOOL_NOT_FOUND')
-      err.statusCode = 404
-      throw err
+      throw new AppError(404, 'school not found')
     }
 
     return school
@@ -134,11 +132,11 @@ const schoolService = {
   // ─── Toggle Status ─────────────────────────────
   toggleSchoolStatus: async (id, isActive) => {
     const school = await SchoolModel.findByIdAndUpdate(id, { isActive }, { new: true })
-    await AdminModel.findOneAndUpdate({ schoolId: id }, { isActive }, { new: true })
+    let status = isActive ? 'active' : 'inactive'
+
+    await userModel.findOneAndUpdate({ school_id: id }, { status }, { new: true })
     if (!school) {
-      const err = new Error('SCHOOL_NOT_FOUND')
-      err.statusCode = 404
-      throw err
+      throw new AppError(404, 'school not found')
     }
 
     return school

@@ -58,6 +58,8 @@ module.exports = {
           user: {
             id: user._id,
             email: user.email,
+            role: role?.name,
+            // role: role?.name || "SUPER_ADMIN"
           },
         },
       }

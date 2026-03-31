@@ -1,3 +1,4 @@
+const schoolService = require('./superadmin.service')
 const superAdminService = require('./superadmin.service')
 
 const superAdminController = {
@@ -13,7 +14,7 @@ const superAdminController = {
 
       return res.status(201).json({
         success: true,
-        message: 'SCHOOL_REGISTERED_SUCCESS',
+        message: 'School registered successfully',
         data: school,
       })
     } catch (error) {
@@ -37,7 +38,11 @@ const superAdminController = {
         isActive,
       })
 
-      return res.status(200).json(responseData('SCHOOLS_FETCHED_SUCCESS', result, req, true))
+      return res.status(200).send({
+        success: true,
+        message: 'Schools fetched successfully',
+        data: result,
+      })
     } catch (error) {
       next(error)
     }
@@ -48,9 +53,12 @@ const superAdminController = {
     try {
       const { id } = req.params
 
-      const school = await superAdminService.getSchoolById(id)
-
-      return res.status(200).json(responseData('SCHOOL_FETCHED_SUCCESS', school, req, true))
+      const school = await schoolService.getSchoolById(id)
+      return res.status(200).send({
+        success: true,
+        message: 'School fetched successfully',
+        data: school,
+      })
     } catch (error) {
       next(error)
     }
@@ -64,7 +72,11 @@ const superAdminController = {
 
       const school = await superAdminService.toggleSchoolStatus(id, isActive)
 
-      return res.status(200).json(responseData('SCHOOL_STATUS_UPDATED', school, req, true))
+      return res.status(200).send({
+        success: true,
+        message: `School ${isActive ? 'activated' : 'deactivated'} successfully`,
+        data: school,
+      })
     } catch (error) {
       next(error)
     }

@@ -1,6 +1,5 @@
 const jwt = require('jsonwebtoken')
 
-const SuperAdmin = require('../modules/user/user.model')
 const userModel = require('../modules/user/user.model')
 const roleModel = require('../modules/user/role.model')
 
@@ -51,7 +50,7 @@ const protectSuperAdmin = async (req, res, next) => {
       })
     }
 
-    // const user = await SuperAdmin.findById(decoded.userId)
+    // const user = await userModel.findById(decoded.userId)
 
     // if (!user) {
     //   return res.status(401).json({

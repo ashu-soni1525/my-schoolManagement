@@ -1,5 +1,5 @@
 const mongoose = require('mongoose')
-
+const bcrypt = require('bcrypt')
 const userSchema = new mongoose.Schema(
   {
     school_id: {
@@ -44,6 +44,9 @@ const userSchema = new mongoose.Schema(
     versionKey: false,
   }
 )
-
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return
+  this.password = await bcrypt.hash(this.password, 12)
+})
 //  Unique email index
 module.exports = mongoose.model('User', userSchema)

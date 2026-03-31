@@ -1,30 +1,20 @@
 const express = require('express')
 const router = express.Router()
 const superAdminController = require('./superadmin.controller')
-const { protectSuperAdmin } = require('../../middleware/auth.middleware')
 
+const { protectSuperAdmin } = require('../../middleware/auth.middleware')
+router.use(protectSuperAdmin)
 // ─── Register School ─────────────────────────────────────────────
-router.post('/', protectSuperAdmin, superAdminController.registerSchool)
+router.post('/school-reg', superAdminController.registerSchool)
 
 // ─── Get All Schools ─────────────────────────────────────────────
-// router.get(
-//   "/",
-//   protectSuperAdmin,authorize("SUPER_ADMIN"),
-//   schoolController.getAllSchools
-// )
+router.get('/schools', superAdminController.getAllSchools)
 
 // // // ─── Get Single School ───────────────────────────────────────────
-// router.get(
-//   "/:id", protectSuperAdmin,authorize("SUPER_ADMIN"),
-//   schoolController.getSchoolById
-// )
+router.get('/school/:id', superAdminController.getSchoolById)
 
 // // // ─── Activate / Deactivate School ────────────────────────────────
-// router.patch(
-//   "/:id/status",
-//   protectSuperAdmin,authorize("SUPER_ADMIN"),
-//   schoolController.toggleSchoolStatus
-// )
+router.patch('/:id/status', protectSuperAdmin, superAdminController.toggleSchoolStatus)
 
 //////////---------CREATE ROLE BY ADMIN---------//////////
 
