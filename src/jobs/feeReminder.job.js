@@ -1,1 +1,1 @@
-module.exports = async function feeReminder() {};
+module.exports = async function feeReminder() {}

@@ -1,12 +1,13 @@
-const crypto = require("crypto");
-const SchoolModel = require("../../modules/super-admin/school.model");
-const AdminModel = require("../../modules/super-admin/admin.model");
-const RoleModel = require("../user/role.model");
+const crypto = require('crypto')
+const SchoolModel = require('../../modules/super-admin/school.model')
+const AdminModel = require('../../modules/super-admin/admin.model')
+const userModel = require('../user/user.model')
+const roleModel = require('../user/role.model')
 
 const generateTempPassword = () => {
-  const rand = crypto.randomBytes(4).toString("hex").toUpperCase();
-  return `Sms@${rand}`;
-};
+  const rand = crypto.randomBytes(4).toString('hex').toUpperCase()
+  return `Sms@${rand}`
+}
 
 const schoolService = {
   registerSchool: async ({
@@ -25,9 +26,9 @@ const schoolService = {
     });
 
     if (existingSchool) {
-      const err = new Error("SCHOOL_ALREADY_EXISTS");
-      err.statusCode = 409;
-      throw err;
+      const err = new Error('SCHOOL_ALREADY_EXISTS')
+      err.statusCode = 409
+      throw err
     }
 
     // Create school
@@ -38,31 +39,41 @@ const schoolService = {
       address,
       isActive: true,
       registeredBy: superAdminId,
-    });
-
-    // Check duplicate admin
-    const existingAdmin = await AdminModel.findOne({ email: adminEmail });
-
-    if (existingAdmin) {
-      await SchoolModel.findByIdAndDelete(school._id);
-
-      const err = new Error("ADMIN_EMAIL_ALREADY_EXISTS");
-      err.statusCode = 409;
-      throw err;
+    })
+    if (!school) {
+      throw new AppError(500, 'School creation failed')
     }
 
-    const tempPassword = generateTempPassword();
+    // Check duplicate admin
+    const existingAdmin = await userModel.findOne({
+      $or: [{ email: adminEmail }, { phone: adminPhone }],
+    })
 
-    const admin = await AdminModel.create({
-      schoolId: school._id,
+    if (existingAdmin) {
+      await SchoolModel.findByIdAndDelete(school._id)
+
+      const err = new Error('ADMIN_EMAIL_ALREADY_EXISTS')
+      err.statusCode = 409
+      throw err
+    }
+
+    const tempPassword = generateTempPassword()
+    // console.log(school, 'school')
+    const admin = await userModel.create({
+      school_id: school._id,
       name: adminName,
       email: adminEmail,
       phone: adminPhone || null,
       password: tempPassword,
-      role: "admin",
+
       isActive: true,
     });
 
+    await roleModel.create({
+      school_id: school._id,
+      userId: admin._id,
+      name: 'ADMIN',
+    })
     return {
       school,
       admin: {
@@ -74,24 +85,24 @@ const schoolService = {
   },
 
   // ─── Get All Schools ─────────────────────────────
-  getAllSchools: async ({ page = 1, limit = 20, search = "", isActive }) => {
-    const query = {};
+  getAllSchools: async ({ page = 1, limit = 20, search = '', isActive }) => {
+    const query = {}
 
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-      ];
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+      ]
     }
 
-    if (typeof isActive === "boolean") query.isActive = isActive;
+    if (typeof isActive === 'boolean') query.isActive = isActive
 
     const skip = (page - 1) * limit;
 
     const total = await SchoolModel.countDocuments(query);
 
     const schools = await SchoolModel.find(query)
-      .populate("registeredBy", "name email")
+      .populate('registeredBy', 'name email')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
@@ -109,15 +120,12 @@ const schoolService = {
 
   // ─── Get School By ID ─────────────────────────────
   getSchoolById: async (id) => {
-    const school = await SchoolModel.findById(id).populate(
-      "registeredBy",
-      "name email",
-    );
+    const school = await SchoolModel.findById(id).populate('registeredBy', 'name email')
 
     if (!school) {
-      const err = new Error("SCHOOL_NOT_FOUND");
-      err.statusCode = 404;
-      throw err;
+      const err = new Error('SCHOOL_NOT_FOUND')
+      err.statusCode = 404
+      throw err
     }
 
     return school;
@@ -125,20 +133,12 @@ const schoolService = {
 
   // ─── Toggle Status ─────────────────────────────
   toggleSchoolStatus: async (id, isActive) => {
-    const school = await SchoolModel.findByIdAndUpdate(
-      id,
-      { isActive },
-      { new: true },
-    );
-    await AdminModel.findOneAndUpdate(
-      { schoolId: id },
-      { isActive },
-      { new: true },
-    );
+    const school = await SchoolModel.findByIdAndUpdate(id, { isActive }, { new: true })
+    await AdminModel.findOneAndUpdate({ schoolId: id }, { isActive }, { new: true })
     if (!school) {
-      const err = new Error("SCHOOL_NOT_FOUND");
-      err.statusCode = 404;
-      throw err;
+      const err = new Error('SCHOOL_NOT_FOUND')
+      err.statusCode = 404
+      throw err
     }
 
     return school;

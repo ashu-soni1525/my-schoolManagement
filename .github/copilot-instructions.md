@@ -64,10 +64,10 @@ When adding a new domain feature:
 **Example Pattern** - See `school.routes.js`:
 
 ```javascript
-const express = require("express");
-const router = express.Router();
-router.get("/", (req, res) => res.json([]));
-module.exports = router;
+const express = require('express')
+const router = express.Router()
+router.get('/', (req, res) => res.json([]))
+module.exports = router
 ```
 
 ### Configuration & Environment
@@ -81,10 +81,10 @@ module.exports = router;
 Use `/src/utils/response.js` helpers for consistency:
 
 ```javascript
-const { success, error } = require("../utils/response");
+const { success, error } = require('../utils/response')
 
-success(res, data); // Returns { success: true, data }
-error(res, msg, status); // Returns { success: false, error: msg }
+success(res, data) // Returns { success: true, data }
+error(res, msg, status) // Returns { success: false, error: msg }
 ```
 
 ### Logging
@@ -92,10 +92,10 @@ error(res, msg, status); // Returns { success: false, error: msg }
 Use `/src/utils/logger.js`:
 
 ```javascript
-const logger = require("../utils/logger");
-logger.info("Message");
-logger.warn("Warning");
-logger.error("Error");
+const logger = require('../utils/logger')
+logger.info('Message')
+logger.warn('Warning')
+logger.error('Error')
 ```
 
 ## Project-Specific Conventions
@@ -109,10 +109,10 @@ Higher-order functions for parameterized middleware:
 module.exports =
   (roles = []) =>
   (req, res, next) =>
-    next();
+    next()
 
 // Usage in routes
-router.get("/", roleMiddleware(["ADMIN"]), controller.getAll);
+router.get('/', roleMiddleware(['ADMIN']), controller.getAll)
 ```
 
 ### Tenant Isolation

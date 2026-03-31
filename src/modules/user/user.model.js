@@ -4,10 +4,13 @@ const userSchema = new mongoose.Schema(
   {
     school_id: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "School",
-      default: null, // NULL = super_admin
+      ref: 'School',
     },
-
+    phone: {
+      type: Number,
+      required: true,
+      unique: true,
+    },
     name: {
       type: String,
       required: true,
@@ -29,22 +32,18 @@ const userSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["active", "inactive", "blocked"],
-      default: "active",
+      enum: ['active', 'inactive', 'blocked'],
+      default: 'active',
     },
 
-    created_at: {
-      type: Date,
-      default: Date.now,
-    },
     accessToken: { type: String },
     refreshToken: { type: String },
   },
   {
     timestamps: true,
     versionKey: false,
-  },
-);
+  }
+)
 
 //  Unique email index
 module.exports = mongoose.model("User", userSchema);

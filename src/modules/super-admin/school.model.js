@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose')
 const schoolSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, unique: true },
@@ -7,9 +7,9 @@ const schoolSchema = new mongoose.Schema(
     address: { type: String },
 
     isActive: { type: Boolean, default: true },
-    registeredBy: { type: mongoose.Schema.Types.ObjectId, ref: "SuperAdmin" },
+    registeredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'SuperAdmin' },
   },
-  { timestamps: true },
-);
+  { timestamps: true }
+)
 
-module.exports = mongoose.model("School", schoolSchema);
+module.exports = mongoose.model('School', schoolSchema)

@@ -1,1 +1,1 @@
-module.exports = async function subscriptionExpiry() {};
+module.exports = async function subscriptionExpiry() {}

@@ -1,7 +1,8 @@
-const jwt = require("jsonwebtoken");
+const jwt = require('jsonwebtoken')
 
-const User = require("../modules/user/user.model");
-const Role = require("../modules/user/role.model");
+const SuperAdmin = require('../modules/user/user.model');
+const userModel = require('../modules/user/user.model');
+const roleModel = require('../modules/user/role.model');
 
 // ─── Protect SuperAdmin routes ────────────────────────────────────────────────
 const protectSuperAdmin = async (req, res, next) => {
@@ -22,19 +23,16 @@ const protectSuperAdmin = async (req, res, next) => {
     // 3. Verify Token
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+      decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
+      console.log(decoded, 'decoded token')
     } catch (err) {
-      return res.status(401).json({
-        success: false,
-        message:
-          err.name === "TokenExpiredError"
-            ? "Access token expired."
-            : "Invalid access token.",
-      });
+      const message =
+        err.name === 'TokenExpiredError' ? 'Access token expired.' : 'Invalid access token.'
+      return res.status(401).json({ success: false, message })
     }
 
     // 4. Find User
-    const user = await User.findById(decoded.userId);
+    const user = await userModel.findById(decoded.userId);
     console.log(user, "--------user");
     if (!user) {
       return res.status(401).json({
@@ -44,7 +42,7 @@ const protectSuperAdmin = async (req, res, next) => {
     }
 
     // 5. Check Role (SUPER_ADMIN)
-    const role = await Role.findOne({ userId: user._id });
+    const role = await roleModel.findOne({ userId: user._id });
     console.log(role, "--------role");
     if (!role || role.name !== "SUPER_ADMIN") {
       return res.status(403).json({
@@ -53,17 +51,20 @@ const protectSuperAdmin = async (req, res, next) => {
       });
     }
 
-    // 6. Attach user to request
-    req.user = user;
+    // const user = await SuperAdmin.findById(decoded.userId)
 
-    next();
-  } catch (error) {
-    console.error("protectSuperAdmin error:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error",
-    });
+    // if (!user) {
+    //   return res.status(401).json({
+    //     success: false,
+    //     message: 'SuperAdmin not found or account deactivated.',
+    //   })
+    // }
+    // console.log(superAdmin,"wesdhux")
+    req.user = user
+    next()
+  } catch (err) {
+    next(err)
   }
 };
 
-module.exports = { protectSuperAdmin };
+module.exports = { protectSuperAdmin }
