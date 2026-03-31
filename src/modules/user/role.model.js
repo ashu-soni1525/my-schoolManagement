@@ -19,6 +19,11 @@ const roleSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+
+    created_at: {
+      type: Date,
+      default: Date.now,
+    },
   },
   {
     timestamps: true,
