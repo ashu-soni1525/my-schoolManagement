@@ -1,7 +1,10 @@
-const User = require('../../../modules/user/user.model');
-const roleModel = require('../../../modules/user/role.model');
+const User = require("../../../modules/user/user.model");
+const roleModel = require("../../../modules/user/role.model");
 const bcrypt = require("bcrypt");
-const { generateAccessToken, generateRefreshToken } = require('../../../utils/generate.token');
+const {
+  generateAccessToken,
+  generateRefreshToken,
+} = require("../../../utils/generate.token");
 
 const seedSuperAdmin = async () => {
   try {
@@ -21,7 +24,7 @@ const seedSuperAdmin = async () => {
 
       const hashedPassword = await bcrypt.hash(
         process.env.SUPERADMIN_SEED_PASSWORD,
-        12
+        12,
       );
 
       admin = await User.create({
@@ -57,7 +60,7 @@ const seedSuperAdmin = async () => {
         accessToken: accessToken,
         refreshToken: refreshToken,
       },
-      { new: true }
+      { new: true },
     );
 
     console.log("🔐 Access Token:", accessToken);

@@ -1,15 +1,10 @@
-const express = require("express")
-const router = express.Router()
-const superAdminController = require("./superadmin.controller")
-const { protectSuperAdmin } = require("../../middleware/auth.middleware")
-
+const express = require("express");
+const router = express.Router();
+const superAdminController = require("./superadmin.controller");
+const { protectSuperAdmin } = require("../../middleware/auth.middleware");
 
 // ─── Register School ─────────────────────────────────────────────
-router.post(
-  "/",
-protectSuperAdmin,
-  superAdminController.registerSchool
-)
+router.post("/", protectSuperAdmin, superAdminController.registerSchool);
 
 // ─── Get All Schools ─────────────────────────────────────────────
 // router.get(
@@ -31,14 +26,12 @@ protectSuperAdmin,
 //   schoolController.toggleSchoolStatus
 // )
 
-
 //////////---------CREATE ROLE BY ADMIN---------//////////
 
+router.post("/role", superAdminController.createRole);
+router.get("/role", superAdminController.getRoles);
+router.get("/role/:id", superAdminController.getRoleById);
+router.put("/role/:id", superAdminController.updateRole);
+router.delete("/role/:id", superAdminController.deleteRole);
 
-router.post("/role", superAdminController.createRole)
-router.get("/role", superAdminController.getRoles)
-router.get("/role/:id", superAdminController.getRoleById)
-router.put("/role/:id", superAdminController.updateRole)
-router.delete("/role/:id", superAdminController.deleteRole)
-
-module.exports = router
+module.exports = router;

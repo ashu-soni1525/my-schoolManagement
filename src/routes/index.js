@@ -9,6 +9,6 @@ router.get("/", (req, res) => res.json({ status: "ok" }));
 //  FIX HERE
 ///////////----------super admin routes----------///////////
 router.use("/super-admin", superAdminRoute);
-router.use('/superadmin/school', superAdminSchoolROutes)
+router.use("/superadmin/school", superAdminSchoolROutes);
 
 module.exports = router;
