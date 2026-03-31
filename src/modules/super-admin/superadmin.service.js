@@ -143,7 +143,7 @@ const schoolService = {
   },
 
   //////////---------CREATE ROLE BY ADMIN---------//////////
-  createRole: async ({ school_id, name,userId }) => {
+  createRole: async ({ school_id, name, userId }) => {
     const existing = await roleModel.findOne({
       school_id: school_id || null,
       name,
@@ -165,92 +165,90 @@ const schoolService = {
   },
 
   // GET ALL ROLES
-getRoles: async (school_id) => {
-  let query = {}
+  getRoles: async (school_id) => {
+    let query = {}
 
-  if (school_id) {
-    // ✅ Admin → get global + school roles
-    query = {
-      $or: [
-        { school_id: { $eq: null } }, // global roles
-        { school_id: school_id },     // school roles
-      ],
+    if (school_id) {
+      // ✅ Admin → get global + school roles
+      query = {
+        $or: [
+          { school_id: { $eq: null } }, // global roles
+          { school_id: school_id }, // school roles
+        ],
+      }
+    } else {
+      // ✅ SuperAdmin → only global roles
+      query = {
+        school_id: { $eq: null },
+      }
     }
-  } else {
-    // ✅ SuperAdmin → only global roles
-    query = {
-      school_id: { $eq: null },
-    }
-  }
 
-  const roles = await roleModel
-    .find(query)
-    .sort({ createdAt: -1 })
+    const roles = await roleModel.find(query).sort({ createdAt: -1 })
 
-  return roles
-},
+    return roles
+  },
   // GET SINGLE ROLE
-getRoleById: async (id, school_id) => {
-  const role = await roleModel.findOne({
-    _id: id,
-    school_id: school_id || null,
-  })
+  getRoleById: async (id, school_id) => {
+    const role = await roleModel.findOne({
+      _id: id,
+      school_id: school_id || null,
+    })
 
-  if (!role) {
-    const err = new Error('ROLE_NOT_FOUND')
-    err.statusCode = 404
-    throw err
-  }
+    if (!role) {
+      const err = new Error('ROLE_NOT_FOUND')
+      err.statusCode = 404
+      throw err
+    }
 
-  return role
-},
-updateRole: async (id, { name }, school_id) => {
-  const role = await roleModel.findOne({
-    _id: id,
-    school_id: school_id || null,
-  })
+    return role
+  },
+  updateRole: async (id, { name }, school_id) => {
+    const role = await roleModel.findOne({
+      _id: id,
+      school_id: school_id || null,
+    })
 
-  if (!role) {
-    const err = new Error('ROLE_NOT_FOUND_OR_UNAUTHORIZED')
-    err.statusCode = 404
-    throw err
-  }
+    if (!role) {
+      const err = new Error('ROLE_NOT_FOUND_OR_UNAUTHORIZED')
+      err.statusCode = 404
+      throw err
+    }
 
-  // prevent duplicate name in same scope
-  const existing = await roleModel.findOne({
-    _id: { $ne: id },
-    school_id: school_id || null,
-    name,
-  })
+    // prevent duplicate name in same scope
+    const existing = await roleModel.findOne({
+      _id: { $ne: id },
+      school_id: school_id || null,
+      name,
+    })
 
-  if (existing) {
-    const err = new Error('ROLE_ALREADY_EXISTS')
-    err.statusCode = 409
-    throw err
-  }
+    if (existing) {
+      const err = new Error('ROLE_ALREADY_EXISTS')
+      err.statusCode = 409
+      throw err
+    }
 
-  role.name = name || role.name
+    role.name = name || role.name
 
-  await role.save()
+    await role.save()
 
-  return role
-},
-deleteRole: async (id, school_id) => {
-  const role = await roleModel.findOne({
-    _id: id,
-    school_id: school_id || null,
-  })
+    return role
+  },
+  deleteRole: async (id, school_id) => {
+    const role = await roleModel.findOne({
+      _id: id,
+      school_id: school_id || null,
+    })
 
-  if (!role) {
-    const err = new Error('ROLE_NOT_FOUND_OR_UNAUTHORIZED')
-    err.statusCode = 404
-    throw err
-  }
+    if (!role) {
+      const err = new Error('ROLE_NOT_FOUND_OR_UNAUTHORIZED')
+      err.statusCode = 404
+      throw err
+    }
 
-  await roleModel.findByIdAndDelete(id)
+    await roleModel.findByIdAndDelete(id)
 
-  return true
-}
+    return true
+  },
 }
 
 module.exports = schoolService

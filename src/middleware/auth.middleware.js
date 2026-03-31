@@ -79,9 +79,7 @@ const protectAdmin = async (req, res, next) => {
       console.log(decoded, 'decoded token')
     } catch (err) {
       const message =
-        err.name === 'TokenExpiredError'
-          ? 'Access token expired.'
-          : 'Invalid access token.'
+        err.name === 'TokenExpiredError' ? 'Access token expired.' : 'Invalid access token.'
 
       return res.status(401).json({ success: false, message })
     }
@@ -114,4 +112,4 @@ const protectAdmin = async (req, res, next) => {
     next(err)
   }
 }
-module.exports = { protectSuperAdmin,protectAdmin }
+module.exports = { protectSuperAdmin, protectAdmin }
