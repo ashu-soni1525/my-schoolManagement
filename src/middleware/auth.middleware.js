@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken')
 
-const SuperAdmin = require('../modules/user/user.model')
+const userModel = require('../modules/user/user.model')
 
 // ─── Protect SuperAdmin routes ────────────────────────────────────────────────
 const protectSuperAdmin = async (req, res, next) => {
@@ -33,16 +33,16 @@ const protectSuperAdmin = async (req, res, next) => {
       })
     }
 
-    const superAdmin = await SuperAdmin.findById(decoded.userId)
+    const user = await userModel.findById(decoded.userId)
 
-    if (!superAdmin) {
+    if (!user) {
       return res.status(401).json({
         success: false,
         message: 'SuperAdmin not found or account deactivated.',
       })
     }
     // console.log(superAdmin,"wesdhux")
-    req.user = superAdmin
+    req.user = user
     next()
   } catch (err) {
     next(err)
