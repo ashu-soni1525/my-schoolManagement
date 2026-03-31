@@ -53,7 +53,7 @@ const schoolController = {
       const { id } = req.params
 
       const school = await schoolService.getSchoolById(id)
- return res.status(200).send({
+      return res.status(200).send({
         success: true,
         message: 'School fetched successfully',
         data: school,
@@ -74,7 +74,7 @@ const schoolController = {
       return res.status(200).send({
         success: true,
         message: `School ${isActive ? 'activated' : 'deactivated'} successfully`,
-        data: school
+        data: school,
       })
     } catch (error) {
       next(error)

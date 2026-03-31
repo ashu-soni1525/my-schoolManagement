@@ -133,10 +133,10 @@ const schoolService = {
   toggleSchoolStatus: async (id, isActive) => {
     const school = await SchoolModel.findByIdAndUpdate(id, { isActive }, { new: true })
     let status = isActive ? 'active' : 'inactive'
-    
+
     await userModel.findOneAndUpdate({ school_id: id }, { status }, { new: true })
     if (!school) {
-   throw new AppError(404, 'school not found')
+      throw new AppError(404, 'school not found')
     }
 
     return school

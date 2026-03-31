@@ -8,22 +8,12 @@ router.use(protectSuperAdmin)
 router.post('/school-reg', schoolController.registerSchool)
 
 // ─── Get All Schools ─────────────────────────────────────────────
-router.get(
-  "/schools",
-  schoolController.getAllSchools
-)
+router.get('/schools', schoolController.getAllSchools)
 
 // // // ─── Get Single School ───────────────────────────────────────────
-router.get(
-  "/school/:id",
-  schoolController.getSchoolById
-)
+router.get('/school/:id', schoolController.getSchoolById)
 
 // // // ─── Activate / Deactivate School ────────────────────────────────
-router.patch(
-  "/:id/status",
-  protectSuperAdmin,
-  schoolController.toggleSchoolStatus
-)
+router.patch('/:id/status', protectSuperAdmin, schoolController.toggleSchoolStatus)
 
 module.exports = router
