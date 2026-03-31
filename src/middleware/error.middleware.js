@@ -1,3 +1,5 @@
+const { validationResult } = require('express-validator')
+
 module.exports = {
   validatorMiddleware: (req, res, next) => {
     const errors = validationResult(req)

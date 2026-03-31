@@ -11,7 +11,9 @@ router.get('/', controller.getAll)
 
 router.get('/:id', controller.getById)
 
-router.put('/:id', controller.update)
+router.put('/:id', validationRule.validate('updatePlan'), controller.update)
+
+router.patch('/:id', controller.updateStatus)
 
 router.delete('/:id', controller.delete)
 

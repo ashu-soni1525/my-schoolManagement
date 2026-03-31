@@ -9,8 +9,10 @@ router.get('/', (req, res) => res.json({ status: 'ok' }))
 
 //  FIX HERE
 router.use('/super-admin', superAdminRoute)
-router.use('/subscription-plan', 
-    // protectSuperAdmin, 
-    sunscriptionPlanRoute)
+router.use(
+  '/subscription-plan',
+  // protectSuperAdmin,
+  sunscriptionPlanRoute
+)
 
 module.exports = router
