@@ -1,10 +1,7 @@
-const User = require("../../../modules/user/user.model");
-const roleModel = require("../../../modules/user/role.model");
-const bcrypt = require("bcrypt");
-const {
-  generateAccessToken,
-  generateRefreshToken,
-} = require("../../../utils/generate.token");
+const User = require('../../../modules/user/user.model')
+const roleModel = require('../../../modules/user/role.model')
+const bcrypt = require('bcrypt')
+const { generateAccessToken, generateRefreshToken } = require('../../../utils/generate.token')
 
 const seedSuperAdmin = async () => {
   try {
@@ -19,10 +16,7 @@ const seedSuperAdmin = async () => {
         return
       }
 
-      const hashedPassword = await bcrypt.hash(
-        process.env.SUPERADMIN_SEED_PASSWORD,
-        12,
-      );
+      const hashedPassword = await bcrypt.hash(process.env.SUPERADMIN_SEED_PASSWORD, 12)
 
       admin = await User.create({
         name: 'Super Admin',
@@ -34,8 +28,8 @@ const seedSuperAdmin = async () => {
       await roleModel.create({
         school_id: null,
         userId: admin._id,
-        name: "SUPER_ADMIN",
-      });
+        name: 'SUPER_ADMIN',
+      })
 
       console.log('🌱 SuperAdmin created')
     }
@@ -57,8 +51,8 @@ const seedSuperAdmin = async () => {
         accessToken: accessToken,
         refreshToken: refreshToken,
       },
-      { new: true },
-    );
+      { new: true }
+    )
 
     console.log('🔐 Access Token:', accessToken)
     console.log('🔄 Refresh Token stored in DB')
@@ -67,4 +61,4 @@ const seedSuperAdmin = async () => {
   }
 }
 
-module.exports = seedSuperAdmin;
+module.exports = seedSuperAdmin

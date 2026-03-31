@@ -1,10 +1,10 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose')
 
 const userSchema = new mongoose.Schema(
   {
     school_id: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "School",
+      ref: 'School',
       default: null, // NULL = super_admin
     },
     phone: {
@@ -33,8 +33,8 @@ const userSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["active", "inactive", "blocked"],
-      default: "active",
+      enum: ['active', 'inactive', 'blocked'],
+      default: 'active',
     },
 
     accessToken: { type: String },
@@ -43,8 +43,8 @@ const userSchema = new mongoose.Schema(
   {
     timestamps: true,
     versionKey: false,
-  },
-);
+  }
+)
 
 //  Unique email index
-module.exports = mongoose.model("User", userSchema);
+module.exports = mongoose.model('User', userSchema)
