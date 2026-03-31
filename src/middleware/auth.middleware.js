@@ -1,56 +1,71 @@
 const jwt         = require('jsonwebtoken')
 
-const SuperAdmin   = require('../modules/user/user.model')
+const User   = require('../modules/user/user.model')
+const Role   = require('../modules/user/role.model')
 
 
 // ─── Protect SuperAdmin routes ────────────────────────────────────────────────
 const protectSuperAdmin = async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    // 1. Check Authorization Header
+    const authHeader = req.headers.authorization;
+console.log(authHeader,"--------authHeader")
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return res.status(401).json({
         success: false,
-        message: 'Access token missing or malformed.',
-      })
+        message: "Access token missing or malformed.",
+      });
     }
 
-    const token = authHeader.split(' ')[1]
+    // 2. Extract Token
+    const token = authHeader.split(" ")[1];
 
-    let decoded
+    // 3. Verify Token
+    let decoded;
     try {
-      decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
-   
+      decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
     } catch (err) {
-      const message =
-        err.name === 'TokenExpiredError'
-          ? 'Access token expired.'
-          : 'Invalid access token.'
-      return res.status(401).json({ success: false, message })
+      return res.status(401).json({
+        success: false,
+        message:
+          err.name === "TokenExpiredError"
+            ? "Access token expired."
+            : "Invalid access token.",
+      });
     }
 
-    if (decoded.role !== 'SUPER_ADMIN') {
+    // 4. Find User
+  const user = await User.findById(decoded.userId);
+console.log(user,"--------user")
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    // 5. Check Role (SUPER_ADMIN)
+    const role = await Role.findOne({ userId: user._id });
+console.log(role,"--------role")
+    if (!role || role.name !== "SUPER_ADMIN") {
       return res.status(403).json({
         success: false,
-        message: 'Access denied. SuperAdmin only.',
-      })
+        message: "Access denied. SuperAdmin only.",
+      });
     }
 
-    const superAdmin = await SuperAdmin.findById(decoded._id)
+    // 6. Attach user to request
+    req.user = user;
 
-    if (!superAdmin) {
-      return res.status(401).json({
-        success: false,
-        message: 'SuperAdmin not found or account deactivated.',
-      })
-    }
-// console.log(superAdmin,"wesdhux")
-    req.user = superAdmin
-    next()
-  } catch (err) {
-    next(err)
+    next();
+  } catch (error) {
+    console.error("protectSuperAdmin error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
   }
-}
+};
 
 
 

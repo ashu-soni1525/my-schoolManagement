@@ -2,6 +2,7 @@
 const crypto = require("crypto")
 const SchoolModel = require("../../modules/super-admin/school.model")
 const AdminModel = require("../../modules/super-admin/admin.model")
+const RoleModel = require("../user/role.model")
 
 const generateTempPassword = () => {
   const rand = crypto.randomBytes(4).toString("hex").toUpperCase()
@@ -147,6 +148,90 @@ const schoolService = {
 
     return school
   },
+
+
+    //////////---------CREATE ROLE BY ADMIN---------//////////
+createRole: async ({ school_id, name }) => {
+
+    const existing = await RoleModel.findOne({
+      school_id: school_id || null,
+      name
+    })
+
+    if (existing) {
+      const err = new Error("ROLE_ALREADY_EXISTS")
+      err.statusCode = 409
+      throw err
+    }
+
+    const role = await RoleModel.create({
+      school_id: school_id || null,
+      name
+    })
+
+    return role
+  },
+
+  // GET ALL ROLES
+  getRoles: async (school_id) => {
+
+    const roles = await RoleModel.find({
+      $or: [
+        { school_id: null },        // global roles
+        { school_id: school_id }    // school roles
+      ]
+    }).sort({ createdAt: -1 })
+
+    return roles
+  },
+
+  // GET SINGLE ROLE
+  getRoleById: async (id) => {
+
+    const role = await RoleModel.findById(id)
+
+    if (!role) {
+      const err = new Error("ROLE_NOT_FOUND")
+      err.statusCode = 404
+      throw err
+    }
+
+    return role
+  },
+
+  // UPDATE ROLE
+  updateRole: async (id, { name }) => {
+
+    const role = await RoleModel.findById(id)
+
+    if (!role) {
+      const err = new Error("ROLE_NOT_FOUND")
+      err.statusCode = 404
+      throw err
+    }
+
+    role.name = name || role.name
+
+    await role.save()
+
+    return role
+  },
+
+  // DELETE ROLE
+  deleteRole: async (id) => {
+
+    const role = await RoleModel.findById(id)
+
+    if (!role) {
+      const err = new Error("ROLE_NOT_FOUND")
+      err.statusCode = 404
+      throw err
+    }
+
+    await RoleModel.findByIdAndDelete(id)
+
+    return true
+  }
 }
 
 module.exports = schoolService

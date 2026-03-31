@@ -34,7 +34,7 @@ loginSuperAdminService : async ({ email, password }) => {
         role: role?.name || "SUPER_ADMIN"
       },
 process.env.ACCESS_TOKEN_SECRET,
-      { expiresIn: "15m" } // short life
+      { expiresIn: "7d" } // short life
     );
 
     const refreshToken = jwt.sign(
