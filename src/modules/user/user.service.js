@@ -25,7 +25,7 @@ loginSuperAdminService : async ({ email, password }) => {
     }
 
     // 4. Get role
-    const role = await Role.findOne({ role_id: user._id });
+    const role = await Role.findOne({ userId: user._id });
 
     // 5. Generate tokens
     const accessToken = jwt.sign(

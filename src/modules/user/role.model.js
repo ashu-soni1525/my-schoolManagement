@@ -8,7 +8,7 @@ const roleSchema = new mongoose.Schema(
     default: null // NULL = super_admin
   },
 
-    role_id: {
+    userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     default: null // NULL = super_admin
