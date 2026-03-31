@@ -146,7 +146,7 @@ const schoolService = {
 
   //////////---------CREATE ROLE BY ADMIN---------//////////
   createRole: async ({ school_id, name }) => {
-    const existing = await RoleModel.findOne({
+    const existing = await roleModel.findOne({
       school_id: school_id || null,
       name,
     });
@@ -157,7 +157,7 @@ const schoolService = {
       throw err;
     }
 
-    const role = await RoleModel.create({
+    const role = await roleModel.create({
       school_id: school_id || null,
       name,
     });
@@ -167,7 +167,7 @@ const schoolService = {
 
   // GET ALL ROLES
   getRoles: async (school_id) => {
-    const roles = await RoleModel.find({
+    const roles = await roleModel.find({
       $or: [
         { school_id: null }, // global roles
         { school_id: school_id }, // school roles
@@ -179,7 +179,7 @@ const schoolService = {
 
   // GET SINGLE ROLE
   getRoleById: async (id) => {
-    const role = await RoleModel.findById(id);
+    const role = await roleModel.findById(id);
 
     if (!role) {
       const err = new Error("ROLE_NOT_FOUND");
@@ -192,7 +192,7 @@ const schoolService = {
 
   // UPDATE ROLE
   updateRole: async (id, { name }) => {
-    const role = await RoleModel.findById(id);
+    const role = await roleModel.findById(id);
 
     if (!role) {
       const err = new Error("ROLE_NOT_FOUND");
@@ -209,7 +209,7 @@ const schoolService = {
 
   // DELETE ROLE
   deleteRole: async (id) => {
-    const role = await RoleModel.findById(id);
+    const role = await roleModel.findById(id);
 
     if (!role) {
       const err = new Error("ROLE_NOT_FOUND");
@@ -217,7 +217,7 @@ const schoolService = {
       throw err;
     }
 
-    await RoleModel.findByIdAndDelete(id);
+    await roleModel.findByIdAndDelete(id);
 
     return true;
   },

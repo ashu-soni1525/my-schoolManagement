@@ -7,7 +7,7 @@ module.exports = {
     try {
       // 1. Find user
       const user = await User.findOne({ email })
-
+console.log(user, 'user found')
       if (!user) {
         return { success: false, message: 'Invalid email' }
       }
@@ -31,7 +31,7 @@ module.exports = {
       const accessToken = jwt.sign(
         {
           userId: user._id,
-          role: role?.name || 'SUPER_ADMIN',
+          role: role?.name,
         },
         process.env.ACCESS_TOKEN_SECRET,
         { expiresIn: '7d' } // short life
@@ -57,9 +57,7 @@ module.exports = {
           refreshToken,
           user: {
             id: user._id,
-            // name: user.name,
             email: user.email,
-            // role: role?.name || "SUPER_ADMIN"
           },
         },
       }
@@ -70,4 +68,5 @@ module.exports = {
       }
     }
   },
+ 
 }

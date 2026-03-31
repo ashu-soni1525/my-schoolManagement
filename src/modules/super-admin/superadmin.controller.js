@@ -1,12 +1,12 @@
-const schoolService = require('./superadmin.service')
+const superAdminService = require('./superadmin.service')
 
-const schoolController = {
+const superAdminController = {
   // ─── Register School ─────────────────────────────
   registerSchool: async (req, res, next) => {
     try {
       const superAdminId = req.user.userId
 
-      const school = await schoolService.registerSchool({
+      const school = await superAdminService.registerSchool({
         ...req.body,
         superAdminId,
       })
@@ -30,7 +30,7 @@ const schoolController = {
     try {
       const { page, limit, search, isActive } = req.query
 
-      const result = await schoolService.getAllSchools({
+      const result = await superAdminService.getAllSchools({
         page: Number(page) || 1,
         limit: Number(limit) || 20,
         search,
@@ -48,7 +48,7 @@ const schoolController = {
     try {
       const { id } = req.params
 
-      const school = await schoolService.getSchoolById(id)
+      const school = await superAdminService.getSchoolById(id)
 
       return res.status(200).json(responseData('SCHOOL_FETCHED_SUCCESS', school, req, true))
     } catch (error) {
@@ -62,7 +62,7 @@ const schoolController = {
       const { id } = req.params
       const { isActive } = req.body
 
-      const school = await schoolService.toggleSchoolStatus(id, isActive)
+      const school = await superAdminService.toggleSchoolStatus(id, isActive)
 
       return res.status(200).json(responseData('SCHOOL_STATUS_UPDATED', school, req, true))
     } catch (error) {
