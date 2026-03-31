@@ -13,9 +13,9 @@ module.exports = {
       }
 
       // 2. Check super admin
-      if (user.school_id !== null) {
-        return { success: false, message: 'Not a Super Admin' }
-      }
+      // if (user.school_id !== null) {
+      //   return { success: false, message: 'Not a Super Admin' }
+      // }
 
       // 3. Compare password
       const isMatch = await bcrypt.compare(password, user.password)

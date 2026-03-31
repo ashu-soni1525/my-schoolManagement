@@ -86,10 +86,11 @@ const superAdminController = {
 
   createRole: async (req, res) => {
     try {
-      const school_id = req.user.schoolId || null
-
+      const school_id = req.user.school_id 
+    const userId = req.user._id   // 🔥 THIS IS THE FIX
       const role = await superAdminService.createRole({
         school_id,
+        userId,
         name: req.body.name,
       })
 
@@ -110,7 +111,7 @@ const superAdminController = {
   // GET ALL
   getRoles: async (req, res) => {
     try {
-      const school_id = req.user.schoolId || null
+      const school_id = req.user.school_id 
 
       const roles = await superAdminService.getRoles(school_id)
 
@@ -129,61 +130,78 @@ const superAdminController = {
   },
 
   // GET BY ID
-  getRoleById: async (req, res) => {
-    try {
-      const role = await superAdminService.getRoleById(req.params.id)
+// GET BY ID
+getRoleById: async (req, res) => {
+  try {
+    const school_id = req.user?.school_id || null
 
-      return res.status(200).json({
-        success: true,
-        message: 'ROLE_DETAILS',
-        data: role,
-      })
-    } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        success: false,
-        message: error.message,
-        data: null,
-      })
-    }
-  },
+    const role = await superAdminService.getRoleById(
+      req.params.id,
+      school_id
+    )
 
-  // UPDATE
-  updateRole: async (req, res) => {
-    try {
-      const role = await superAdminService.updateRole(req.params.id, req.body)
+    return res.status(200).json({
+      success: true,
+      message: 'ROLE_DETAILS',
+      data: role,
+    })
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message,
+      data: null,
+    })
+  }
+},
 
-      return res.status(200).json({
-        success: true,
-        message: 'ROLE_UPDATED_SUCCESS',
-        data: role,
-      })
-    } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        success: false,
-        message: error.message,
-        data: null,
-      })
-    }
-  },
+// UPDATE
+updateRole: async (req, res) => {
+  try {
+    const school_id = req.user?.school_id || null
 
-  // DELETE
-  deleteRole: async (req, res) => {
-    try {
-      await superAdminService.deleteRole(req.params.id)
+    const role = await superAdminService.updateRole(
+      req.params.id,
+      req.body,
+      school_id
+    )
 
-      return res.status(200).json({
-        success: true,
-        message: 'ROLE_DELETED_SUCCESS',
-        data: null,
-      })
-    } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        success: false,
-        message: error.message,
-        data: null,
-      })
-    }
-  },
+    return res.status(200).json({
+      success: true,
+      message: 'ROLE_UPDATED_SUCCESS',
+      data: role,
+    })
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message,
+      data: null,
+    })
+  }
+},
+
+// DELETE
+deleteRole: async (req, res) => {
+  try {
+    const school_id = req.user?.school_id || null
+
+    await superAdminService.deleteRole(
+      req.params.id,
+      school_id
+    )
+
+    return res.status(200).json({
+      success: true,
+      message: 'ROLE_DELETED_SUCCESS',
+      data: null,
+    })
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message,
+      data: null,
+    })
+  }
+},
 }
 
 module.exports = superAdminController
