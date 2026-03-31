@@ -1,1 +1,1 @@
-module.exports = (perm) => (req, res, next) => next();
+module.exports = (perm) => (req, res, next) => next()

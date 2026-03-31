@@ -1,2 +1,2 @@
-const logger = require("../config/logger");
-module.exports = logger;
+const logger = require('../config/logger')
+module.exports = logger

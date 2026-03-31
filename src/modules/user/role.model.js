@@ -4,13 +4,13 @@ const roleSchema = new mongoose.Schema(
   {
     school_id: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "School",
+      ref: 'School',
       default: null, // NULL = super_admin
     },
 
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: 'User',
       default: null, // NULL = super_admin
     },
 
@@ -28,8 +28,8 @@ const roleSchema = new mongoose.Schema(
   {
     timestamps: true,
     versionKey: false,
-  },
-);
+  }
+)
 
 // ✅ Unique email index
-module.exports = mongoose.model("Role", roleSchema);
+module.exports = mongoose.model('Role', roleSchema)

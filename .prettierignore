@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+coverage
+*.min.js
+lang.json
+ecosystem.config.js
+package.json
+README.md

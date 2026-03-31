@@ -1,15 +1,15 @@
-const User = require("./user.model");
-const Role = require("./role.model");
-const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
+const User = require('./user.model')
+const Role = require('./role.model')
+const bcrypt = require('bcrypt')
+const jwt = require('jsonwebtoken')
 module.exports = {
   loginSuperAdminService: async ({ email, password }) => {
     try {
       // 1. Find user
-      const user = await User.findOne({ email });
+      const user = await User.findOne({ email })
 
       if (!user) {
-        return { success: false, message: "Invalid email" };
+        return { success: false, message: 'Invalid email' }
       }
 
       // 2. Check super admin

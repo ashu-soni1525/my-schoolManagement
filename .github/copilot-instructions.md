@@ -64,10 +64,17 @@ When adding a new domain feature:
 **Example Pattern** - See `school.routes.js`:
 
 ```javascript
+<<<<<<< HEAD
 const express = require("express");
 const router = express.Router();
 router.get("/", (req, res) => res.json([]));
 module.exports = router;
+=======
+const express = require('express')
+const router = express.Router()
+router.get('/', (req, res) => res.json([]))
+module.exports = router
+>>>>>>> 7e0bd02adf976562da333dfa6c3675afe6c5ff82
 ```
 
 ### Configuration & Environment
@@ -81,10 +88,17 @@ module.exports = router;
 Use `/src/utils/response.js` helpers for consistency:
 
 ```javascript
+<<<<<<< HEAD
 const { success, error } = require("../utils/response");
 
 success(res, data); // Returns { success: true, data }
 error(res, msg, status); // Returns { success: false, error: msg }
+=======
+const { success, error } = require('../utils/response')
+
+success(res, data) // Returns { success: true, data }
+error(res, msg, status) // Returns { success: false, error: msg }
+>>>>>>> 7e0bd02adf976562da333dfa6c3675afe6c5ff82
 ```
 
 ### Logging
@@ -92,10 +106,17 @@ error(res, msg, status); // Returns { success: false, error: msg }
 Use `/src/utils/logger.js`:
 
 ```javascript
+<<<<<<< HEAD
 const logger = require("../utils/logger");
 logger.info("Message");
 logger.warn("Warning");
 logger.error("Error");
+=======
+const logger = require('../utils/logger')
+logger.info('Message')
+logger.warn('Warning')
+logger.error('Error')
+>>>>>>> 7e0bd02adf976562da333dfa6c3675afe6c5ff82
 ```
 
 ## Project-Specific Conventions
@@ -109,10 +130,17 @@ Higher-order functions for parameterized middleware:
 module.exports =
   (roles = []) =>
   (req, res, next) =>
+<<<<<<< HEAD
     next();
 
 // Usage in routes
 router.get("/", roleMiddleware(["ADMIN"]), controller.getAll);
+=======
+    next()
+
+// Usage in routes
+router.get('/', roleMiddleware(['ADMIN']), controller.getAll)
+>>>>>>> 7e0bd02adf976562da333dfa6c3675afe6c5ff82
 ```
 
 ### Tenant Isolation

@@ -1,6 +1,10 @@
-module.exports = (err, req, res, next) => {
-  // simple error handler
-  // eslint-disable-next-line no-console
-  console.error(err);
-  res.status(500).json({ error: "Internal Server Error" });
-};
+module.exports = {
+  validatorMiddleware: (req, res, next) => {
+    const errors = validationResult(req)
+    if (!errors.isEmpty()) {
+      return res.status(500).json({ status: 500, message: errors.errors[0].msg })
+    } else {
+      next()
+    }
+  },
+}
