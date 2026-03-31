@@ -58,7 +58,7 @@ const schoolService = {
     }
 
     const tempPassword = generateTempPassword()
-    console.log(school, 'school')
+    // console.log(school, 'school')
     const admin = await userModel.create({
       school_id: school._id,
       name: adminName,

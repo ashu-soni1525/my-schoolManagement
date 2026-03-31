@@ -21,7 +21,7 @@ app.use(function (req, res) {
 app.use(function (err, req, res, next) {
   console.log(err.stack)
   if (err.isOperational) {
-    return res.status(err.statusCode).json({ status: err.statusCode, message: err.messagereq })
+    return res.status(err.statusCode).json({ status: err.statusCode, message: err.message })
   }
 
   return res.status(500).json({ status: 500, message: 'Unexpected Error Occured' })

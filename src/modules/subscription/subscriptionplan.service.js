@@ -1,5 +1,5 @@
+const { AppError } = require('../../utils/AppError')
 const SubscriptionPlan = require('./subscriptionplan.model')
-const AppError = require('../../utils/AppError')
 
 exports.createPlan = async (data) => {
   const plan = await SubscriptionPlan.create(data)
