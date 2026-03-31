@@ -3,28 +3,27 @@ const router = express.Router()
 
 const schoolController = require('./superadmin.controller')
 const { protectSuperAdmin } = require('../../middleware/auth.middleware')
-
+router.use(protectSuperAdmin)
 // ─── Register School ─────────────────────────────────────────────
-router.post('/school-reg', protectSuperAdmin, schoolController.registerSchool)
+router.post('/school-reg', schoolController.registerSchool)
 
 // ─── Get All Schools ─────────────────────────────────────────────
-// router.get(
-//   "/",
-//   protectSuperAdmin,authorize("SUPER_ADMIN"),
-//   schoolController.getAllSchools
-// )
+router.get(
+  "/schools",
+  schoolController.getAllSchools
+)
 
 // // // ─── Get Single School ───────────────────────────────────────────
-// router.get(
-//   "/:id", protectSuperAdmin,authorize("SUPER_ADMIN"),
-//   schoolController.getSchoolById
-// )
+router.get(
+  "/school/:id",
+  schoolController.getSchoolById
+)
 
 // // // ─── Activate / Deactivate School ────────────────────────────────
-// router.patch(
-//   "/:id/status",
-//   protectSuperAdmin,authorize("SUPER_ADMIN"),
-//   schoolController.toggleSchoolStatus
-// )
+router.patch(
+  "/:id/status",
+  protectSuperAdmin,
+  schoolController.toggleSchoolStatus
+)
 
 module.exports = router

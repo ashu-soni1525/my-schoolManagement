@@ -1,10 +1,22 @@
 const express = require('express')
 const bodyParser = require('body-parser')
 const routes = require('./routes')
+const cors = require('cors')
 require('dotenv').config()
 
 const app = express()
+const corsOption = {
+  origin: [
+    'http://localhost:5174',
+    'http://localhost:5173',
+    'http://192.168.1.16:5173'
+    
+  ],
+  methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+  exposedHeaders: ['x-access-token']
+}
 
+app.use(cors(corsOption))
 app.use(bodyParser.json())
 app.use(bodyParser.urlencoded({ extended: true }))
 

@@ -13,7 +13,7 @@ const schoolController = {
 
       return res.status(201).json({
         success: true,
-        message: 'SCHOOL_REGISTERED_SUCCESS',
+        message: 'School registered successfully',
         data: school,
       })
     } catch (error) {
@@ -37,7 +37,11 @@ const schoolController = {
         isActive,
       })
 
-      return res.status(200).json(responseData('SCHOOLS_FETCHED_SUCCESS', result, req, true))
+      return res.status(200).send({
+        success: true,
+        message: 'Schools fetched successfully',
+        data: result,
+      })
     } catch (error) {
       next(error)
     }
@@ -49,8 +53,11 @@ const schoolController = {
       const { id } = req.params
 
       const school = await schoolService.getSchoolById(id)
-
-      return res.status(200).json(responseData('SCHOOL_FETCHED_SUCCESS', school, req, true))
+ return res.status(200).send({
+        success: true,
+        message: 'School fetched successfully',
+        data: school,
+      })
     } catch (error) {
       next(error)
     }
@@ -64,7 +71,11 @@ const schoolController = {
 
       const school = await schoolService.toggleSchoolStatus(id, isActive)
 
-      return res.status(200).json(responseData('SCHOOL_STATUS_UPDATED', school, req, true))
+      return res.status(200).send({
+        success: true,
+        message: `School ${isActive ? 'activated' : 'deactivated'} successfully`,
+        data: school
+      })
     } catch (error) {
       next(error)
     }
