@@ -5,7 +5,6 @@ const userSchema = new mongoose.Schema(
     school_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'School',
-     
     },
     phone: {
       type: Number,

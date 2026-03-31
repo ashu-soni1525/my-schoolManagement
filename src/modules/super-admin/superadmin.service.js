@@ -40,7 +40,7 @@ const schoolService = {
       isActive: true,
       registeredBy: superAdminId,
     })
-    if(!school){
+    if (!school) {
       throw new AppError(500, 'School creation failed')
     }
 
@@ -58,17 +58,17 @@ const schoolService = {
     }
 
     const tempPassword = generateTempPassword()
-console.log(school,"school")
- const admin =  await userModel.create({
+    console.log(school, 'school')
+    const admin = await userModel.create({
       school_id: school._id,
       name: adminName,
       email: adminEmail,
       phone: adminPhone || null,
       password: tempPassword,
-     
+
       isActive: true,
     })
-  
+
     await roleModel.create({
       school_id: school._id,
       userId: admin._id,
