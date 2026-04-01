@@ -32,5 +32,92 @@ module.exports.validate = (method) => {
         validatorMiddleware,
       ]
     }
+     case "registerClass": {
+      return [
+        // Class name
+        body("name")
+          .notEmpty()
+          .trim()
+          .withMessage("CLASS_NAME_REQUIRED")
+          .isIn([
+            "Prep",
+            "PreKG",
+            "KG",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+          ])
+          .withMessage("INVALID_CLASS"),
+        body("streams")
+          .optional()
+          .isIn(["Commerce", "Arts", "Science-Math", "Science-Biology"])
+          .withMessage("INVALID_STREAM")
+          .custom((value, { req }) => {
+            const seniorClasses = ["11", "12"];
+            const { name } = req.body;
+
+            // Streams required for 11 and 12
+            if (seniorClasses.includes(name) && !value) {
+              throw new Error("STREAM_REQUIRED_FOR_SENIOR_CLASS");
+            }
+
+            // Streams should not exist for <=10
+            if (!seniorClasses.includes(name) && value) {
+              throw new Error("STREAM_NOT_ALLOWED");
+            }
+
+            return true;
+          }),
+
+        validatorMiddleware,
+      ];
+    }
+    case "updateClass": {
+      return [
+        body("name")
+          .optional()
+          .trim()
+          .isIn([
+            "Prep",
+            "PreKG",
+            "KG",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+          ])
+          .withMessage("INVALID_CLASS"),
+
+        body("section")
+          .optional()
+          .trim()
+          .isIn(["A", "B", "C", "D"])
+          .withMessage("INVALID_SECTION"),
+
+        body("streams")
+          .optional()
+          .isIn(["Commerce", "Arts", "Science-Math", "Science-Biology"])
+          .withMessage("INVALID_STREAM"),
+        validatorMiddleware,
+      ];
+    }
   }
+
 }

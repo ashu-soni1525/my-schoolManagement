@@ -1,20 +1,76 @@
 const router = require('express').Router()
-// const validationRule = require("../../../validations/admin.auth.js");
+const validationRule = require('../../validations/admin/admin.validation.js')
 const adminClassController = require('../class/class.controller.js')
 const { protectAdmin } = require('../../middleware/auth.middleware.js')
 
 router.post(
   '/class',
   protectAdmin,
-  // validationRule.validate("registerClass"),
+  validationRule.validate('registerClass'),
   adminClassController.addClassController
 )
 router.put(
   '/class/:classId',
   protectAdmin,
-  // validationRule.validate("updateClass"),
+  validationRule.validate('updateClass'),
   adminClassController.updateClassController
 )
-router.get('/class/get/all', protectAdmin, adminClassController.getAllClassesController)
-router.delete('/class/:id', protectAdmin, adminClassController.deleteClassController)
+router.get('/class/get/all', 
+  protectAdmin, 
+  adminClassController.getAllClassesController)
+
+router.delete('/class/:id',
+  protectAdmin,
+ adminClassController.deleteClassController)
+
+
+ //////////////----------section routes------------------////////////////
+
+ router.post(
+  "/create-section",
+   protectAdmin,
+  adminClassController.createSectionController
+);
+
+router.get(
+  "/get-sections",
+   protectAdmin,
+  adminClassController.getSectionsController
+);
+
+router.put(
+  "/update-section/:id",
+   protectAdmin,
+  adminClassController.updateSectionController
+);
+
+router.delete(
+  "/delete-section/:id",
+   protectAdmin,
+  adminClassController.deleteSectionController
+);
+
+router.post(
+  "/subject/reg",
+  protectAdmin,
+  adminClassController.addSubjectsController,
+);
+
+router.put(
+  "/subject/:subjectId",
+  protectAdmin,
+  // validationRule.validate("updateSubject"),
+  adminClassController.updateSubjectController,
+);
+router.get(
+  "/get/subjects",
+  protectAdmin,
+  adminClassController.getAllSubjectsController,
+);
+router.delete(
+  "/delete/subject/:subjectId",
+  protectAdmin,
+  adminClassController.deleteSubjectController,
+);
+
 module.exports = router

@@ -3,8 +3,8 @@ const { default: mongoose } = require('mongoose')
 const Section = require('../class/section.model.js')
 // const VALID_SECTIONS = ["A", "B", "C", "D"];
 const { getAllClassesPipeline } = require('../../utils/pipeline.js')
-// const Subject = require("../../");
-// const { getPaginationArrayJs } = require("../../../utils/helper.js")
+const Subject = require("../class/subject.model.js");
+const { getPaginationArrayJs } = require('../../utils/helpers.js')
 
 const adminClassService = {
   addClass: async (classData, schoolId) => {
@@ -240,6 +240,407 @@ const adminClassService = {
       }
     }
   },
+
+  //////////////----------section service------------------////////////////
+
+  createSection: async (data, schoolId) => {
+    try {
+      const { name, classId } = data
+
+      if (!name || !classId) {
+        return { success: false, message: 'Name class required' }
+      }
+
+      const classExists = await Class.findOne({ _id: classId, schoolId })
+      if (!classExists) {
+        return { success: false, message: 'class not found' }
+      }
+
+      const allowedSections = ['A', 'B', 'C', 'D']
+      if (!allowedSections.includes(name)) {
+        return { success: false, message: 'Invalid section name' }
+      }
+
+      const existingSection = await Section.findOne({ classId, name })
+      if (existingSection) {
+        return {
+          success: false,
+          message: `SECTION_${name}_ALREADY_EXISTS_FOR_THIS_CLASS`,
+        }
+      }
+
+      const section = await Section.create({
+        name,
+        classId,
+        schoolId,
+      })
+
+      return {
+        success: true,
+        message: 'SECTION_CREATED',
+        data: section,
+      }
+    } catch (error) {
+      console.log('SERVICE ERROR:', error)
+
+      if (error.code === 11000) {
+        return { success: false, message: 'SECTION_ALREADY_EXISTS' }
+      }
+
+      return { success: false, message: 'SECTION_CREATION_FAILED' }
+    }
+  },
+
+  getSections: async (schoolId, filters, pagination) => {
+    try {
+      const { classId, academicSessionId } = filters
+      const { page, limit } = pagination
+
+      const pipeline = [
+        {
+          $match: {
+            schoolId: new mongoose.Types.ObjectId(schoolId),
+          },
+        },
+        {
+          $lookup: {
+            from: 'classes',
+            localField: 'classId',
+            foreignField: '_id',
+            as: 'class',
+          },
+        },
+        {
+          $unwind: {
+            path: '$class',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+      ]
+
+      if (classId) {
+        pipeline.push({
+          $match: {
+            classId: new mongoose.Types.ObjectId(classId),
+          },
+        })
+      }
+
+      if (academicSessionId) {
+        pipeline.push({
+          $match: {
+            'class.academicSessionId': new mongoose.Types.ObjectId(academicSessionId),
+          },
+        })
+      }
+
+      pipeline.push(
+        {
+          $project: {
+            name: 1,
+            classId: 1,
+            'class.name': 1,
+            'class.academicSessionId': 1,
+          },
+        },
+        {
+          $sort: { createdAt: -1 },
+        },
+        ...getPaginationArrayJs(page, limit)
+      )
+
+      const result = await Section.aggregate(pipeline)
+
+      return {
+        success: true,
+        message: 'section fetched successfully',
+        data: result[0] || {
+          docs: [],
+          totalDocs: 0,
+          limit,
+          page,
+          totalPages: 0,
+        },
+      }
+    } catch (error) {
+      console.log('service error:', error)
+
+      return { success: false, message: 'Section fetched failed' }
+    }
+  },
+
+  updateSection: async (_id, schoolId, data) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(_id))
+        return { success: false, message: 'Section id not valid' }
+
+      if (!mongoose.Types.ObjectId.isValid(data.classId))
+        return { success: false, message: 'Class id not valid' }
+
+      const sectionExists = await Section.findOne({
+        classId: data.classId,
+        schoolId,
+        name: data.name,
+      })
+
+      if (sectionExists) {
+        return { success: false, message: 'Section name already exist' }
+      }
+
+      const section = await Section.findOne({ _id, schoolId })
+
+      if (!section) return { success: false, message: 'Section not found' }
+
+      if (data.classId) {
+        const classExists = await Class.findOne({
+          _id: data.classId,
+          schoolId,
+        })
+
+        if (!classExists) {
+          return { success: false, message: 'Class not found' }
+        }
+      }
+
+      const updatedSection = await Section.findOneAndUpdate(
+        { _id, schoolId },
+        { $set: data },
+        { new: true, runValidators: true }
+      )
+
+      return {
+        success: true,
+        message: 'Section updated successfully',
+        data: updatedSection,
+      }
+    } catch (error) {
+      console.log('error while updating section :', error.message)
+
+      return { success: false, message: 'Section updated failed' }
+    }
+  },
+
+  deleteSection: async (_id, schoolId) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(_id))
+        return { success: false, message: 'Section id is invalid' }
+
+      const section = await Section.findOne({
+        _id,
+        schoolId,
+      })
+
+      if (!section) {
+        return { success: false, message: 'Section not found' }
+      }
+
+      await Section.deleteOne({
+        _id,
+        schoolId,
+      })
+
+      return {
+        success: true,
+        message: 'Section deleted successfully',
+      }
+    } catch (error) {
+      console.log('error while deleting section :', error)
+
+      return { success: false, message: 'Section deleted failed' }
+    }
+  },
+
+  //////////////----------subject service------------------////////////////
+
+  addSubjects: async (subjectData, schoolId) => {
+  try {
+
+    const { name, description } = subjectData
+
+    if (!name || !name.trim()) {
+      return { success: false, message: "Subject name required" }
+    }
+
+    const subjectName = name.trim()
+
+    const existingSubject = await Subject.findOne({
+      schoolId,
+      name: { $regex: `^${subjectName}$`, $options: "i" }
+    })
+
+    if (existingSubject) {
+      return {
+        success: false,
+        message: "Subject with the same name already exists"
+      }
+    }
+
+    const newSubject = await Subject.create({
+      schoolId,
+      name: subjectName,
+      description: description?.trim() || ""
+    })
+
+    return {
+      success: true,
+      message: "Subject created successfully",
+      data: newSubject
+    }
+
+  } catch (error) {
+    console.log(error)
+
+    return {
+      success: false,
+      message: "Subject creation failed"
+    }
+  }
+},
+
+
+updateSubject: async (subjectData, subjectId, schoolId) => {
+  try {
+
+    if (!mongoose.Types.ObjectId.isValid(subjectId)) {
+      return { success: false, message: "Subject id not valid" }
+    }
+
+    const subject = await Subject.findOne({ _id: subjectId, schoolId })
+
+    if (!subject) {
+      return { success: false, message: "Subject not found" }
+    }
+
+    const update = {}
+
+    if (subjectData.name && subjectData.name.trim()) {
+      update.name = subjectData.name.trim()
+    }
+
+    if (subjectData.description !== undefined) {
+      update.description = subjectData.description.trim()
+    }
+
+    if (Object.keys(update).length === 0) {
+      return { success: false, message: "Nothing to update" }
+    }
+
+    const finalName = update.name || subject.name
+
+    const duplicateSubject = await Subject.findOne({
+      schoolId,
+      name: { $regex: `^${finalName}$`, $options: "i" },
+      _id: { $ne: subjectId }
+    })
+
+    if (duplicateSubject) {
+      return {
+        success: false,
+        message: "Subject already exists in the class"
+      }
+    }
+
+    const updatedSubject = await Subject.findByIdAndUpdate(
+      subjectId,
+      { $set: update },
+      { new: true }
+    )
+
+    return {
+      success: true,
+      message: "Subject updated successfully",
+      data: updatedSubject
+    }
+
+  } catch (error) {
+    console.log(error)
+
+    return {
+      success: false,
+      message: "Subject update failed"
+    }
+  }
+},
+
+
+getSubjects: async (schoolId, page = 1, limit = 10, name = "") => {
+  try {
+
+    page = Math.max(parseInt(page, 10) || 1, 1)
+    limit = Math.max(parseInt(limit, 10) || 10, 1)
+
+    const filter = {
+      schoolId: new mongoose.Types.ObjectId(schoolId)
+    }
+
+    if (name) {
+      filter.name = { $regex: name, $options: "i" }
+    }
+
+    const total = await Subject.countDocuments(filter)
+
+    const subjects = await Subject.find(filter)
+      .sort({ name: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+
+    return {
+      success: true,
+      message: "Subject fetched successfully",
+      subjects,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    }
+
+  } catch (error) {
+    console.error("Error while getting subjects:", error)
+
+    return {
+      success: false,
+      message: "error while fetching subjects"
+    }
+  }
+},
+
+
+deleteSubject: async (_id, schoolId) => {
+  try {
+
+    if (!mongoose.Types.ObjectId.isValid(_id)) {
+      return { success: false, message: "Subject id not valid" }
+    }
+
+    const subject = await Subject.findOne({ _id, schoolId })
+
+    if (!subject) {
+      return { success: false, message: "subject not found" }
+    }
+
+    await Class.updateMany(
+      { schoolId, subjects: _id },
+      { $pull: { subjects: _id } }
+    )
+
+    await Subject.findOneAndDelete({ _id, schoolId })
+
+    return {
+      success: true,
+      message: "subject deleted successfully"
+    }
+
+  } catch (error) {
+    console.log("error while deleting subject:", error.message)
+
+    return {
+      success: false,
+      message: "subject deleted failed"
+    }
+  }
+},
 }
 
 module.exports = adminClassService
