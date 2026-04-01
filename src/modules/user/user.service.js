@@ -7,15 +7,15 @@ module.exports = {
     try {
       // 1. Find user
       const user = await User.findOne({ email })
-
+      console.log(user, 'user found')
       if (!user) {
         return { success: false, message: 'Invalid email' }
       }
 
       // 2. Check super admin
-      if (user.school_id !== null) {
-        return { success: false, message: 'Not a Super Admin' }
-      }
+      // if (user.school_id !== null) {
+      //   return { success: false, message: 'Not a Super Admin' }
+      // }
 
       // 3. Compare password
       const isMatch = await bcrypt.compare(password, user.password)
@@ -31,7 +31,7 @@ module.exports = {
       const accessToken = jwt.sign(
         {
           userId: user._id,
-          role: role?.name || 'SUPER_ADMIN',
+          role: role?.name,
         },
         process.env.ACCESS_TOKEN_SECRET,
         { expiresIn: '7d' } // short life
@@ -57,7 +57,6 @@ module.exports = {
           refreshToken,
           user: {
             id: user._id,
-            // name: user.name,
             email: user.email,
             role: role?.name,
             // role: role?.name || "SUPER_ADMIN"

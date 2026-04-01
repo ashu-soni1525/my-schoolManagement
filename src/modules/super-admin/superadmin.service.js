@@ -3,6 +3,7 @@ const SchoolModel = require('../../modules/super-admin/school.model')
 const AdminModel = require('../../modules/super-admin/admin.model')
 const userModel = require('../user/user.model')
 const roleModel = require('../user/role.model')
+const { AppError } = require('../../utils/AppError')
 
 const generateTempPassword = () => {
   const rand = crypto.randomBytes(4).toString('hex').toUpperCase()
@@ -140,6 +141,69 @@ const schoolService = {
     }
 
     return school
+  },
+
+  //////////---------CREATE ROLE BY ADMIN---------//////////
+  createRole: async ({ name }) => {
+    const existing = await roleModel.findOne({ name })
+
+    if (existing) {
+      throw new AppError(409, 'ROLE_ALREADY_EXISTS')
+    }
+
+    const role = await roleModel.create({ name })
+
+    return role
+  },
+
+  getRoles: async () => {
+    const roles = await roleModel.find({}).sort({ createdAt: -1 })
+    return roles
+  },
+
+  getRoleById: async (id) => {
+    const role = await roleModel.findById(id)
+
+    if (!role) {
+      throw new AppError(404, 'ROLE_NOT_FOUND')
+    }
+
+    return role
+  },
+
+  updateRole: async (id, { name }) => {
+    const role = await roleModel.findOne({ _id: id })
+
+    if (!role) {
+      throw new AppError(404, 'ROLE_NOT_FOUND_OR_UNAUTHORIZED')
+    }
+
+    const existing = await roleModel.findOne({
+      _id: { $ne: id },
+      name,
+    })
+
+    if (existing) {
+      throw new AppError(409, 'ROLE_ALREADY_EXISTS')
+    }
+
+    role.name = name || role.name
+
+    await role.save()
+
+    return role
+  },
+
+  deleteRole: async (id) => {
+    const role = await roleModel.findOne({ _id: id })
+
+    if (!role) {
+      throw new AppError(404, 'ROLE_NOT_FOUND_OR_UNAUTHORIZED')
+    }
+
+    await roleModel.findByIdAndDelete(id)
+
+    return true
   },
 }
 

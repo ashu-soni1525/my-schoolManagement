@@ -1,21 +1,38 @@
 const express = require('express')
 const router = express.Router()
-
 const schoolController = require('./superadmin.controller')
-const { protectSuperAdmin } = require('../../middleware/auth.middleware')
-const validationRule = require('../../validations/superAdmin/schoolRegistration')
+const validationRule = require('../../validations/admin/admin.validation')
 
-router.use(protectSuperAdmin)
+const { protectSuperAdmin, protectAdmin } = require('../../middleware/auth.middleware')
+
 // ─── Register School ─────────────────────────────────────────────
-router.post('/school-reg', validationRule.validate('addSchool'), schoolController.registerSchool)
+router.post('/school-reg', protectSuperAdmin, schoolController.registerSchool)
 
 // ─── Get All Schools ─────────────────────────────────────────────
-router.get('/schools', schoolController.getAllSchools)
+router.get('/schools', protectSuperAdmin, schoolController.getAllSchools)
 
 // // // ─── Get Single School ───────────────────────────────────────────
-router.get('/school/:id', schoolController.getSchoolById)
+router.get('/school/:id', protectSuperAdmin, schoolController.getSchoolById)
 
 // // // ─── Activate / Deactivate School ────────────────────────────────
 router.patch('/:id/status', protectSuperAdmin, schoolController.toggleSchoolStatus)
+
+//////////---------CREATE ROLE BY ADMIN---------//////////
+
+router.post(
+  '/role',
+  protectSuperAdmin,
+  validationRule.validate('createRole'),
+  schoolController.createRoleController
+)
+router.get('/role', protectSuperAdmin, schoolController.getRolesController)
+router.get('/role/:id', protectSuperAdmin, schoolController.getRoleByIdController)
+router.put(
+  '/role/:id',
+  protectSuperAdmin,
+  validationRule.validate('updateRole'),
+  schoolController.updateRoleController
+)
+router.delete('/role/:id', protectSuperAdmin, schoolController.deleteRoleController)
 
 module.exports = router
