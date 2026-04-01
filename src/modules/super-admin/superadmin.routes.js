@@ -7,7 +7,6 @@ const { protectSuperAdmin, protectAdmin } = require('../../middleware/auth.middl
 
 // const schoolController = require('./superadmin.controller')
 // const { protectSuperAdmin } = require('../../middleware/auth.middleware')
-const validationRule = require('../../validations/superAdmin/schoolRegistration')
 
 router.use(protectSuperAdmin)
 // ─── Register School ─────────────────────────────────────────────

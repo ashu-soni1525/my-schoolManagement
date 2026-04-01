@@ -6,7 +6,7 @@ const { AppError } = require('../../utils/AppError')
 const academicSessionController = {
   createSession: asyncHandler(async (req, res) => {
     const adminId = req.user?._id
-    const schoolId = req.user.school_id
+    const schoolId = req.user?.school_id
     const { startDate, endDate, status = 'upcoming' } = req.body
 
     const session = await academicSessionService.createSession(
@@ -25,7 +25,7 @@ const academicSessionController = {
   }),
 
   getAllSessionsController: asyncHandler(async (req, res) => {
-    const schoolId = req.params.schoolId
+    const schoolId = req.user?.school_id
 
     if (!mongoose.Types.ObjectId.isValid(schoolId)) {
       throw new AppError(422, 'Invalid School Id')
