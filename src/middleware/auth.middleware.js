@@ -8,7 +8,6 @@ const protectSuperAdmin = async (req, res, next) => {
   try {
     // 1. Check Authorization Header
     const authHeader = req.headers.authorization
-    // console.log(authHeader, '--------authHeader')
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
@@ -68,7 +67,6 @@ const protectAdmin = async (req, res, next) => {
         message: 'Access token missing or malformed.',
       })
     }
-
     // 2. Extract Token
     const token = authHeader.split(' ')[1]
 
@@ -79,9 +77,7 @@ const protectAdmin = async (req, res, next) => {
     
     } catch (err) {
       const message =
-        err.name === 'TokenExpiredError'
-          ? 'Access token expired.'
-          : 'Invalid access token.'
+        err.name === 'TokenExpiredError' ? 'Access token expired.' : 'Invalid access token.'
 
       return res.status(401).json({ success: false, message })
     }
@@ -107,7 +103,6 @@ const protectAdmin = async (req, res, next) => {
         message: 'Access denied. Admin only.',
       })
     }
-console.log(user, '--------user')
     req.user = user
   
     next()
@@ -115,4 +110,4 @@ console.log(user, '--------user')
     next(err)
   }
 }
-module.exports = { protectSuperAdmin,protectAdmin }
+module.exports = { protectSuperAdmin, protectAdmin }

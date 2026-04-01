@@ -9,6 +9,7 @@ const superAdminRoute = require('../modules/super-admin/superadmin.routes')
 const { schoolDoc } = require('../utils/cloudinary/docUpload')
 const { uploadToCloudinary } = require('../utils/cloudinary/upload')
 const staffRoute = require('../modules/staff/staff.routes')
+const classRoute = require('../modules/class/class.routes')
 
 ////////SETUP OF CLOUDINARY UPLOAD ///////////////////
 
@@ -24,5 +25,8 @@ router.use('/super-admin', superAdminRoute)
 router.use('/subscription-plan', sunscriptionPlanRoute)
 router.use('/academic-session', academicSessionRoute)
 router.use('/staff', staffRoute)
+
+///////------------AMDMIN ROUTES------------------///////
+router.use('/admin', classRoute)
 
 module.exports = router
