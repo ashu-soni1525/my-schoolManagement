@@ -2,15 +2,17 @@ const mongoose = require('mongoose')
 
 const roleSchema = new mongoose.Schema(
   {
-    school_id: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'School',
-    },
+    // school_id: {
+    //   type: mongoose.Schema.Types.ObjectId,
+    //   ref: 'School',
+    //   default: null, // NULL = super_admin
+    // },
 
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-    },
+    // userId: {
+    //   type: mongoose.Schema.Types.ObjectId,
+    //   ref: 'User',
+    //   default: null, // NULL = super_admin
+    // },
 
     name: {
       type: String,
@@ -18,10 +20,10 @@ const roleSchema = new mongoose.Schema(
       trim: true,
     },
 
-    created_at: {
-      type: Date,
-      default: Date.now,
-    },
+    // created_at: {
+    //   type: Date,
+    //   default: Date.now,
+    // },
   },
   {
     timestamps: true,

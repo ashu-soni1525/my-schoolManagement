@@ -7,31 +7,29 @@ module.exports = {
     try {
       // 1. Find user
       const user = await User.findOne({ email })
-      console.log(user, 'user found')
+      // console.log(user, 'user found')
       if (!user) {
         return { success: false, message: 'Invalid email' }
       }
-
-      // 2. Check super admin
-      // if (user.school_id !== null) {
-      //   return { success: false, message: 'Not a Super Admin' }
-      // }
+      // console.log(user, 'user after email check')
 
       // 3. Compare password
+      // console.log(password, user.password, 'comparing passwords')
       const isMatch = await bcrypt.compare(password, user.password)
-
+      // console.log(isMatch, 'password match result')
       if (!isMatch) {
         return { success: false, message: 'Invalid password' }
       }
 
       // 4. Get role
-      const role = await Role.findOne({ userId: user._id })
-
+      const role = await Role.findById({ _id: user.roleId })
+      // console.log(role, 'user role')
       // 5. Generate tokens
       const accessToken = jwt.sign(
         {
           userId: user._id,
           role: role?.name,
+          // school_id:user?.school_id
         },
         process.env.ACCESS_TOKEN_SECRET,
         { expiresIn: '7d' } // short life
@@ -46,6 +44,7 @@ module.exports = {
       )
 
       // 6. Save refresh token in DB
+      user.accessToken = accessToken
       user.refreshToken = refreshToken
       await user.save()
 
