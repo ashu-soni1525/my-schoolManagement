@@ -6,13 +6,23 @@ const sunscriptionPlanRoute = require('../modules/subscription/subscriptionplan.
 const academicSessionRoute = require('../modules/academic_session/academic_session.routes')
 const { protectSuperAdmin } = require('../middleware/auth.middleware')
 const superAdminRoute = require('../modules/super-admin/superadmin.routes')
+const { schoolDoc } = require('../utils/cloudinary/docUpload')
+const { uploadToCloudinary } = require('../utils/cloudinary/upload')
+const staffRoute = require('../modules/staff/staff.routes')
 
-// router.get('/', (req, res) => res.json({ status: 'ok' }))
+////////SETUP OF CLOUDINARY UPLOAD ///////////////////
+
+// router.post('/', schoolDoc,(async(req, res) => {
+//    const ans = await uploadToCloudinary(req.files.schoolLogo[0].path,'categories/images')
+//     console.log(req.files, 'files',ans) 
+//     res.json({ status: 'ok' })})
+// )
 
 //  FIX HERE
 router.use('/user/login', loginRoute)
 router.use('/super-admin', superAdminRoute)
 router.use('/subscription-plan', sunscriptionPlanRoute)
 router.use('/academic-session', academicSessionRoute)
+router.use('/staff', staffRoute)
 
 module.exports = router

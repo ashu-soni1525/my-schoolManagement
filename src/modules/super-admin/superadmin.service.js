@@ -3,6 +3,8 @@ const SchoolModel = require('../../modules/super-admin/school.model')
 const AdminModel = require('../../modules/super-admin/admin.model')
 const userModel = require('../user/user.model')
 const roleModel = require('../user/role.model')
+const adminWelcomeTemplate = require('../../utils/EmailWelcomeTemplate')
+const { sendMail } = require('../../utils/mailer')
 
 const generateTempPassword = () => {
   const rand = crypto.randomBytes(4).toString('hex').toUpperCase()
@@ -59,21 +61,33 @@ const schoolService = {
 
     const tempPassword = generateTempPassword()
     // console.log(school, 'school')
+   const roleId =   await roleModel.findOne({
+    
+      name: 'ADMIN',
+    })
     const admin = await userModel.create({
       school_id: school._id,
       name: adminName,
       email: adminEmail,
       phone: adminPhone || null,
       password: tempPassword,
-
+roleId: roleId._id,
       isActive: true,
     })
 
-    await roleModel.create({
-      school_id: school._id,
-      userId: admin._id,
-      name: 'ADMIN',
-    })
+   
+    const html = adminWelcomeTemplate({
+  adminName,
+  schoolName: school.name,
+  email: admin.email,
+  password: tempPassword,
+})
+
+await sendMail({
+  to: admin.email,
+  subject: "Your Admin Account Created",
+  html,
+})
     return {
       school,
       admin: {
