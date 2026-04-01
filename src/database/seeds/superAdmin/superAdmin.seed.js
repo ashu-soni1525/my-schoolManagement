@@ -17,9 +17,9 @@ const seedSuperAdmin = async () => {
       }
 
       // const hashedPassword = await bcrypt.hash(process.env.SUPERADMIN_SEED_PASSWORD, 12)
-const role =  await roleModel.create({
+      const role = await roleModel.create({
         // school_id: null,
-   
+
         name: 'SUPER_ADMIN',
       })
       admin = await User.create({
@@ -28,10 +28,8 @@ const role =  await roleModel.create({
         phone: process.env.SUPERADMIN_SEED_PHONE,
         password: process.env.SUPERADMIN_SEED_PASSWORD,
         school_id: null,
-        roleId : role._id,
+        roleId: role._id,
       })
-
-     
 
       console.log('🌱 SuperAdmin created')
     }

@@ -8,7 +8,7 @@ const { protectAdmin } = require('../../middleware/auth.middleware.js')
 router.use(protectAdmin)
 router.post(
   '/',
-  
+
   validationRule.validate('addSession'),
   academicSessionController.createSession
 )

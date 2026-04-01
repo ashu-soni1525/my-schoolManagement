@@ -3,7 +3,7 @@ const { default: mongoose } = require('mongoose')
 const Section = require('../class/section.model.js')
 // const VALID_SECTIONS = ["A", "B", "C", "D"];
 const { getAllClassesPipeline } = require('../../utils/pipeline.js')
-const Subject = require("../class/subject.model.js");
+const Subject = require('../class/subject.model.js')
 const { getPaginationArrayJs } = require('../../utils/helpers.js')
 
 const adminClassService = {
@@ -453,194 +453,180 @@ const adminClassService = {
   //////////////----------subject service------------------////////////////
 
   addSubjects: async (subjectData, schoolId) => {
-  try {
+    try {
+      const { name, description } = subjectData
 
-    const { name, description } = subjectData
+      if (!name || !name.trim()) {
+        return { success: false, message: 'Subject name required' }
+      }
 
-    if (!name || !name.trim()) {
-      return { success: false, message: "Subject name required" }
-    }
+      const subjectName = name.trim()
 
-    const subjectName = name.trim()
+      const existingSubject = await Subject.findOne({
+        schoolId,
+        name: { $regex: `^${subjectName}$`, $options: 'i' },
+      })
 
-    const existingSubject = await Subject.findOne({
-      schoolId,
-      name: { $regex: `^${subjectName}$`, $options: "i" }
-    })
+      if (existingSubject) {
+        return {
+          success: false,
+          message: 'Subject with the same name already exists',
+        }
+      }
 
-    if (existingSubject) {
+      const newSubject = await Subject.create({
+        schoolId,
+        name: subjectName,
+        description: description?.trim() || '',
+      })
+
+      return {
+        success: true,
+        message: 'Subject created successfully',
+        data: newSubject,
+      }
+    } catch (error) {
+      console.log(error)
+
       return {
         success: false,
-        message: "Subject with the same name already exists"
+        message: 'Subject creation failed',
       }
     }
+  },
 
-    const newSubject = await Subject.create({
-      schoolId,
-      name: subjectName,
-      description: description?.trim() || ""
-    })
+  updateSubject: async (subjectData, subjectId, schoolId) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(subjectId)) {
+        return { success: false, message: 'Subject id not valid' }
+      }
 
-    return {
-      success: true,
-      message: "Subject created successfully",
-      data: newSubject
-    }
+      const subject = await Subject.findOne({ _id: subjectId, schoolId })
 
-  } catch (error) {
-    console.log(error)
+      if (!subject) {
+        return { success: false, message: 'Subject not found' }
+      }
 
-    return {
-      success: false,
-      message: "Subject creation failed"
-    }
-  }
-},
+      const update = {}
 
+      if (subjectData.name && subjectData.name.trim()) {
+        update.name = subjectData.name.trim()
+      }
 
-updateSubject: async (subjectData, subjectId, schoolId) => {
-  try {
+      if (subjectData.description !== undefined) {
+        update.description = subjectData.description.trim()
+      }
 
-    if (!mongoose.Types.ObjectId.isValid(subjectId)) {
-      return { success: false, message: "Subject id not valid" }
-    }
+      if (Object.keys(update).length === 0) {
+        return { success: false, message: 'Nothing to update' }
+      }
 
-    const subject = await Subject.findOne({ _id: subjectId, schoolId })
+      const finalName = update.name || subject.name
 
-    if (!subject) {
-      return { success: false, message: "Subject not found" }
-    }
+      const duplicateSubject = await Subject.findOne({
+        schoolId,
+        name: { $regex: `^${finalName}$`, $options: 'i' },
+        _id: { $ne: subjectId },
+      })
 
-    const update = {}
+      if (duplicateSubject) {
+        return {
+          success: false,
+          message: 'Subject already exists in the class',
+        }
+      }
 
-    if (subjectData.name && subjectData.name.trim()) {
-      update.name = subjectData.name.trim()
-    }
+      const updatedSubject = await Subject.findByIdAndUpdate(
+        subjectId,
+        { $set: update },
+        { new: true }
+      )
 
-    if (subjectData.description !== undefined) {
-      update.description = subjectData.description.trim()
-    }
+      return {
+        success: true,
+        message: 'Subject updated successfully',
+        data: updatedSubject,
+      }
+    } catch (error) {
+      console.log(error)
 
-    if (Object.keys(update).length === 0) {
-      return { success: false, message: "Nothing to update" }
-    }
-
-    const finalName = update.name || subject.name
-
-    const duplicateSubject = await Subject.findOne({
-      schoolId,
-      name: { $regex: `^${finalName}$`, $options: "i" },
-      _id: { $ne: subjectId }
-    })
-
-    if (duplicateSubject) {
       return {
         success: false,
-        message: "Subject already exists in the class"
+        message: 'Subject update failed',
       }
     }
+  },
 
-    const updatedSubject = await Subject.findByIdAndUpdate(
-      subjectId,
-      { $set: update },
-      { new: true }
-    )
+  getSubjects: async (schoolId, page = 1, limit = 10, name = '') => {
+    try {
+      page = Math.max(parseInt(page, 10) || 1, 1)
+      limit = Math.max(parseInt(limit, 10) || 10, 1)
 
-    return {
-      success: true,
-      message: "Subject updated successfully",
-      data: updatedSubject
-    }
+      const filter = {
+        schoolId: new mongoose.Types.ObjectId(schoolId),
+      }
 
-  } catch (error) {
-    console.log(error)
+      if (name) {
+        filter.name = { $regex: name, $options: 'i' }
+      }
 
-    return {
-      success: false,
-      message: "Subject update failed"
-    }
-  }
-},
+      const total = await Subject.countDocuments(filter)
 
+      const subjects = await Subject.find(filter)
+        .sort({ name: 1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
 
-getSubjects: async (schoolId, page = 1, limit = 10, name = "") => {
-  try {
+      return {
+        success: true,
+        message: 'Subject fetched successfully',
+        subjects,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      }
+    } catch (error) {
+      console.error('Error while getting subjects:', error)
 
-    page = Math.max(parseInt(page, 10) || 1, 1)
-    limit = Math.max(parseInt(limit, 10) || 10, 1)
-
-    const filter = {
-      schoolId: new mongoose.Types.ObjectId(schoolId)
-    }
-
-    if (name) {
-      filter.name = { $regex: name, $options: "i" }
-    }
-
-    const total = await Subject.countDocuments(filter)
-
-    const subjects = await Subject.find(filter)
-      .sort({ name: 1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-
-    return {
-      success: true,
-      message: "Subject fetched successfully",
-      subjects,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit)
+      return {
+        success: false,
+        message: 'error while fetching subjects',
       }
     }
+  },
 
-  } catch (error) {
-    console.error("Error while getting subjects:", error)
+  deleteSubject: async (_id, schoolId) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(_id)) {
+        return { success: false, message: 'Subject id not valid' }
+      }
 
-    return {
-      success: false,
-      message: "error while fetching subjects"
+      const subject = await Subject.findOne({ _id, schoolId })
+
+      if (!subject) {
+        return { success: false, message: 'subject not found' }
+      }
+
+      await Class.updateMany({ schoolId, subjects: _id }, { $pull: { subjects: _id } })
+
+      await Subject.findOneAndDelete({ _id, schoolId })
+
+      return {
+        success: true,
+        message: 'subject deleted successfully',
+      }
+    } catch (error) {
+      console.log('error while deleting subject:', error.message)
+
+      return {
+        success: false,
+        message: 'subject deleted failed',
+      }
     }
-  }
-},
-
-
-deleteSubject: async (_id, schoolId) => {
-  try {
-
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
-      return { success: false, message: "Subject id not valid" }
-    }
-
-    const subject = await Subject.findOne({ _id, schoolId })
-
-    if (!subject) {
-      return { success: false, message: "subject not found" }
-    }
-
-    await Class.updateMany(
-      { schoolId, subjects: _id },
-      { $pull: { subjects: _id } }
-    )
-
-    await Subject.findOneAndDelete({ _id, schoolId })
-
-    return {
-      success: true,
-      message: "subject deleted successfully"
-    }
-
-  } catch (error) {
-    console.log("error while deleting subject:", error.message)
-
-    return {
-      success: false,
-      message: "subject deleted failed"
-    }
-  }
-},
+  },
 }
 
 module.exports = adminClassService

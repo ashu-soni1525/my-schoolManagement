@@ -13,19 +13,17 @@ module.exports = {
       }
       // console.log(user, 'user after email check')
 
-     
-
       // 3. Compare password
       // console.log(password, user.password, 'comparing passwords')
       const isMatch = await bcrypt.compare(password, user.password)
-// console.log(isMatch, 'password match result')
+      // console.log(isMatch, 'password match result')
       if (!isMatch) {
         return { success: false, message: 'Invalid password' }
       }
 
       // 4. Get role
-      const role = await Role.findById({ _id : user.roleId })
-// console.log(role, 'user role')
+      const role = await Role.findById({ _id: user.roleId })
+      // console.log(role, 'user role')
       // 5. Generate tokens
       const accessToken = jwt.sign(
         {

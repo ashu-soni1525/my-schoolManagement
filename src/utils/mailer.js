@@ -13,7 +13,7 @@ const transporter = nodemailer.createTransport({
 
 const sendMail = async ({ to, subject, html }) => {
   await transporter.sendMail({
-    from: process.env.SMTP_FROM ,
+    from: process.env.SMTP_FROM,
     to,
     subject,
     html,
@@ -21,4 +21,4 @@ const sendMail = async ({ to, subject, html }) => {
 }
 
 // module.exports = sendMail
-module.exports = {transporter, sendMail}
+module.exports = { transporter, sendMail }

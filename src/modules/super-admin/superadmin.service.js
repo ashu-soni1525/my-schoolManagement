@@ -62,8 +62,7 @@ const schoolService = {
 
     const tempPassword = generateTempPassword()
     // console.log(school, 'school')
-   const roleId =   await roleModel.findOne({
-    
+    const roleId = await roleModel.findOne({
       name: 'ADMIN',
     })
     const admin = await userModel.create({
@@ -72,23 +71,22 @@ const schoolService = {
       email: adminEmail,
       phone: adminPhone || null,
       password: tempPassword,
-roleId: roleId._id,
+      roleId: roleId._id,
       isActive: true,
     })
 
-   
     const html = adminWelcomeTemplate({
-  adminName,
-  schoolName: school.name,
-  email: admin.email,
-  password: tempPassword,
-})
+      adminName,
+      schoolName: school.name,
+      email: admin.email,
+      password: tempPassword,
+    })
 
-await sendMail({
-  to: admin.email,
-  subject: "Your Admin Account Created",
-  html,
-})
+    await sendMail({
+      to: admin.email,
+      subject: 'Your Admin Account Created',
+      html,
+    })
     return {
       school,
       admin: {

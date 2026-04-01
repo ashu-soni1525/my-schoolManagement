@@ -2,17 +2,15 @@ const mongoose = require('mongoose')
 
 const subjectSchema = new mongoose.Schema(
   {
-    schoolId:{
-       type: mongoose.Schema.Types.ObjectId,
-        ref: 'School',
-        required: true
+    schoolId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'School',
+      required: true,
     },
     name: { type: String, required: true },
     description: String,
   },
-  { timestamps: true,
-     versionKey:false
-   }
+  { timestamps: true, versionKey: false }
 )
-subjectSchema.index({  name: 1 },)
+subjectSchema.index({ name: 1 })
 module.exports = mongoose.model('Subject', subjectSchema)

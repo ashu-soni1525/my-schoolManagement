@@ -1,4 +1,3 @@
-
 const multer = require('multer')
 
 const fs = require('fs')
@@ -12,7 +11,7 @@ const storage = multer.memoryStorage()
 const createUploader = ({
   allowedMime = [],
 
-  maxSize = 5 * 1024 * 1024
+  maxSize = 5 * 1024 * 1024,
 }) => {
   const fileFilter = (req, file, cb) => {
     if (allowedMime.length === 0 || allowedMime.includes(file.mimetype)) {
@@ -27,11 +26,9 @@ const createUploader = ({
 
     fileFilter,
 
-    limits: { fileSize: maxSize }
+    limits: { fileSize: maxSize },
   })
 }
-
-
 
 const attachFilePath = (req, res, next) => {
   try {
@@ -70,5 +67,5 @@ const attachFilePath = (req, res, next) => {
 }
 module.exports = {
   createUploader,
-  attachFilePath
+  attachFilePath,
 }

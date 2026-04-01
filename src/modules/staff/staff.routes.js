@@ -14,7 +14,7 @@ const {
 const { protectAdmin } = require('../../middleware/auth.middleware')
 
 // Create Staff
-router.post('/create',protectAdmin, createStaff)
+router.post('/create', protectAdmin, createStaff)
 
 // // Get all Staff
 // router.get('/', getAllStaff)

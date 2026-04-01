@@ -13,8 +13,7 @@ const {
 // Create Staff
 const createStaff = async (req, res) => {
   try {
-    const { name, email, phone, designation, date_of_joining, salary, role } =
-      req.body
+    const { name, email, phone, designation, date_of_joining, salary, role } = req.body
     const schoolId = req.user.school_id // Assuming middleware sets this
 
     if (!name || !email || !phone || !designation || !salary || !role) {
@@ -23,7 +22,7 @@ const createStaff = async (req, res) => {
         message: 'Required fields are missing',
       })
     }
-console.log(req.body, '--------request body',schoolId, '-------school id')
+    console.log(req.body, '--------request body', schoolId, '-------school id')
     const result = await createStaffService(req.body, schoolId)
 
     if (!result.success) {

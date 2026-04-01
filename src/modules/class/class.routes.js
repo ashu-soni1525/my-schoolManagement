@@ -15,62 +15,33 @@ router.put(
   validationRule.validate('updateClass'),
   adminClassController.updateClassController
 )
-router.get('/class/get/all', 
-  protectAdmin, 
-  adminClassController.getAllClassesController)
+router.get('/class/get/all', protectAdmin, adminClassController.getAllClassesController)
 
-router.delete('/class/:id',
-  protectAdmin,
- adminClassController.deleteClassController)
+router.delete('/class/:id', protectAdmin, adminClassController.deleteClassController)
 
+//////////////----------section routes------------------////////////////
 
- //////////////----------section routes------------------////////////////
+router.post('/create-section', protectAdmin, adminClassController.createSectionController)
 
- router.post(
-  "/create-section",
-   protectAdmin,
-  adminClassController.createSectionController
-);
+router.get('/get-sections', protectAdmin, adminClassController.getSectionsController)
 
-router.get(
-  "/get-sections",
-   protectAdmin,
-  adminClassController.getSectionsController
-);
+router.put('/update-section/:id', protectAdmin, adminClassController.updateSectionController)
+
+router.delete('/delete-section/:id', protectAdmin, adminClassController.deleteSectionController)
+
+router.post('/subject/reg', protectAdmin, adminClassController.addSubjectsController)
 
 router.put(
-  "/update-section/:id",
-   protectAdmin,
-  adminClassController.updateSectionController
-);
-
-router.delete(
-  "/delete-section/:id",
-   protectAdmin,
-  adminClassController.deleteSectionController
-);
-
-router.post(
-  "/subject/reg",
-  protectAdmin,
-  adminClassController.addSubjectsController,
-);
-
-router.put(
-  "/subject/:subjectId",
+  '/subject/:subjectId',
   protectAdmin,
   // validationRule.validate("updateSubject"),
-  adminClassController.updateSubjectController,
-);
-router.get(
-  "/get/subjects",
-  protectAdmin,
-  adminClassController.getAllSubjectsController,
-);
+  adminClassController.updateSubjectController
+)
+router.get('/get/subjects', protectAdmin, adminClassController.getAllSubjectsController)
 router.delete(
-  "/delete/subject/:subjectId",
+  '/delete/subject/:subjectId',
   protectAdmin,
-  adminClassController.deleteSubjectController,
-);
+  adminClassController.deleteSubjectController
+)
 
 module.exports = router

@@ -15,7 +15,7 @@ const classRoute = require('../modules/class/class.routes')
 
 // router.post('/', schoolDoc,(async(req, res) => {
 //    const ans = await uploadToCloudinary(req.files.schoolLogo[0].path,'categories/images')
-//     console.log(req.files, 'files',ans) 
+//     console.log(req.files, 'files',ans)
 //     res.json({ status: 'ok' })})
 // )
 

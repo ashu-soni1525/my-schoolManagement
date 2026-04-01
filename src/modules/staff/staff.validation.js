@@ -155,13 +155,10 @@ const updateSalaryValidation = Joi.object({
 
 // Upload Documents Validation
 const uploadDocumentsValidation = Joi.object({
-  type: Joi.string()
-    .valid('aadhar_card', 'pan_card', 'certificate', 'other')
-    .required()
-    .messages({
-      'any.only': 'Invalid document type',
-      'any.required': 'Document type is required',
-    }),
+  type: Joi.string().valid('aadhar_card', 'pan_card', 'certificate', 'other').required().messages({
+    'any.only': 'Invalid document type',
+    'any.required': 'Document type is required',
+  }),
   document: Joi.when('type', {
     is: Joi.string().valid('aadhar_card', 'pan_card', 'other'),
     then: Joi.object({
@@ -188,9 +185,7 @@ const uploadDocumentsValidation = Joi.object({
 const changePasswordValidation = Joi.object({
   newPassword: Joi.string()
     .min(8)
-    .pattern(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/
-    )
+    .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/)
     .required()
     .messages({
       'string.min': 'Password must be at least 8 characters long',

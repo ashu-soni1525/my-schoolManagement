@@ -134,11 +134,11 @@ const staffSchema = new mongoose.Schema(
     contact: {
       personal_email: String,
       phone: String,
-    
+
       address: String,
       city: String,
       state: String,
-    
+
       country: String,
     },
     // Emergency Contact

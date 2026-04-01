@@ -26,7 +26,7 @@ router.patch('/:id/status', schoolController.toggleSchoolStatus)
 
 router.post(
   '/role',
-  
+
   validationRule.validate('createRole'),
   schoolController.createRoleController
 )

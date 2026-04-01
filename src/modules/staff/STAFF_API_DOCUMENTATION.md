@@ -1,9 +1,11 @@
 # Staff Module - CRUD Operations Documentation
 
 ## Overview
+
 Complete Staff management system with salary management, designation, documents (Aadhar, PAN, Certificates), credentials, and role-based access control.
 
 ## Features
+
 - ✅ Create staff with auto-generated password and employee ID
 - ✅ Full CRUD operations (Create, Read, Update, Delete)
 - ✅ Salary management with allowances and deductions
@@ -19,11 +21,13 @@ Complete Staff management system with salary management, designation, documents 
 ## API Endpoints
 
 ### 1. Create Staff
+
 **POST** `/api/staff/create`
 
 Creates a new staff member with auto-generated password and credentials.
 
 **Request Body:**
+
 ```json
 {
   "name": "John Doe",
@@ -75,6 +79,7 @@ Creates a new staff member with auto-generated password and credentials.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -101,11 +106,13 @@ Creates a new staff member with auto-generated password and credentials.
 ---
 
 ### 2. Get All Staff
+
 **GET** `/api/staff`
 
 Retrieve all staff members with optional filters.
 
 **Query Parameters:**
+
 - `status` (optional): `active`, `inactive`, `on_leave`, `terminated`
 - `designation` (optional): Staff designation
 - `role` (optional): Role ID
@@ -113,6 +120,7 @@ Retrieve all staff members with optional filters.
 **Example:** `GET /api/staff?status=active&designation=Teacher`
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -135,11 +143,13 @@ Retrieve all staff members with optional filters.
 ---
 
 ### 3. Get Staff by ID
+
 **GET** `/api/staff/:staffId`
 
 Retrieve specific staff details by staff ID.
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -159,6 +169,7 @@ Retrieve specific staff details by staff ID.
 ---
 
 ### 4. Get Staff by Employee ID
+
 **GET** `/api/staff/employee/:employeeId`
 
 Retrieve staff by employee ID.
@@ -168,11 +179,13 @@ Retrieve staff by employee ID.
 ---
 
 ### 5. Update Staff
+
 **PUT** `/api/staff/:staffId`
 
 Update staff information.
 
 **Request Body (partial update):**
+
 ```json
 {
   "designation": "Vice Principal",
@@ -185,6 +198,7 @@ Update staff information.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -196,11 +210,13 @@ Update staff information.
 ---
 
 ### 6. Delete Staff (Soft Delete)
+
 **DELETE** `/api/staff/:staffId`
 
 Soft delete a staff member (marks as deleted, doesn't remove data).
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -211,11 +227,13 @@ Soft delete a staff member (marks as deleted, doesn't remove data).
 ---
 
 ### 7. Update Salary
+
 **PUT** `/api/staff/:staffId/salary`
 
 Update salary and compensation details.
 
 **Request Body:**
+
 ```json
 {
   "base_salary": 55000,
@@ -233,6 +251,7 @@ Update salary and compensation details.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -244,11 +263,13 @@ Update salary and compensation details.
 ---
 
 ### 8. Upload Documents
+
 **POST** `/api/staff/:staffId/documents`
 
 Upload staff documents (Aadhar, PAN, Certificates).
 
 **Request Body (Aadhar Card):**
+
 ```json
 {
   "type": "aadhar_card",
@@ -261,6 +282,7 @@ Upload staff documents (Aadhar, PAN, Certificates).
 ```
 
 **Request Body (PAN Card):**
+
 ```json
 {
   "type": "pan_card",
@@ -273,6 +295,7 @@ Upload staff documents (Aadhar, PAN, Certificates).
 ```
 
 **Request Body (Certificate):**
+
 ```json
 {
   "type": "certificate",
@@ -286,6 +309,7 @@ Upload staff documents (Aadhar, PAN, Certificates).
 ```
 
 **Request Body (Other Documents):**
+
 ```json
 {
   "type": "other",
@@ -297,6 +321,7 @@ Upload staff documents (Aadhar, PAN, Certificates).
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -308,11 +333,13 @@ Upload staff documents (Aadhar, PAN, Certificates).
 ---
 
 ### 9. Change Password
+
 **POST** `/api/staff/:staffId/change-password`
 
 Change staff password.
 
 **Request Body:**
+
 ```json
 {
   "newPassword": "NewSecureP@ss123"
@@ -320,13 +347,15 @@ Change staff password.
 ```
 
 **Password Requirements:**
+
 - Minimum 8 characters
 - At least one uppercase letter
 - At least one lowercase letter
 - At least one number
-- At least one special character (@$!%*?&)
+- At least one special character (@$!%\*?&)
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -339,6 +368,7 @@ Change staff password.
 ## Database Models
 
 ### Staff Model
+
 ```javascript
 {
   school_id: ObjectId (ref: School),
@@ -349,7 +379,7 @@ Change staff password.
   department: String,
   qualification: String,
   experience: Number,
-  
+
   // Salary Management
   salary: {
     base_salary: Number,
@@ -368,7 +398,7 @@ Change staff password.
       other_deductions: Array
     }
   },
-  
+
   // Documents
   documents: {
     aadhar_card: { number, verified, file_url },
@@ -376,25 +406,26 @@ Change staff password.
     certificates: Array,
     other_documents: Array
   },
-  
+
   // Role
   role: ObjectId (ref: Role),
-  
+
   // Bank Details
   bank_details: { ... },
-  
+
   // Contact Information
   contact: { ... },
-  
+
   // Emergency Contact
   emergency_contact: { ... },
-  
+
   status: Enum['active', 'inactive', 'on_leave', 'terminated'],
   is_deleted: Boolean
 }
 ```
 
 ### User Model (Enhanced)
+
 ```javascript
 {
   school_id: ObjectId,
@@ -411,6 +442,7 @@ Change staff password.
 ```
 
 ### Role Model
+
 ```javascript
 {
   school_id: ObjectId,
@@ -428,6 +460,7 @@ Change staff password.
 ## Validation Rules
 
 ### Create Staff
+
 - **name**: Required, string, trimmed
 - **email**: Required, valid email, unique, lowercase
 - **phone**: Required, number, unique
@@ -437,11 +470,13 @@ Change staff password.
 - **salary**: Required object with base_salary
 
 ### Update Staff
+
 - All fields optional
 - At least one field must be provided
 - Email and phone must be unique if updated
 
 ### Update Salary
+
 - **base_salary**: Required, number >= 0
 - **effective_from**: Optional, date
 
@@ -471,6 +506,7 @@ All endpoints return consistent error responses:
 ```
 
 Common HTTP Status Codes:
+
 - `201`: Created successfully
 - `200`: Success
 - `400`: Bad request / Validation error

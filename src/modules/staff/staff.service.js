@@ -8,8 +8,7 @@ const bcrypt = require('bcrypt')
 // Generate random password
 const generatePassword = () => {
   const length = 12
-  const charset =
-    'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*'
+  const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*'
   let password = ''
   for (let i = 0; i < length; i++) {
     password += charset.charAt(Math.floor(Math.random() * charset.length))
@@ -37,7 +36,7 @@ const createStaffService = async (staffData, schoolId) => {
         message: 'Invalid role selected',
       }
     }
-    
+
     // Generate automatic password
     const autoPassword = generatePassword()
     // const hashedPassword = await bcrypt.hash(autoPassword, 12)

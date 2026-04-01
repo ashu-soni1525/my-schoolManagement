@@ -81,8 +81,7 @@ const adminClassController = {
     })
   }),
 
- //////////////----------section controller------------------////////////////
-
+  //////////////----------section controller------------------////////////////
 
   createSectionController: asyncHandler(async (req, res) => {
     const schoolId = req.user?.school_id
@@ -172,8 +171,7 @@ const adminClassController = {
     })
   }),
 
- //////////////----------section controller------------------////////////////
-
+  //////////////----------section controller------------------////////////////
 
   addSubjectsController: asyncHandler(async (req, res) => {
     const schoolId = req.user.school_id
@@ -201,11 +199,7 @@ const adminClassController = {
       throw new AppError(422, 'Invalid Subject Id')
     }
 
-    const result = await adminClassService.updateSubject(
-      data,
-      subjectId,
-      schoolId
-    )
+    const result = await adminClassService.updateSubject(data, subjectId, schoolId)
 
     if (!result.success) {
       throw new AppError(400, result.message)
@@ -224,12 +218,7 @@ const adminClassController = {
     const limit = parseInt(req.query.limit, 10) || 10
     const { name } = req.query
 
-    const result = await adminClassService.getSubjects(
-      schoolId,
-      page,
-      limit,
-      name
-    )
+    const result = await adminClassService.getSubjects(schoolId, page, limit, name)
 
     if (!result.success) {
       throw new AppError(400, result.message)
@@ -240,8 +229,8 @@ const adminClassController = {
       message: result.message,
       results: {
         docs: result.subjects,
-        ...result.pagination
-      }
+        ...result.pagination,
+      },
     })
   }),
 

@@ -32,92 +32,87 @@ module.exports.validate = (method) => {
         validatorMiddleware,
       ]
     }
-     case "registerClass": {
+    case 'registerClass': {
       return [
         // Class name
-        body("name")
+        body('name')
           .notEmpty()
           .trim()
-          .withMessage("CLASS_NAME_REQUIRED")
+          .withMessage('CLASS_NAME_REQUIRED')
           .isIn([
-            "Prep",
-            "PreKG",
-            "KG",
-            "1",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9",
-            "10",
-            "11",
-            "12",
+            'Prep',
+            'PreKG',
+            'KG',
+            '1',
+            '2',
+            '3',
+            '4',
+            '5',
+            '6',
+            '7',
+            '8',
+            '9',
+            '10',
+            '11',
+            '12',
           ])
-          .withMessage("INVALID_CLASS"),
-        body("streams")
+          .withMessage('INVALID_CLASS'),
+        body('streams')
           .optional()
-          .isIn(["Commerce", "Arts", "Science-Math", "Science-Biology"])
-          .withMessage("INVALID_STREAM")
+          .isIn(['Commerce', 'Arts', 'Science-Math', 'Science-Biology'])
+          .withMessage('INVALID_STREAM')
           .custom((value, { req }) => {
-            const seniorClasses = ["11", "12"];
-            const { name } = req.body;
+            const seniorClasses = ['11', '12']
+            const { name } = req.body
 
             // Streams required for 11 and 12
             if (seniorClasses.includes(name) && !value) {
-              throw new Error("STREAM_REQUIRED_FOR_SENIOR_CLASS");
+              throw new Error('STREAM_REQUIRED_FOR_SENIOR_CLASS')
             }
 
             // Streams should not exist for <=10
             if (!seniorClasses.includes(name) && value) {
-              throw new Error("STREAM_NOT_ALLOWED");
+              throw new Error('STREAM_NOT_ALLOWED')
             }
 
-            return true;
+            return true
           }),
 
         validatorMiddleware,
-      ];
+      ]
     }
-    case "updateClass": {
+    case 'updateClass': {
       return [
-        body("name")
+        body('name')
           .optional()
           .trim()
           .isIn([
-            "Prep",
-            "PreKG",
-            "KG",
-            "1",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
-            "7",
-            "8",
-            "9",
-            "10",
-            "11",
-            "12",
+            'Prep',
+            'PreKG',
+            'KG',
+            '1',
+            '2',
+            '3',
+            '4',
+            '5',
+            '6',
+            '7',
+            '8',
+            '9',
+            '10',
+            '11',
+            '12',
           ])
-          .withMessage("INVALID_CLASS"),
+          .withMessage('INVALID_CLASS'),
 
-        body("section")
-          .optional()
-          .trim()
-          .isIn(["A", "B", "C", "D"])
-          .withMessage("INVALID_SECTION"),
+        body('section').optional().trim().isIn(['A', 'B', 'C', 'D']).withMessage('INVALID_SECTION'),
 
-        body("streams")
+        body('streams')
           .optional()
-          .isIn(["Commerce", "Arts", "Science-Math", "Science-Biology"])
-          .withMessage("INVALID_STREAM"),
+          .isIn(['Commerce', 'Arts', 'Science-Math', 'Science-Biology'])
+          .withMessage('INVALID_STREAM'),
         validatorMiddleware,
-      ];
+      ]
     }
   }
-
 }
