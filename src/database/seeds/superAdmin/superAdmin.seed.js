@@ -54,9 +54,6 @@ const seedSuperAdmin = async () => {
       },
       { new: true }
     )
-
-    console.log('🔐 Access Token:', accessToken)
-    console.log('🔄 Refresh Token stored in DB')
   } catch (err) {
     console.error('❌ SuperAdmin seed failed:', err.message)
   }
