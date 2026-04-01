@@ -1,6 +1,8 @@
 const schoolService = require('./superadmin.service')
 const superAdminService = require('./superadmin.service')
-
+const asyncHandler = require('../../utils/asyncHandler')
+const { AppError } = require('../../utils/AppError')
+const { default: mongoose } = require('mongoose')
 const superAdminController = {
   // ─── Register School ─────────────────────────────
   registerSchool: async (req, res, next) => {
@@ -84,114 +86,79 @@ const superAdminController = {
 
   //////////---------CREATE ROLE BY ADMIN---------//////////
 
-  createRole: async (req, res) => {
-    try {
-      const school_id = req.user.school_id
-      const userId = req.user._id // 🔥 THIS IS THE FIX
-      const role = await superAdminService.createRole({
-        school_id,
-        userId,
-        name: req.body.name,
-      })
+  createRoleController: asyncHandler(async (req, res) => {
+    const { name } = req.body
 
-      return res.status(201).json({
-        success: true,
-        message: 'ROLE_CREATED_SUCCESS',
-        data: role,
-      })
-    } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        success: false,
-        message: error.message || 'SOMETHING_WENT_WRONG',
-        data: null,
-      })
+    if (!name) {
+      throw new AppError(422, 'Role name is required')
     }
-  },
 
-  // GET ALL
-  getRoles: async (req, res) => {
-    try {
-      const school_id = req.user.school_id
+    const response = await superAdminService.createRole({ name })
 
-      const roles = await superAdminService.getRoles(school_id)
+    res.status(201).json({
+      success: true,
+      message: 'Role created successfully',
+      results: response,
+    })
+  }),
 
-      return res.status(200).json({
-        success: true,
-        message: 'ROLE_LIST',
-        data: roles,
-      })
-    } catch (error) {
-      return res.status(500).json({
-        success: false,
-        message: error.message,
-        data: null,
-      })
+  getRolesController: asyncHandler(async (req, res) => {
+    const response = await superAdminService.getRoles()
+
+    res.status(200).json({
+      success: true,
+      message: 'Roles fetched successfully',
+      results: response,
+    })
+  }),
+
+  getRoleByIdController: asyncHandler(async (req, res) => {
+    const { id } = req.params
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new AppError(422, 'Invalid Role Id')
     }
-  },
 
-  // GET BY ID
-  // GET BY ID
-  getRoleById: async (req, res) => {
-    try {
-      const school_id = req.user?.school_id || null
+    const response = await superAdminService.getRoleById(id)
 
-      const role = await superAdminService.getRoleById(req.params.id, school_id)
+    res.status(200).json({
+      success: true,
+      message: 'Role details fetched successfully',
+      results: response,
+    })
+  }),
 
-      return res.status(200).json({
-        success: true,
-        message: 'ROLE_DETAILS',
-        data: role,
-      })
-    } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        success: false,
-        message: error.message,
-        data: null,
-      })
+  updateRoleController: asyncHandler(async (req, res) => {
+    const { id } = req.params
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new AppError(422, 'Invalid Role Id')
     }
-  },
 
-  // UPDATE
-  updateRole: async (req, res) => {
-    try {
-      const school_id = req.user?.school_id || null
+    const response = await superAdminService.updateRole(id, req.body)
 
-      const role = await superAdminService.updateRole(req.params.id, req.body, school_id)
+    res.status(200).json({
+      success: true,
+      message: 'Role updated successfully',
+      results: response,
+    })
+  }),
 
-      return res.status(200).json({
-        success: true,
-        message: 'ROLE_UPDATED_SUCCESS',
-        data: role,
-      })
-    } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        success: false,
-        message: error.message,
-        data: null,
-      })
+  deleteRoleController: asyncHandler(async (req, res) => {
+    const { id } = req.params
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new AppError(422, 'Invalid Role Id')
     }
-  },
 
-  // DELETE
-  deleteRole: async (req, res) => {
-    try {
-      const school_id = req.user?.school_id || null
+    await superAdminService.deleteRole(id)
 
-      await superAdminService.deleteRole(req.params.id, school_id)
-
-      return res.status(200).json({
-        success: true,
-        message: 'ROLE_DELETED_SUCCESS',
-        data: null,
-      })
-    } catch (error) {
-      return res.status(error.statusCode || 500).json({
-        success: false,
-        message: error.message,
-        data: null,
-      })
-    }
-  },
+    res.status(200).json({
+      success: true,
+      message: 'Role deleted successfully',
+      results: null,
+    })
+  }),
 }
 
 module.exports = superAdminController

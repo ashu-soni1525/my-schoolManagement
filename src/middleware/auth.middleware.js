@@ -8,7 +8,6 @@ const protectSuperAdmin = async (req, res, next) => {
   try {
     // 1. Check Authorization Header
     const authHeader = req.headers.authorization
-    console.log(authHeader, '--------authHeader')
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
@@ -32,7 +31,6 @@ const protectSuperAdmin = async (req, res, next) => {
 
     // 4. Find User
     const user = await userModel.findById(decoded.userId)
-    console.log(user, '--------user')
     if (!user && user) {
       return res.status(401).json({
         success: false,
@@ -42,7 +40,6 @@ const protectSuperAdmin = async (req, res, next) => {
 
     // 5. Check Role (SUPER_ADMIN)
     const role = await roleModel.findOne({ userId: user._id })
-    console.log(role, '--------role')
     if (!role || role.name !== 'SUPER_ADMIN') {
       return res.status(403).json({
         success: false,
@@ -60,15 +57,12 @@ const protectAdmin = async (req, res, next) => {
   try {
     // 1. Check Authorization Header
     const authHeader = req.headers.authorization
-    console.log(authHeader, '--------authHeader')
-
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
         message: 'Access token missing or malformed.',
       })
     }
-
     // 2. Extract Token
     const token = authHeader.split(' ')[1]
 
@@ -76,7 +70,6 @@ const protectAdmin = async (req, res, next) => {
     let decoded
     try {
       decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
-      console.log(decoded, 'decoded token')
     } catch (err) {
       const message =
         err.name === 'TokenExpiredError' ? 'Access token expired.' : 'Invalid access token.'
@@ -86,8 +79,6 @@ const protectAdmin = async (req, res, next) => {
 
     // 4. Find User
     const user = await userModel.findById(decoded.userId)
-    console.log(user, '--------user')
-
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -97,7 +88,6 @@ const protectAdmin = async (req, res, next) => {
 
     // 5. Check Role (ADMIN)
     const role = await roleModel.findOne({ userId: user._id })
-    console.log(role, '--------role')
 
     if (!role || role.name !== 'ADMIN') {
       return res.status(403).json({
@@ -105,7 +95,6 @@ const protectAdmin = async (req, res, next) => {
         message: 'Access denied. Admin only.',
       })
     }
-
     req.user = user
     next()
   } catch (err) {
