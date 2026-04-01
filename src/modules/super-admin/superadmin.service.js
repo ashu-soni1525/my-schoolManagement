@@ -217,6 +217,14 @@ const schoolService = {
 
     return true
   },
+  getAdmins: async () => {
+    const admins = await userModel
+      .find({ roleId: await roleModel.findOne({ name: 'ADMIN' }) })
+      .populate('school_id', 'name')
+      .select('name email phone status createdAt')
+
+    return admins
+  },
 }
 
 module.exports = schoolService

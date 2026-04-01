@@ -1,11 +1,11 @@
 const express = require('express')
 const router = express.Router()
 const schoolController = require('./superadmin.controller')
-const validationRule = require('../../validations/admin/admin.validation')
+const validationRuleAdmin = require('../../validations/admin/admin.validation')
 
 const { protectSuperAdmin, protectAdmin } = require('../../middleware/auth.middleware')
 
-const schoolController = require('./superadmin.controller')
+// const schoolController = require('./superadmin.controller')
 // const { protectSuperAdmin } = require('../../middleware/auth.middleware')
 const validationRule = require('../../validations/superAdmin/schoolRegistration')
 
@@ -27,16 +27,18 @@ router.patch('/:id/status', schoolController.toggleSchoolStatus)
 router.post(
   '/role',
 
-  validationRule.validate('createRole'),
+  validationRuleAdmin.validate('createRole'),
   schoolController.createRoleController
 )
 router.get('/role', schoolController.getRolesController)
 router.get('/role/:id', schoolController.getRoleByIdController)
 router.put(
   '/role/:id',
-  validationRule.validate('updateRole'),
+  validationRuleAdmin.validate('updateRole'),
   schoolController.updateRoleController
 )
 router.delete('/role/:id', schoolController.deleteRoleController)
+////////////////////////////////
+router.get('/admins', schoolController.getAdminsController)
 
 module.exports = router

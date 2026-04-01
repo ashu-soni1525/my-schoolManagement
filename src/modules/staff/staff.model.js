@@ -52,59 +52,25 @@ const staffSchema = new mongoose.Schema(
     },
     // Salary Management
     salary: {
-      base_salary: {
-        type: Number,
+       type: Number,
         required: true,
         min: 0,
-      },
-      currency: {
-        type: String,
-        default: 'INR',
-      },
-      effective_from: {
-        type: Date,
-        required: true,
-      },
-      allowances: {
-        dearness_allowance: { type: Number, default: 0 },
-        house_rent_allowance: { type: Number, default: 0 },
-        medical_allowance: { type: Number, default: 0 },
-        other_allowances: [
-          {
-            name: String,
-            amount: Number,
-          },
-        ],
-      },
-      deductions: {
-        provident_fund: { type: Number, default: 0 },
-        income_tax: { type: Number, default: 0 },
-        insurance: { type: Number, default: 0 },
-        other_deductions: [
-          {
-            name: String,
-            amount: Number,
-          },
-        ],
-      },
+  
     },
     // Documents
     documents: {
       aadhar_card: {
-        // number: { type: String, trim: true },
-        // verified: { type: Boolean, default: false },
+   
         file_url: String,
       },
       pan_card: {
-        // number: { type: String, trim: true },
-        // verified: { type: Boolean, default: false },
+
         file_url: String,
       },
       certificates: [
         {
           certificate_type: String, // e.g., B.Ed, M.A, B.Tech
-          issued_by: String,
-          issue_date: Date,
+        
           file_url: String,
         },
       ],
@@ -122,15 +88,7 @@ const staffSchema = new mongoose.Schema(
       ref: 'Role',
       required: true,
     },
-    // Bank Details
-    // bank_details: {
-    //   account_holder_name: String,
-    //   account_number: String,
-    //   bank_name: String,
-    //   branch_name: String,
-    //   ifsc_code: String,
-    // },
-    // Contact Information
+  
     contact: {
       personal_email: String,
       phone: String,
@@ -142,16 +100,11 @@ const staffSchema = new mongoose.Schema(
       country: String,
     },
     // Emergency Contact
-    emergency_contact: {
-      name: String,
-      relation: String,
-      phone: String,
-      address: String,
-    },
+  
     // Status
     status: {
       type: String,
-      enum: ['active', 'inactive', 'on_leave', 'terminated'],
+      enum: ['active', 'inactive'],
       default: 'active',
     },
     is_deleted: {
