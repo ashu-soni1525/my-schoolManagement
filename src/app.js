@@ -6,10 +6,13 @@ require('dotenv').config()
 
 const app = express()
 const corsOption = {
-  origin: ['http://localhost:5174', 'http://localhost:5173', 'http://192.168.1.16:5173'],
+  // origin: ['http://localhost:5174', 'http://localhost:5173', 'http://192.168.1.16:5173'],
+  origin: '*',
   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
   exposedHeaders: ['x-access-token'],
 }
+
+const subExpiryCron = require('./jobs/subscriptionExpiry.job')
 
 app.use(cors(corsOption))
 app.use(bodyParser.json())
@@ -33,5 +36,8 @@ app.use(function (err, req, res, next) {
 
   return res.status(500).json({ status: 500, message: 'Unexpected Error Occured' })
 })
+
+//crons
+subExpiryCron()
 
 module.exports = app

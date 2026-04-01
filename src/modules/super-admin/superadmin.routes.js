@@ -1,32 +1,40 @@
 const express = require('express')
 const router = express.Router()
-const superAdminController = require('./superadmin.controller')
+const schoolController = require('./superadmin.controller')
+const validationRule = require('../../validations/admin/admin.validation')
 
 const { protectSuperAdmin, protectAdmin } = require('../../middleware/auth.middleware')
 
-const schoolController = require('./superadmin.controller')
-const { protectSuperAdmin } = require('../../middleware/auth.middleware')
-const validationRule = require('../../validations/superAdmin/schoolRegistration')
+// const { protectSuperAdmin } = require('../../middleware/auth.middleware')
 
 router.use(protectSuperAdmin)
 // ─── Register School ─────────────────────────────────────────────
-router.post('/school-reg', validationRule.validate('addSchool'), schoolController.registerSchool)
+router.post('/school-reg', schoolController.registerSchool)
 
 // ─── Get All Schools ─────────────────────────────────────────────
-router.get('/schools',protectSuperAdmin, schoolController.getAllSchools)
+router.get('/schools', schoolController.getAllSchools)
 
 // // // ─── Get Single School ───────────────────────────────────────────
-router.get('/school/:id',protectSuperAdmin, schoolController.getSchoolById)
+router.get('/school/:id', schoolController.getSchoolById)
 
 // // // ─── Activate / Deactivate School ────────────────────────────────
-router.patch('/:id/status', protectSuperAdmin, schoolController.toggleSchoolStatus)
+router.patch('/:id/status', schoolController.toggleSchoolStatus)
 
 //////////---------CREATE ROLE BY ADMIN---------//////////
 
-router.post('/role',protectAdmin, schoolController.createRole)
-router.get('/role', protectAdmin,schoolController.getRoles)
-router.get('/role/:id',protectAdmin, schoolController.getRoleById)
-router.put('/role/:id',protectAdmin, schoolController.updateRole)
-router.delete('/role/:id',protectAdmin, schoolController.deleteRole)
+router.post(
+  '/role',
+
+  validationRule.validate('createRole'),
+  schoolController.createRoleController
+)
+router.get('/role', schoolController.getRolesController)
+router.get('/role/:id', schoolController.getRoleByIdController)
+router.put(
+  '/role/:id',
+  validationRule.validate('updateRole'),
+  schoolController.updateRoleController
+)
+router.delete('/role/:id', schoolController.deleteRoleController)
 
 module.exports = router

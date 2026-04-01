@@ -16,20 +16,19 @@ const seedSuperAdmin = async () => {
         return
       }
 
-      const hashedPassword = await bcrypt.hash(process.env.SUPERADMIN_SEED_PASSWORD, 12)
+      // const hashedPassword = await bcrypt.hash(process.env.SUPERADMIN_SEED_PASSWORD, 12)
+      const role = await roleModel.create({
+        // school_id: null,
 
+        name: 'SUPER_ADMIN',
+      })
       admin = await User.create({
         name: 'Super Admin',
         email: process.env.SUPERADMIN_SEED_EMAIL,
         phone: process.env.SUPERADMIN_SEED_PHONE,
-        password: hashedPassword,
+        password: process.env.SUPERADMIN_SEED_PASSWORD,
         school_id: null,
-      })
-
-      await roleModel.create({
-        school_id: null,
-        userId: admin._id,
-        name: 'SUPER_ADMIN',
+        roleId: role._id,
       })
 
       console.log('🌱 SuperAdmin created')
@@ -54,9 +53,6 @@ const seedSuperAdmin = async () => {
       },
       { new: true }
     )
-
-    console.log('🔐 Access Token:', accessToken)
-    console.log('🔄 Refresh Token stored in DB')
   } catch (err) {
     console.error('❌ SuperAdmin seed failed:', err.message)
   }
