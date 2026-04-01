@@ -13,9 +13,6 @@ module.exports = {
   },
 
   verifyRazorpaySignature: () => {
-    return crypto
-      .createHmac('sha256', process.env.RAZORPAY_API_SECRET)
-      .update(body)
-      .digest('hex')
-  }
+    return crypto.createHmac('sha256', process.env.RAZORPAY_API_SECRET).update(body).digest('hex')
+  },
 }
