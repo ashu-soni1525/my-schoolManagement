@@ -62,19 +62,7 @@ Creates a new staff member with auto-generated password and credentials.
     "postal_code": "10001",
     "country": "USA"
   },
-  "bank_details": {
-    "account_holder_name": "John Doe",
-    "account_number": "1234567890",
-    "bank_name": "State Bank",
-    "branch_name": "Main Branch",
-    "ifsc_code": "SBIN0001234"
-  },
-  "emergency_contact": {
-    "name": "Jane Doe",
-    "relation": "Spouse",
-    "phone": "9876543211",
-    "address": "123 Main Street"
-  }
+ 
 }
 ```
 
