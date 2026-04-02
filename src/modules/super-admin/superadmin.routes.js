@@ -7,7 +7,8 @@ const { protectSuperAdmin, protectAdmin } = require('../../middleware/auth.middl
 
 // const schoolController = require('./superadmin.controller')
 // const { protectSuperAdmin } = require('../../middleware/auth.middleware')
-
+router.get('/role', schoolController.getRolesController)
+router.get('/role/:id', schoolController.getRoleByIdController)
 router.use(protectSuperAdmin)
 // ─── Register School ─────────────────────────────────────────────
 router.post('/school-reg', schoolController.registerSchool)
@@ -29,8 +30,7 @@ router.post(
   validationRuleAdmin.validate('createRole'),
   schoolController.createRoleController
 )
-router.get('/role', schoolController.getRolesController)
-router.get('/role/:id', schoolController.getRoleByIdController)
+
 router.put(
   '/role/:id',
   validationRuleAdmin.validate('updateRole'),

@@ -23,16 +23,16 @@ const staffSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      enum: [
-        'Principal',
-        'Vice Principal',
-        'Teacher',
-        'Administrative Staff',
-        'Support Staff',
-        'Librarian',
-        'Lab Technician',
-        'Counselor',
-      ],
+    //   enum: [
+    //     'Principal',
+    //     'Vice Principal',
+    //     'Teacher',
+    //     'Administrative Staff',
+    //     'Support Staff',
+    //     'Librarian',
+    //     'Lab Technician',
+    //     'Counselor',
+    //   ],
     },
     date_of_joining: {
       type: Date,
@@ -52,38 +52,12 @@ const staffSchema = new mongoose.Schema(
     },
     // Salary Management
     salary: {
-       type: Number,
-        required: true,
-        min: 0,
-  
-    },
-    // Documents
-    documents: {
-      aadhar_card: {
-   
-        file_url: String,
-      },
-      pan_card: {
-
-        file_url: String,
-      },
-      certificates: [
-        {
-          certificate_type: String, // e.g., B.Ed, M.A, B.Tech
-        
-          file_url: String,
-        },
-      ],
-      other_documents: [
-        {
-          document_name: String,
-          file_url: String,
-          uploaded_at: { type: Date, default: Date.now },
-        },
-      ],
+      type: Number,
+      required: true,
+      min: 0,
     },
     // Role
-    role: {
+    roleId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Role',
       required: true,
@@ -119,8 +93,7 @@ const staffSchema = new mongoose.Schema(
 )
 
 // Index for efficient queries
-staffSchema.index({ school_id: 1, status: 1 })
 staffSchema.index({ user_id: 1 })
-staffSchema.index({ employee_id: 1 })
+// staffSchema.index({ employee_id: 1 })
 
 module.exports = mongoose.model('Staff', staffSchema)

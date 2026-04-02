@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema(
 
     password: {
       type: String,
-      required: true,
+      // required: true,
     },
 
     status: {
@@ -48,9 +48,9 @@ const userSchema = new mongoose.Schema(
     versionKey: false,
   }
 )
-userSchema.pre('save', async function () {
-  if (!this.isModified('password')) return
-  this.password = await bcrypt.hash(this.password, 12)
-})
+// userSchema.pre('save', async function () {
+//   if (!this.isModified('password')) return
+//   this.password = await bcrypt.hash(this.password, 12)
+// })
 //  Unique email index
 module.exports = mongoose.model('User', userSchema)
