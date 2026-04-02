@@ -2,6 +2,7 @@ const User = require('./user.model')
 const Role = require('./role.model')
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
+const { schoolDoc } = require('../../utils/cloudinary/docUpload')
 module.exports = {
   loginSuperAdminService: async ({ email, password }) => {
     try {

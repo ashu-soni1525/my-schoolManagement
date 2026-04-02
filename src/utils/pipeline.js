@@ -19,8 +19,8 @@ const getAllClassesPipeline = (match, skip = 0, limit = 10) => {
     {
       $lookup: {
         from: 'subjects',
-        localField: '_id',
-        foreignField: 'classId',
+        localField: 'subjects', // array of ObjectIds
+        foreignField: '_id',
         as: 'subjects',
       },
     },

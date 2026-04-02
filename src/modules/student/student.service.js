@@ -264,7 +264,6 @@ module.exports = {
     console.log('Student password:', studentPassword)
     console.log('Parent password:', parentPassword)
 
-
     return {
       student: studentDetails,
       parent: parentProfile,
