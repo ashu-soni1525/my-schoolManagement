@@ -1,4 +1,9 @@
 const express = require('express')
 const router = express.Router()
-router.get('/', (req, res) => res.json([]))
+const { enrollStudent, login } = require('./student.controller')
+const { protectAdmin } = require('../../middleware/auth.middleware')
+// const { protect } = require('../../middlewares/auth'); // your auth middleware
+
+router.post('/enroll', protectAdmin, enrollStudent)
+
 module.exports = router

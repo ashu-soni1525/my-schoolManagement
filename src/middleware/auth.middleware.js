@@ -95,7 +95,6 @@ const protectAdmin = async (req, res, next) => {
 
     // 5. Check Role (ADMIN)
     const role = await roleModel.findById(user.roleId)
-    console.log(role, '--------user role')
 
     if (!role || role.name !== 'ADMIN') {
       return res.status(403).json({

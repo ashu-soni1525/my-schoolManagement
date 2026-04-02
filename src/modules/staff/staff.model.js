@@ -11,11 +11,9 @@ const staffSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      unique: true,
     },
     employee_id: {
       type: String,
-      unique: true,
       required: true,
       trim: true,
     },

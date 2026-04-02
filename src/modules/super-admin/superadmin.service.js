@@ -3,7 +3,7 @@ const SchoolModel = require('../../modules/super-admin/school.model')
 const AdminModel = require('../../modules/super-admin/admin.model')
 const userModel = require('../user/user.model')
 const roleModel = require('../user/role.model')
-const adminWelcomeTemplate = require('../../utils/EmailWelcomeTemplate')
+const adminWelcomeTemplate = require('../../utils/emailTemplates/EmailWelcomeTemplate')
 const { sendMail } = require('../../utils/mailer')
 const { AppError } = require('../../utils/AppError')
 
@@ -61,7 +61,6 @@ const schoolService = {
     }
 
     const tempPassword = generateTempPassword()
-    // console.log(school, 'school')
     const roleId = await roleModel.findOne({
       name: 'ADMIN',
     })
