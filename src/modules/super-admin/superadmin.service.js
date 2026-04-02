@@ -3,7 +3,7 @@ const SchoolModel = require('../../modules/super-admin/school.model')
 const AdminModel = require('../../modules/super-admin/admin.model')
 const userModel = require('../user/user.model')
 const roleModel = require('../user/role.model')
-const adminWelcomeTemplate = require('../../utils/EmailWelcomeTemplate')
+const adminWelcomeTemplate = require('../../utils/emailTemplates/EmailWelcomeTemplate')
 const { sendMail } = require('../../utils/mailer')
 const { AppError } = require('../../utils/AppError')
 
@@ -61,7 +61,6 @@ const schoolService = {
     }
 
     const tempPassword = generateTempPassword()
-    // console.log(school, 'school')
     const roleId = await roleModel.findOne({
       name: 'ADMIN',
     })
@@ -98,47 +97,83 @@ const schoolService = {
   },
 
   // ─── Get All Schools ─────────────────────────────
-  getAllSchools: async ({ page = 1, limit = 20, search = '', isActive }) => {
-    const query = {}
+getAllSchools: async ({ page = 1, limit = 20, search = '', isActive }) => {
+  const query = {}
 
-    if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
-      ]
-    }
+  if (search) {
+    query.$or = [
+      { name: { $regex: search, $options: 'i' } },
+      { email: { $regex: search, $options: 'i' } },
+    ]
+  }
 
-    if (typeof isActive === 'boolean') query.isActive = isActive
+  if (typeof isActive === 'boolean') query.isActive = isActive
 
-    const skip = (page - 1) * limit
+  const skip = (page - 1) * limit
 
-    const total = await SchoolModel.countDocuments(query)
+  const schools = await SchoolModel.aggregate([
+    { $match: query },
 
-    const schools = await SchoolModel.find(query)
-      .populate('registeredBy', 'name email')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-
-    return {
-      schools,
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
+    {
+      $lookup: {
+        from: 'users',
+        localField: '_id',
+        foreignField: 'school_id',
+        as: 'admin',
       },
-    }
-  },
+    },
+
+    // since there is only one admin
+    {
+      $unwind: {
+        path: '$admin',
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+
+    {
+      $project: {
+        name: 1,
+        email: 1,
+        phone: 1,
+        address: 1,
+        isActive: 1,
+        createdAt: 1,
+
+        admin: {
+          _id: '$admin._id',
+          name: '$admin.name',
+          email: '$admin.email',
+          phone: '$admin.phone',
+          status: '$admin.status',
+        },
+      },
+    },
+
+    { $sort: { createdAt: -1 } },
+    { $skip: skip },
+    { $limit: limit },
+  ])
+
+  const total = await SchoolModel.countDocuments(query)
+
+  return {
+    schools,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  }
+},
 
   // ─── Get School By ID ─────────────────────────────
   getSchoolById: async (id) => {
     const school = await SchoolModel.findById(id).populate('registeredBy', 'name email')
-
     if (!school) {
       throw new AppError(404, 'school not found')
     }
-
     return school
   },
 
@@ -216,6 +251,14 @@ const schoolService = {
     await roleModel.findByIdAndDelete(id)
 
     return true
+  },
+  getAdmins: async () => {
+    const admins = await userModel
+      .find({ roleId: await roleModel.findOne({ name: 'ADMIN' }) })
+      .populate('school_id', 'name')
+      .select('name email phone status createdAt')
+
+    return admins
   },
 }
 

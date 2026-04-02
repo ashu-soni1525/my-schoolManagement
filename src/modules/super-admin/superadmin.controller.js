@@ -159,6 +159,15 @@ const superAdminController = {
       results: null,
     })
   }),
+  getAdminsController: asyncHandler(async (req, res) => {
+    const response = await superAdminService.getAdmins()
+
+    res.status(200).json({
+      success: true,
+      message: 'Admins fetched successfully',
+      results: response,
+    })
+  }), 
 }
 
 module.exports = superAdminController

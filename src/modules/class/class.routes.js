@@ -16,27 +16,19 @@ router.put(
   adminClassController.updateClassController
 )
 router.get('/class/get/all', protectAdmin, adminClassController.getAllClassesController)
-
 router.delete('/class/:id', protectAdmin, adminClassController.deleteClassController)
 
 //////////////----------section routes------------------////////////////
 
 router.post('/create-section', protectAdmin, adminClassController.createSectionController)
-
 router.get('/get-sections', protectAdmin, adminClassController.getSectionsController)
-
 router.put('/update-section/:id', protectAdmin, adminClassController.updateSectionController)
-
 router.delete('/delete-section/:id', protectAdmin, adminClassController.deleteSectionController)
 
-router.post('/subject/reg', protectAdmin, adminClassController.addSubjectsController)
+//////////////----------subjects routes------------------////////////////
 
-router.put(
-  '/subject/:subjectId',
-  protectAdmin,
-  // validationRule.validate("updateSubject"),
-  adminClassController.updateSubjectController
-)
+router.post('/subject/reg', protectAdmin, adminClassController.addSubjectsController)
+router.put('/subject/:subjectId', protectAdmin, adminClassController.updateSubjectController)
 router.get('/get/subjects', protectAdmin, adminClassController.getAllSubjectsController)
 router.delete(
   '/delete/subject/:subjectId',
@@ -44,4 +36,23 @@ router.delete(
   adminClassController.deleteSubjectController
 )
 
+//////////////----------assign subjects in class routes------------------////////////////
+
+router.put(
+  '/update-subjects/:classId',
+  protectAdmin,
+  adminClassController.updateSubjectsOfClassController
+)
+router.get('/subjects/:classId', protectAdmin, adminClassController.getSubjectsOfClassController)
+
+router.delete(
+  '/remove-subjects/:classId',
+  protectAdmin,
+  adminClassController.removeSubjectsFromClassController
+)
+router.patch(
+  '/subject/toggle/:subjectId',
+  protectAdmin,
+  adminClassController.toggleSubjectStatusController
+)
 module.exports = router

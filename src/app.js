@@ -13,6 +13,7 @@ const corsOption = {
 }
 
 const subExpiryCron = require('./jobs/subscriptionExpiry.job')
+const { syncAcademicSession } = require('./jobs/acedmicSession.job')
 
 app.use(cors(corsOption))
 app.use(bodyParser.json())
@@ -39,5 +40,6 @@ app.use(function (err, req, res, next) {
 
 //crons
 subExpiryCron()
+syncAcademicSession()
 
 module.exports = app

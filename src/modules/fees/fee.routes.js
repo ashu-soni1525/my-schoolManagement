@@ -1,4 +1,12 @@
-const express = require('express')
-const router = express.Router()
-router.get('/', (req, res) => res.json([]))
+const router = require('express').Router()
+const validationRule = require('../../validations/admin/admin.validation.js')
+const feeController = require('../fees/fee.controller.js')
+const { protectAdmin } = require('../../middleware/auth.middleware.js')
+
+router
+  .post('/fees-structure', protectAdmin, feeController.createFeeStructure)
+  .put('/fees-structure/:id', protectAdmin, feeController.updateFeeStructure)
+router.get('/fees-structure', protectAdmin, feeController.getFeeStructures)
+router.delete('/fees-structure/:id', protectAdmin, feeController.deleteFeeStructure)
+
 module.exports = router

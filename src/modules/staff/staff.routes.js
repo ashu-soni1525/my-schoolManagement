@@ -7,35 +7,35 @@ const {
   updateStaff,
   deleteStaff,
   updateSalary,
-  uploadDocuments,
+  uploadStaffDocument,
   getStaffByEmployeeId,
   changePassword,
 } = require('./staff.controller')
 const { protectAdmin } = require('../../middleware/auth.middleware')
-
+const { staffDocuments } = require('../../utils/cloudinary/docUpload')
+const validationRuleStaff = require('../../validations/staff/staff.js')
 // Create Staff
-router.post('/create', protectAdmin, createStaff)
+router.use(protectAdmin)
+router.post('/create',  validationRuleStaff.validate('createStaff'), createStaff)
 
 // // Get all Staff
-// router.get('/', getAllStaff)
+router.get('/', getAllStaff)
 
 // // Get Staff by ID
-// router.get('/:staffId', getStaffById)
+router.get('/:staffId', getStaffById)
 
-// // Get Staff by Employee ID
-// router.get('/employee/:employeeId', getStaffByEmployeeId)
+
 
 // // Update Staff
-// router.put('/:staffId', updateStaff)
+router.put('/:staffId', validationRuleStaff.validate('updateStaff'), updateStaff)
 
 // // Delete Staff
-// router.delete('/:staffId', deleteStaff)
+router.delete('/:staffId', deleteStaff)
 
-// // Update Salary
-// router.put('/:staffId/salary', updateSalary)
+
 
 // // Upload Documents
-// router.post('/:staffId/documents', uploadDocuments)
+router.post('/:staffId/documents',staffDocuments, uploadStaffDocument)
 
 // // Change Password
 // router.post('/:staffId/change-password', changePassword)
