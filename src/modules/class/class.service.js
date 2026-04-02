@@ -215,13 +215,6 @@ const adminClassService = {
         schoolId,
       })
 
-      // 2️⃣ Delete Subjects (optional)
-      // await Subject.deleteMany({
-      //   classId: classId,
-      //   schoolId
-      // })
-
-      // 3️⃣ Delete Class
       await Class.deleteOne({
         _id: classId,
         schoolId,
@@ -452,7 +445,7 @@ const adminClassService = {
 
   //////////////----------subject service------------------////////////////
 
-  addSubjects: async (subjectData, schoolId) => {
+  addSubjects: async (subjectData, schoolId,isActive) => {
     try {
       const { name, description } = subjectData
 
@@ -478,6 +471,7 @@ const adminClassService = {
         schoolId,
         name: subjectName,
         description: description?.trim() || '',
+         isActive: isActive !== undefined ? isActive : true,
       })
 
       return {
@@ -627,6 +621,182 @@ const adminClassService = {
       }
     }
   },
+
+//////////////----------assign subjects in class service------------------////////////////
+
+
+
+
+updateSubjectsOfClass: async (classId, subjectIds, schoolId) => {
+  try {
+
+    if (!mongoose.Types.ObjectId.isValid(classId)) {
+      return { success: false, message: "INVALID_CLASS_ID" }
+    }
+
+    if (!Array.isArray(subjectIds) || subjectIds.length === 0) {
+      return { success: false, message: "SUBJECT_IDS_REQUIRED" }
+    }
+
+    const existingClass = await Class.findOne({ _id: classId, schoolId })
+
+    if (!existingClass) {
+      return { success: false, message: "CLASS_NOT_FOUND" }
+    }
+
+    const validSubjectIds = subjectIds.filter(id =>
+      mongoose.Types.ObjectId.isValid(id)
+    )
+
+    const subjects = await Subject.find({
+      _id: { $in: validSubjectIds },
+      schoolId
+    })
+
+    if (subjects.length !== validSubjectIds.length) {
+      return {
+        success: false,
+        message: "ONE_OR_MORE_SUBJECTS_NOT_FOUND"
+      }
+    }
+
+    const updatedClass = await Class.findByIdAndUpdate(
+      classId,
+      { subjects: validSubjectIds },
+      { new: true }
+    ).populate("subjects")
+
+    return {
+      success: true,
+      message: "CLASS_SUBJECTS_UPDATED_SUCCESSFULLY",
+      data: updatedClass
+    }
+
+  } catch (error) {
+    console.log(error)
+
+    return {
+      success: false,
+      message: "UPDATE_CLASS_SUBJECTS_FAILED"
+    }
+  }
+},
+
+getSubjectsOfClass: async (classId, schoolId) => {
+  try {
+
+    if (!mongoose.Types.ObjectId.isValid(classId)) {
+      return { success: false, message: "INVALID_CLASS_ID" }
+    }
+
+    const existingClass = await Class.findOne({ _id: classId, schoolId })
+      .populate("subjects")
+
+    if (!existingClass) {
+      return { success: false, message: "CLASS_NOT_FOUND" }
+    }
+
+    return {
+      success: true,
+      message: "CLASS_SUBJECTS_FETCHED_SUCCESSFULLY",
+      data: existingClass.subjects
+    }
+
+  } catch (error) {
+    console.log(error)
+
+    return { success: false, message: "FETCH_CLASS_SUBJECTS_FAILED" }
+  }
+},
+
+removeSubjectsFromClass: async (classId, subjectIds, schoolId) => {
+  try {
+
+    if (!mongoose.Types.ObjectId.isValid(classId)) {
+      return { success: false, message: "INVALID_CLASS_ID" }
+    }
+
+    if (!Array.isArray(subjectIds) || subjectIds.length === 0) {
+      return { success: false, message: "SUBJECT_IDS_REQUIRED" }
+    }
+
+    const existingClass = await Class.findOne({ _id: classId, schoolId })
+
+    if (!existingClass) {
+      return { success: false, message: "CLASS_NOT_FOUND" }
+    }
+
+    const validSubjectIds = subjectIds.filter(id =>
+      mongoose.Types.ObjectId.isValid(id)
+    )
+
+    if (validSubjectIds.length === 0) {
+      return { success: false, message: "INVALID_SUBJECT_IDS" }
+    }
+
+    const updatedClass = await Class.findByIdAndUpdate(
+      classId,
+      {
+        $pull: {
+          subjects: { $in: validSubjectIds }
+        }
+      },
+      { new: true }
+    ).populate("subjects")
+
+    return {
+      success: true,
+      message: "SUBJECTS_REMOVED_FROM_CLASS_SUCCESSFULLY",
+      data: updatedClass
+    }
+
+  } catch (error) {
+    console.log(error)
+
+    return {
+      success: false,
+      message: "REMOVE_SUBJECTS_FROM_CLASS_FAILED"
+    }
+  }
+},
+toggleSubjectStatus: async (subjectId, schoolId) => {
+  try {
+
+    if (!mongoose.Types.ObjectId.isValid(subjectId)) {
+      return { success: false, message: "SUBJECT_ID_NOT_VALID" }
+    }
+
+    const subject = await Subject.findOne({
+      _id: subjectId,
+      schoolId
+    })
+
+    if (!subject) {
+      return { success: false, message: "SUBJECT_NOT_FOUND" }
+    }
+
+    // ✅ TOGGLE STRING STATUS
+    subject.status = subject.status === 'active' ? 'inactive' : 'active'
+
+    await subject.save()
+
+    return {
+      success: true,
+      message: `SUBJECT_${subject.status.toUpperCase()}`,
+      data: subject
+    }
+
+  } catch (error) {
+
+    console.log(error)
+
+    return {
+      success: false,
+      message: "TOGGLE_SUBJECT_STATUS_FAILED"
+    }
+
+  }
+}
 }
 
 module.exports = adminClassService

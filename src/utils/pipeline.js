@@ -16,14 +16,14 @@ const getAllClassesPipeline = (match, skip = 0, limit = 10) => {
     },
 
     // -------- SUBJECTS --------
-    {
-      $lookup: {
-        from: 'subjects',
-        localField: '_id',
-        foreignField: 'classId',
-        as: 'subjects',
-      },
-    },
+  {
+  $lookup: {
+    from: 'subjects',
+    localField: 'subjects',   // array of ObjectIds
+    foreignField: '_id',
+    as: 'subjects',
+  },
+},
 
     // -------- Fallback if null --------
     {

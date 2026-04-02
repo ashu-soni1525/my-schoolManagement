@@ -5,12 +5,12 @@ const loginRoute = require('../modules/user/user.routes')
 const sunscriptionPlanRoute = require('../modules/subscription/subscriptionplan.routes')
 const sunscriptionRoute = require('../modules/subscription/subscription.routes')
 const academicSessionRoute = require('../modules/academic_session/academic_session.routes')
-const { protectSuperAdmin } = require('../middleware/auth.middleware')
 const superAdminRoute = require('../modules/super-admin/superadmin.routes')
 const { schoolDoc } = require('../utils/cloudinary/docUpload')
 const { uploadToCloudinary } = require('../utils/cloudinary/upload')
 const staffRoute = require('../modules/staff/staff.routes')
 const classRoute = require('../modules/class/class.routes')
+const feesRoute = require('../modules/fees/fee.routes')
 
 ////////SETUP OF CLOUDINARY UPLOAD ///////////////////
 
@@ -32,5 +32,5 @@ router.use('/staff', staffRoute)
 
 ///////------------AMDMIN ROUTES------------------///////
 router.use('/admin', classRoute)
-
+router.use('/admin/fees', feesRoute)
 module.exports = router
