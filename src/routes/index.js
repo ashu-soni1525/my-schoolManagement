@@ -10,6 +10,8 @@ const staffRoute = require('../modules/staff/staff.routes')
 const studentRoute = require('../modules/student/student.routes')
 const classRoute = require('../modules/class/class.routes')
 const feesRoute = require('../modules/fees/fee.routes')
+const timetableRoute = require('../modules/timetable/timetable.routes')
+const periodRoute = require('../modules/timetable/period.routes')
 
 ////////SETUP OF CLOUDINARY UPLOAD ///////////////////
 
@@ -32,6 +34,7 @@ router.use('/staff', staffRoute)
 ///////------------AMDMIN ROUTES------------------///////
 router.use('/admin', classRoute)
 router.use('/admin/fees', feesRoute)
+router.use('/timetable', timetableRoute, periodRoute)
 
 // student
 router.use('/student', studentRoute)

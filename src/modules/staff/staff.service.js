@@ -30,12 +30,10 @@ const generateEmployeeId = async (schoolId) => {
 // Create Staff
 
 const createStaffService = async (staffData, schoolId) => {
-
   const session = await mongoose.startSession()
   session.startTransaction()
 
   try {
-
     const {
       name,
       workEmail,
@@ -47,7 +45,7 @@ const createStaffService = async (staffData, schoolId) => {
       experience,
       salary,
       roleId,
-      contact
+      contact,
     } = staffData
 
     /*
@@ -73,10 +71,10 @@ const createStaffService = async (staffData, schoolId) => {
     Generate Password
     ==========================
     */
-   let autoPassword =null
-if (role.name === 'TEACHER'){
-     autoPassword = generatePassword()
-}
+    let autoPassword = null
+    if (role.name === 'TEACHER') {
+      autoPassword = generatePassword()
+    }
     // const autoPassword = generatePassword()
 
     /*
@@ -90,11 +88,11 @@ if (role.name === 'TEACHER'){
         {
           school_id: schoolId,
           name,
-          email:workEmail,
-          phone:workPhone,
+          email: workEmail,
+          phone: workPhone,
           password: autoPassword,
           status: 'active',
-          roleId : role._id,
+          roleId: role._id,
         },
       ],
       { session }
@@ -161,9 +159,7 @@ if (role.name === 'TEACHER'){
         },
       },
     }
-
   } catch (error) {
-
     await session.abortTransaction()
     session.endSession()
 
@@ -174,13 +170,7 @@ if (role.name === 'TEACHER'){
   }
 }
 // Get all Staff
-const getAllStaffService = async ({
-  schoolId,
-  page = 1,
-  limit = 10,
-  search = '',
-  status,
-}) => {
+const getAllStaffService = async ({ schoolId, page = 1, limit = 10, search = '', status }) => {
   try {
     const skip = (page - 1) * limit
 
@@ -200,16 +190,16 @@ const getAllStaffService = async ({
         { designation: { $regex: search, $options: 'i' } },
       ]
     }
-// console.log(query, 'staff query')
+    // console.log(query, 'staff query')
     const staff = await Staff.find(query)
       .populate('user_id', 'name email phone status')
       .populate('roleId', 'name')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit))
-// console.log(staff, 'staff found')
+    // console.log(staff, 'staff found')
     const total = await Staff.countDocuments(query)
-// console.log(total, 'total staff')
+    // console.log(total, 'total staff')
     return {
       success: true,
       data: staff,
@@ -239,7 +229,7 @@ const getStaffByIdService = async (staffId, schoolId) => {
     })
       .populate('user_id', 'name email phone status')
       .populate('roleId', 'name')
-console.log(staff, 'staff found in getStaffByIdService')
+    console.log(staff, 'staff found in getStaffByIdService')
     if (!staff) {
       return {
         success: false,
@@ -269,8 +259,7 @@ const updateStaffService = async (staffId, schoolId, updateData) => {
       },
       updateData,
       { new: true }
-    )
-      .populate('user_id', 'name email phone')
+    ).populate('user_id', 'name email phone')
     //   .populate('roleId', 'name')
 
     if (!staff) {
@@ -295,12 +284,10 @@ const updateStaffService = async (staffId, schoolId, updateData) => {
 // // Delete Staff (Soft delete)
 const deleteStaffService = async (staffId, schoolId) => {
   try {
-    const staff = await Staff.findOneAndDelete(
-      {
-        _id: staffId,
-        school_id: schoolId,
-      }
-    )
+    const staff = await Staff.findOneAndDelete({
+      _id: staffId,
+      school_id: schoolId,
+    })
 
     if (!staff) {
       return {
@@ -321,19 +308,10 @@ const deleteStaffService = async (staffId, schoolId) => {
   }
 }
 
-
-
 // // Upload Staff Documents
 // const { uploadToCloudinary } = require('../utils/cloudinary')
 
-const uploadStaffDocumentService = async (
-  staffId,
-  schoolId,
-  userId,
-  roleId,
-  files,
-  body
-) => {
+const uploadStaffDocumentService = async (staffId, schoolId, userId, roleId, files, body) => {
   try {
     const staff = await Staff.findOne({
       _id: staffId,
@@ -381,10 +359,7 @@ const uploadStaffDocumentService = async (
 
     // PAN upload
     if (files.pan_card) {
-      const result = await uploadToCloudinary(
-        files.pan_card[0].path,
-        'school_management/staff/pan'
-      )
+      const result = await uploadToCloudinary(files.pan_card[0].path, 'school_management/staff/pan')
 
       documentRecord.documents.pan_card = {
         file_url: result.secure_url,
@@ -498,9 +473,9 @@ module.exports = {
   getStaffByIdService,
   updateStaffService,
   deleteStaffService,
-  uploadStaffDocumentService
-//   updateSalaryService,
-//   uploadDocumentsService,
-//   getStaffByEmployeeIdService,
-//   changeStaffPasswordService,
+  uploadStaffDocumentService,
+  //   updateSalaryService,
+  //   uploadDocumentsService,
+  //   getStaffByEmployeeIdService,
+  //   changeStaffPasswordService,
 }

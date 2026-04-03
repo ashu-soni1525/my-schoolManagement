@@ -15,22 +15,23 @@ const {
 
 const createStaff = async (req, res) => {
   try {
-    const {
-      name,
-     workEmail,
-  workPhone,
-      designation,
-      date_of_joining,
-      salary,
-      roleId,
-    } = req.body
+    const { name, workEmail, workPhone, designation, date_of_joining, salary, roleId } = req.body
 
     const schoolId = req.user.school_id
 
-    if (!name || !workEmail || !workPhone || !designation || !salary || !roleId || !date_of_joining) {
+    if (
+      !name ||
+      !workEmail ||
+      !workPhone ||
+      !designation ||
+      !salary ||
+      !roleId ||
+      !date_of_joining
+    ) {
       return res.status(400).send({
         success: false,
-        message: 'Name, work email, work phone, designation, date of joining, salary and role are required'
+        message:
+          'Name, work email, work phone, designation, date of joining, salary and role are required',
       })
     }
 
@@ -39,16 +40,15 @@ const createStaff = async (req, res) => {
     if (!result.success) {
       return res.status(400).send({
         success: false,
-        message: result.message || 'Failed to create staff'
+        message: result.message || 'Failed to create staff',
       })
     }
 
     return res.status(201).send(result)
-
   } catch (error) {
     return res.status(500).send({
       success: false,
-      message: error.message || 'Something went wrong'
+      message: error.message || 'Something went wrong',
     })
   }
 }
@@ -70,7 +70,7 @@ const getAllStaff = async (req, res) => {
     if (!result.success) {
       return res.status(404).send({
         success: false,
-        message: 'No staff found'
+        message: 'No staff found',
       })
     }
 
@@ -78,7 +78,7 @@ const getAllStaff = async (req, res) => {
   } catch (error) {
     return res.status(500).send({
       success: false,
-      message: error.message || 'Something went wrong'
+      message: error.message || 'Something went wrong',
     })
   }
 }
@@ -94,7 +94,7 @@ const getStaffById = async (req, res) => {
     if (!result.success) {
       return res.status(404).send({
         success: false,
-        message: 'Staff not found'
+        message: 'Staff not found',
       })
     }
 
@@ -102,7 +102,7 @@ const getStaffById = async (req, res) => {
   } catch (error) {
     return res.status(404).send({
       success: false,
-      message: error.message || 'Staff not found'
+      message: error.message || 'Staff not found',
     })
   }
 }
@@ -292,9 +292,9 @@ module.exports = {
   getStaffById,
   updateStaff,
   deleteStaff,
-  uploadStaffDocument
-//   updateSalary,
-//   uploadDocuments,
-//   getStaffByEmployeeId,
-//   changePassword,
+  uploadStaffDocument,
+  //   updateSalary,
+  //   uploadDocuments,
+  //   getStaffByEmployeeId,
+  //   changePassword,
 }

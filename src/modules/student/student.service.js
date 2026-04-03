@@ -17,6 +17,7 @@ const {
 const schoolModel = require('../super-admin/school.model')
 const { sendMail } = require('../../utils/mailer')
 const roleModel = require('../user/role.model')
+const { canAccessStudentProfile } = require('../../acf/student')
 
 // Helper: generate random password
 const generateRandomPassword = () => crypto.randomBytes(8).toString('hex')
@@ -269,5 +270,90 @@ module.exports = {
       parent: parentProfile,
       enrollment,
     }
+  },
+
+  getStudentProfile: async (studentId) => {
+    const studentDetails = await StudentDetails.findOne({ studentId })
+      .populate('schoolId', 'name')
+      .populate('admissionSessionId', 'academicSession')
+      .lean()
+
+    if (!studentDetails) {
+      throw new AppError(404, 'Student profile not found')
+    }
+
+    const allowed = await canAccessStudentProfile(req.user, studentDetails)
+
+    if (!allowed) {
+      throw new AppError(403, 'Access denied')
+    }
+
+    const user = await User.findById(studentId).select('name email phone status').lean()
+    if (!user) {
+      throw new AppError(404, 'User account not found')
+    }
+
+    const currentEnrollment = await Enrollment.findOne({
+      studentId: studentDetails._id,
+      result: 'active',
+    })
+      .populate('classId', 'name')
+      .populate('sectionId', 'name')
+      .populate('sessionId', 'academicSession')
+      .lean()
+
+    const parents = await Parent.find({ 'children.studentId': studentId })
+      .populate('userId', 'name email phone')
+      .lean()
+
+    const parentList = parents.map((parent) => ({
+      parentId: parent._id,
+      name:
+        parent.studentId?.name || parent.guardianName || `${parent.fatherName} ${parent.motherName}`,
+      email: parent.studentId?.email,
+      phone: parent.studentId?.phone,
+      relation:
+        parent.children.find((c) => c.studentId.toString() === studentId.toString())?.relation ||
+        'guardian',
+      occupation: parent.occupation,
+      address: parent.address,
+    }))
+
+    const profile = {
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        status: user.status,
+      },
+      student: {
+        id: studentDetails._id,
+        admissionNumber: studentDetails.admissionNumber,
+        firstName: studentDetails.firstName,
+        lastName: studentDetails.lastName,
+        dob: studentDetails.dob,
+        gender: studentDetails.gender,
+        address: studentDetails.address,
+        previousSchool: studentDetails.previousSchool,
+        avatarUrl: studentDetails.avatarUrl,
+        isActive: studentDetails.isActive,
+        isPortalAccessible: studentDetails.isPortalAccessible,
+        school: studentDetails.schoolId?.name,
+        admissionSession: studentDetails.admissionSessionId?.academicSession,
+      },
+      currentEnrollment: currentEnrollment
+        ? {
+            class: currentEnrollment.classId?.name,
+            section: currentEnrollment.sectionId?.name,
+            session: currentEnrollment.sessionId?.academicSession,
+            rollNumber: currentEnrollment.rollNumber,
+            enrolledAt: currentEnrollment.enrolledAt,
+          }
+        : null,
+      parents: parentList,
+    }
+
+    return profile
   },
 }
