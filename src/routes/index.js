@@ -13,6 +13,7 @@ const feesRoute = require('../modules/fees/fee.routes')
 const timetableRoute = require('../modules/timetable/timetable.routes')
 const periodRoute = require('../modules/timetable/period.routes')
 const holidayRoute = require('../modules/holidays/holiday.routes')
+const examRoute = require('../modules/exam/exam.routes')
 
 ////////SETUP OF CLOUDINARY UPLOAD ///////////////////
 
@@ -40,5 +41,6 @@ router.use('/holiday', holidayRoute)
 
 // student
 router.use('/student', studentRoute)
+router.use('/exam', examRoute)
 
 module.exports = router
