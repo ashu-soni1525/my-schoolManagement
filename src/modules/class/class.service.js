@@ -1073,6 +1073,7 @@ const adminClassService = {
       }
     }
   },
+
   getAllTeachers: async (schoolId, skip, limit) => {
     try {
       // ✅ STEP 1: GET TEACHER ROLE ID
