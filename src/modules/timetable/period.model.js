@@ -33,7 +33,7 @@ const periodSchema = new mongoose.Schema(
     // Optional: which days this period applies (default all days)
     // days: [{ type: String, enum: dayEnum }],
   },
-  { timestamps: true }
+  { timestamps: true, versionKey: false }
 )
 
 // One school+session can have multiple periods, unique by order

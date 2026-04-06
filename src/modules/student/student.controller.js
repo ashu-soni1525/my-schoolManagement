@@ -17,9 +17,8 @@ module.exports = {
   }),
 
   getProfile: asyncHandler(async (req, res, next) => {
-    const userId = req.user._id
     const studentId = req.user.role === 'STUDENT' ? req.user._id : req.params.studentId
-    const profile = await getStudentProfile(studentId)
+    const profile = await getStudentProfile(studentId, req.user)
 
     res.status(200).json({
       status: 200,

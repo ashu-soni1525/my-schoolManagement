@@ -272,8 +272,8 @@ module.exports = {
     }
   },
 
-  getStudentProfile: async (studentId) => {
-    const studentDetails = await StudentDetails.findOne({ studentId })
+  getStudentProfile: async (studentId, userDetail) => {
+    const studentDetails = await StudentDetails.findOne({ userId: studentId })
       .populate('schoolId', 'name')
       .populate('admissionSessionId', 'academicSession')
       .lean()
@@ -282,7 +282,7 @@ module.exports = {
       throw new AppError(404, 'Student profile not found')
     }
 
-    const allowed = await canAccessStudentProfile(req.user, studentDetails)
+    const allowed = await canAccessStudentProfile(userDetail, studentDetails)
 
     if (!allowed) {
       throw new AppError(403, 'Access denied')
@@ -309,7 +309,9 @@ module.exports = {
     const parentList = parents.map((parent) => ({
       parentId: parent._id,
       name:
-        parent.studentId?.name || parent.guardianName || `${parent.fatherName} ${parent.motherName}`,
+        parent.studentId?.name ||
+        parent.guardianName ||
+        `${parent.fatherName} ${parent.motherName}`,
       email: parent.studentId?.email,
       phone: parent.studentId?.phone,
       relation:

@@ -142,7 +142,7 @@ const authenticate = async (req, res, next) => {
     req.user = {
       id: user._id,
       roleId: user.roleId,
-      schoolId: user.school_id,
+      school_id: user.school_id,
       role: role.name,
     }
 
@@ -158,7 +158,7 @@ const authorizeRoles = (...allowedRoles) => {
 
     if (!role || !allowedRoles.includes(role.name)) {
       return res.status(403).json({
-        message: 'Access denied (role)',
+        message: `Access denied ${role.name}`,
       })
     }
 

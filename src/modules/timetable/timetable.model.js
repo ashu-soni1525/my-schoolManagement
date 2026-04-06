@@ -7,7 +7,7 @@ const timetableEntrySchema = new mongoose.Schema(
     day: { type: String, enum: dayEnum, required: true },
     periodId: { type: mongoose.Schema.Types.ObjectId, ref: 'Period', required: true },
     subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true },
-    teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher', required: true },
+    teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { _id: false }
 )
@@ -37,7 +37,7 @@ const timetableSchema = new mongoose.Schema(
     },
     entries: [timetableEntrySchema],
   },
-  { timestamps: true }
+  { timestamps: true, versionKey: false }
 )
 
 // One timetable per class+section+session
