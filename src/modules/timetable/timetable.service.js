@@ -10,15 +10,14 @@ const { canAccessTimetable } = require('../../acf/timetable')
 
 // -------------------- Period Management --------------------
 module.exports.createPeriod = async (data, schoolId) => {
-  const { academicSessionId, name, startTime, endTime, order } = data
+  const { academicSessionId, name, startTime, endTime, order, isBreak } = data
   // Check order uniqueness per school+sessiona
   const existing = await Period.findOne({ schoolId, academicSessionId, order })
   if (existing) throw new AppError(409, `Period with order ${order} already exists`)
-  return Period.create({ schoolId, academicSessionId, name, startTime, endTime, order })
+  return Period.create({ schoolId, academicSessionId, name, startTime, endTime, order, isBreak })
 }
 
 module.exports.getPeriods = async (schoolId) => {
-  console.log(schoolId)
   return Period.find({ schoolId }).sort('order')
 }
 

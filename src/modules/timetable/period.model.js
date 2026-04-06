@@ -19,7 +19,7 @@ const periodSchema = new mongoose.Schema(
       trim: true,
     },
     startTime: {
-      type: String, // format "09:00"
+      type: String,
       required: true,
     },
     endTime: {
@@ -28,6 +28,11 @@ const periodSchema = new mongoose.Schema(
     },
     order: {
       type: Number,
+      required: true,
+    },
+    isBreak: {
+      type: Boolean,
+      default: false,
       required: true,
     },
     // Optional: which days this period applies (default all days)
