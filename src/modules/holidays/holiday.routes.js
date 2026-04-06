@@ -8,7 +8,6 @@ router.post('/', authenticate, authorizeRoles('ADMIN'), holidayController.create
 router.put('/:holidayId', authenticate, authorizeRoles('ADMIN'), holidayController.updateHoliday)
 router.delete('/:holidayId', authenticate, authorizeRoles('ADMIN'), holidayController.deleteHoliday)
 
-// Everyone (including teachers, students, parents) can view holidays
 router.get(
   '/',
   authenticate,
