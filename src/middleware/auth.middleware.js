@@ -58,7 +58,6 @@ const protectSuperAdmin = async (req, res, next) => {
 
 const protectAdmin = async (req, res, next) => {
   try {
-    // 1. Check Authorization Header
     const authHeader = req.headers.authorization
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -92,7 +91,7 @@ const protectAdmin = async (req, res, next) => {
         message: 'User not found or deactivated.',
       })
     }
-    console.log(user, 'user in protect admin middleware')
+    // console.log(user, 'user in protect admin middleware')
     // 5. Check Role (ADMIN)
     const role = await roleModel.findById(user.roleId)
 
@@ -109,4 +108,63 @@ const protectAdmin = async (req, res, next) => {
     next(err)
   }
 }
-module.exports = { protectSuperAdmin, protectAdmin }
+
+const authenticate = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'Not authenticated' })
+    }
+
+    const token = authHeader.split(' ')[1]
+
+    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET)
+
+    const user = await userModel
+      .findById(decoded.userId)
+      .select('_id roleId school_id status')
+      .lean()
+
+    if (!user || user.status === 'inactive') {
+      return res.status(401).json({ message: 'Invalid user' })
+    }
+
+    const role = await roleModel.findById(user.roleId)
+
+    if (!role) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied.',
+      })
+    }
+
+    req.user = {
+      id: user._id,
+      roleId: user.roleId,
+      school_id: user.school_id,
+      role: role.name,
+    }
+
+    next()
+  } catch (err) {
+    next(err)
+  }
+}
+
+const authorizeRoles = (...allowedRoles) => {
+  return async (req, res, next) => {
+    const role = await roleModel.findById(req.user.roleId)
+
+    if (!role || !allowedRoles.includes(role.name)) {
+      return res.status(403).json({
+        message: `Access denied ${role.name}`,
+      })
+    }
+
+    req.user.role = role.name
+    next()
+  }
+}
+
+module.exports = { protectSuperAdmin, protectAdmin, authenticate, authorizeRoles }

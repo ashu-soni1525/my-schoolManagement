@@ -16,7 +16,7 @@ const { staffDocuments } = require('../../utils/cloudinary/docUpload')
 const validationRuleStaff = require('../../validations/staff/staff.js')
 // Create Staff
 router.use(protectAdmin)
-router.post('/create',  validationRuleStaff.validate('createStaff'), createStaff)
+router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
 
 // // Get all Staff
 router.get('/', getAllStaff)
@@ -24,18 +24,14 @@ router.get('/', getAllStaff)
 // // Get Staff by ID
 router.get('/:staffId', getStaffById)
 
-
-
 // // Update Staff
 router.put('/:staffId', validationRuleStaff.validate('updateStaff'), updateStaff)
 
 // // Delete Staff
 router.delete('/:staffId', deleteStaff)
 
-
-
 // // Upload Documents
-router.post('/:staffId/documents',staffDocuments, uploadStaffDocument)
+router.post('/:userId/documents', staffDocuments, uploadStaffDocument)
 
 // // Change Password
 // router.post('/:staffId/change-password', changePassword)

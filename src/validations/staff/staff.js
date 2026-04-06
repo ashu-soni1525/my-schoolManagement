@@ -3,7 +3,6 @@ const { validatorMiddleware } = require('../../middleware/error.middleware')
 
 module.exports.validate = (method) => {
   switch (method) {
-
     /*
     ==============================
     CREATE STAFF
@@ -11,28 +10,22 @@ module.exports.validate = (method) => {
     */
     case 'createStaff': {
       return [
+        body('name').notEmpty().withMessage('Name is required').trim(),
 
-        body('name')
-          .notEmpty()
-          .withMessage('Name is required')
-          .trim(),
-
-        body('email')
+        body('workEmail')
           .notEmpty()
           .withMessage('Email is required')
           .isEmail()
           .withMessage('Invalid email format')
           .normalizeEmail(),
 
-        body('phone')
+        body('workPhone')
           .notEmpty()
           .withMessage('Phone is required')
           .isNumeric()
           .withMessage('Phone must be a number'),
 
-        body('designation')
-          .notEmpty()
-          .withMessage('Designation is required'),
+        body('designation').notEmpty().withMessage('Designation is required'),
 
         body('date_of_joining')
           .notEmpty()
@@ -40,18 +33,11 @@ module.exports.validate = (method) => {
           .isISO8601()
           .withMessage('Invalid date format'),
 
-        body('department')
-          .optional()
-          .trim(),
+        body('department').optional().trim(),
 
-        body('qualification')
-          .optional()
-          .trim(),
+        body('qualification').optional().trim(),
 
-        body('experience')
-          .optional()
-          .isNumeric()
-          .withMessage('Experience must be a number'),
+        body('experience').optional().isNumeric().withMessage('Experience must be a number'),
 
         body('salary')
           .notEmpty()
@@ -71,15 +57,9 @@ module.exports.validate = (method) => {
         CONTACT
         */
 
-        body('contact.personal_email')
-          .optional()
-          .isEmail()
-          .withMessage('Invalid personal email'),
+        body('contact.personal_email').optional().isEmail().withMessage('Invalid personal email'),
 
-        body('contact.phone')
-          .optional()
-          .isNumeric()
-          .withMessage('Contact phone must be numeric'),
+        body('contact.phone').optional().isNumeric().withMessage('Contact phone must be numeric'),
 
         body('contact.address').optional().trim(),
         body('contact.city').optional().trim(),
@@ -98,61 +78,34 @@ module.exports.validate = (method) => {
 
     case 'updateStaff': {
       return [
-
-        param('id')
-          .isMongoId()
-          .withMessage('Invalid staff id'),
+        param('staffId').isMongoId().withMessage('Invalid staff id'),
 
         body('name').optional().trim(),
 
-        body('email')
-          .optional()
-          .isEmail()
-          .withMessage('Invalid email'),
+        body('email').optional().isEmail().withMessage('Invalid email'),
 
-        body('phone')
-          .optional()
-          .isNumeric()
-          .withMessage('Phone must be a number'),
+        body('phone').optional().isNumeric().withMessage('Phone must be a number'),
 
         body('designation').optional(),
 
-        body('date_of_joining')
-          .optional()
-          .isISO8601()
-          .withMessage('Invalid date'),
+        body('date_of_joining').optional().isISO8601().withMessage('Invalid date'),
 
         body('department').optional().trim(),
         body('qualification').optional().trim(),
 
-        body('experience')
-          .optional()
-          .isNumeric()
-          .withMessage('Experience must be a number'),
+        body('experience').optional().isNumeric().withMessage('Experience must be a number'),
 
-        body('salary')
-          .optional()
-          .isFloat({ min: 0 })
-          .withMessage('Salary must be >= 0'),
+        body('salary').optional().isFloat({ min: 0 }).withMessage('Salary must be >= 0'),
 
-        body('status')
-          .optional()
-          .isIn(['active', 'inactive'])
-          .withMessage('Invalid status'),
+        body('status').optional().isIn(['active', 'inactive']).withMessage('Invalid status'),
 
         /*
         CONTACT
         */
 
-        body('contact.personal_email')
-          .optional()
-          .isEmail()
-          .withMessage('Invalid personal email'),
+        body('contact.personal_email').optional().isEmail().withMessage('Invalid personal email'),
 
-        body('contact.phone')
-          .optional()
-          .isNumeric()
-          .withMessage('Phone must be numeric'),
+        body('contact.phone').optional().isNumeric().withMessage('Phone must be numeric'),
 
         body('contact.address').optional().trim(),
         body('contact.city').optional().trim(),
@@ -171,10 +124,7 @@ module.exports.validate = (method) => {
 
     case 'uploadDocuments': {
       return [
-
-        param('id')
-          .isMongoId()
-          .withMessage('Invalid staff id'),
+        param('id').isMongoId().withMessage('Invalid staff id'),
 
         body('type')
           .notEmpty()
@@ -200,20 +150,16 @@ module.exports.validate = (method) => {
 
     case 'changePassword': {
       return [
-
         body('newPassword')
           .notEmpty()
           .withMessage('New password is required')
           .isLength({ min: 8 })
           .withMessage('Password must be at least 8 characters')
           .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/)
-          .withMessage(
-            'Password must contain uppercase, lowercase, number, and special character'
-          ),
+          .withMessage('Password must contain uppercase, lowercase, number, and special character'),
 
         validatorMiddleware,
       ]
     }
-
   }
 }

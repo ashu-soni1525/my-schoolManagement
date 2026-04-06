@@ -97,76 +97,76 @@ const schoolService = {
   },
 
   // ─── Get All Schools ─────────────────────────────
-getAllSchools: async ({ page = 1, limit = 20, search = '', isActive }) => {
-  const query = {}
+  getAllSchools: async ({ page = 1, limit = 20, search = '', isActive }) => {
+    const query = {}
 
-  if (search) {
-    query.$or = [
-      { name: { $regex: search, $options: 'i' } },
-      { email: { $regex: search, $options: 'i' } },
-    ]
-  }
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } },
+      ]
+    }
 
-  if (typeof isActive === 'boolean') query.isActive = isActive
+    if (typeof isActive === 'boolean') query.isActive = isActive
 
-  const skip = (page - 1) * limit
+    const skip = (page - 1) * limit
 
-  const schools = await SchoolModel.aggregate([
-    { $match: query },
+    const schools = await SchoolModel.aggregate([
+      { $match: query },
 
-    {
-      $lookup: {
-        from: 'users',
-        localField: '_id',
-        foreignField: 'school_id',
-        as: 'admin',
-      },
-    },
-
-    // since there is only one admin
-    {
-      $unwind: {
-        path: '$admin',
-        preserveNullAndEmptyArrays: true,
-      },
-    },
-
-    {
-      $project: {
-        name: 1,
-        email: 1,
-        phone: 1,
-        address: 1,
-        isActive: 1,
-        createdAt: 1,
-
-        admin: {
-          _id: '$admin._id',
-          name: '$admin.name',
-          email: '$admin.email',
-          phone: '$admin.phone',
-          status: '$admin.status',
+      {
+        $lookup: {
+          from: 'users',
+          localField: '_id',
+          foreignField: 'school_id',
+          as: 'admin',
         },
       },
-    },
 
-    { $sort: { createdAt: -1 } },
-    { $skip: skip },
-    { $limit: limit },
-  ])
+      // since there is only one admin
+      {
+        $unwind: {
+          path: '$admin',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
 
-  const total = await SchoolModel.countDocuments(query)
+      {
+        $project: {
+          name: 1,
+          email: 1,
+          phone: 1,
+          address: 1,
+          isActive: 1,
+          createdAt: 1,
 
-  return {
-    schools,
-    pagination: {
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    },
-  }
-},
+          admin: {
+            _id: '$admin._id',
+            name: '$admin.name',
+            email: '$admin.email',
+            phone: '$admin.phone',
+            status: '$admin.status',
+          },
+        },
+      },
+
+      { $sort: { createdAt: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+    ])
+
+    const total = await SchoolModel.countDocuments(query)
+
+    return {
+      schools,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    }
+  },
 
   // ─── Get School By ID ─────────────────────────────
   getSchoolById: async (id) => {

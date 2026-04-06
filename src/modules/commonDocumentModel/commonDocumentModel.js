@@ -21,15 +21,15 @@ const documentSchema = new mongoose.Schema(
       required: true,
     },
 
-    reference_id: {
-      type: mongoose.Schema.Types.ObjectId,
-      required: true,
-      // staffId
-    },
+    // reference_id: {
+    //   type: mongoose.Schema.Types.ObjectId,
+    //   required: true,
+    //   // staffId
+    // },
 
     reference_type: {
       type: String,
-      enum: ['staff'],
+      // enum: ['staff'],
       default: 'staff',
     },
 

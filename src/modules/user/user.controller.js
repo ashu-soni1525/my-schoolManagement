@@ -1,4 +1,5 @@
-const { loginSuperAdminService } = require('./user.service')
+const asyncHandler = require('../../utils/asyncHandler')
+const { loginSuperAdminService, changePassword } = require('./user.service')
 
 module.exports = {
   login: async (req, res) => {
@@ -27,4 +28,16 @@ module.exports = {
       })
     }
   },
+
+  changePassword: asyncHandler(async (req, res) => {
+    const { oldPassword, newPassword } = req.body
+    const userId = req.user._id
+
+    await changePassword(userId, oldPassword, newPassword)
+
+    res.status(200).json({
+      status: 200,
+      message: 'Password changed successfully',
+    })
+  }),
 }
