@@ -52,5 +52,25 @@ const userSchema = new mongoose.Schema(
 //   if (!this.isModified('password')) return
 //   this.password = await bcrypt.hash(this.password, 12)
 // })
+
+userSchema.pre('save', async function () {
+  try {
+    // Skip if password is not provided
+    if (!this.password) {
+      return
+    }
+
+    // Skip if password not modified
+    if (!this.isModified('password')) {
+      return
+    }
+
+    const saltRounds = 12
+    this.password = await bcrypt.hash(this.password, saltRounds)
+  } catch (error) {
+    console.log(error)
+    return
+  }
+})
 //  Unique email index
 module.exports = mongoose.model('User', userSchema)

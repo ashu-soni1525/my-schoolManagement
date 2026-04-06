@@ -30,12 +30,10 @@ const generateEmployeeId = async (schoolId) => {
 // Create Staff
 
 const createStaffService = async (staffData, schoolId) => {
-
   const session = await mongoose.startSession()
   session.startTransaction()
 
   try {
-
     const {
       name,
       workEmail,
@@ -47,7 +45,7 @@ const createStaffService = async (staffData, schoolId) => {
       experience,
       salary,
       roleId,
-      contact
+      contact,
     } = staffData
 
     /*
@@ -73,10 +71,10 @@ const createStaffService = async (staffData, schoolId) => {
     Generate Password
     ==========================
     */
-   let autoPassword =null
-if (role.name === 'TEACHER'){
-     autoPassword = generatePassword()
-}
+    let autoPassword = null
+    if (role.name === 'TEACHER') {
+      autoPassword = generatePassword()
+    }
     // const autoPassword = generatePassword()
 
     /*
@@ -90,11 +88,11 @@ if (role.name === 'TEACHER'){
         {
           school_id: schoolId,
           name,
-          email:workEmail,
-          phone:workPhone,
+          email: workEmail,
+          phone: workPhone,
           password: autoPassword,
           status: 'active',
-          roleId : role._id,
+          roleId: role._id,
         },
       ],
       { session }
@@ -161,9 +159,7 @@ if (role.name === 'TEACHER'){
         },
       },
     }
-
   } catch (error) {
-
     await session.abortTransaction()
     session.endSession()
 
@@ -174,13 +170,7 @@ if (role.name === 'TEACHER'){
   }
 }
 // Get all Staff
-const getAllStaffService = async ({
-  schoolId,
-  page = 1,
-  limit = 10,
-  search = '',
-  status,
-}) => {
+const getAllStaffService = async ({ schoolId, page = 1, limit = 10, search = '', status }) => {
   try {
     const skip = (page - 1) * limit
 
@@ -200,16 +190,16 @@ const getAllStaffService = async ({
         { designation: { $regex: search, $options: 'i' } },
       ]
     }
-// console.log(query, 'staff query')
+    // console.log(query, 'staff query')
     const staff = await Staff.find(query)
       .populate('user_id', 'name email phone status')
       .populate('roleId', 'name')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit))
-// console.log(staff, 'staff found')
+    // console.log(staff, 'staff found')
     const total = await Staff.countDocuments(query)
-// console.log(total, 'total staff')
+    // console.log(total, 'total staff')
     return {
       success: true,
       data: staff,
@@ -229,9 +219,11 @@ const getAllStaffService = async ({
 }
 
 // // Get Staff by ID
+
 const getStaffByIdService = async (staffId, schoolId) => {
   try {
-    console.log(staffId, schoolId, 'getStaffByIdService params')
+    // console.log(staffId, schoolId, 'getStaffByIdService params')
+
     const staff = await Staff.findOne({
       _id: staffId,
       school_id: schoolId,
@@ -239,7 +231,7 @@ const getStaffByIdService = async (staffId, schoolId) => {
     })
       .populate('user_id', 'name email phone status')
       .populate('roleId', 'name')
-console.log(staff, 'staff found in getStaffByIdService')
+
     if (!staff) {
       return {
         success: false,
@@ -247,9 +239,29 @@ console.log(staff, 'staff found in getStaffByIdService')
       }
     }
 
+    // Fetch staff documents
+    const documents = await Document.findOne({
+      school_id: schoolId,
+      user_id: staff.user_id._id,
+      roleId: staff.roleId._id,
+      // reference_type: 'staff',
+    }).select('documents')
+
+    const staffData = staff.toObject()
+
+    staffData.documents = documents
+      ? documents.documents
+      : {
+          aadhar_card: null,
+          pan_card: null,
+          certificates: [],
+        }
+
+    console.log(staffData, 'staff with documents')
+
     return {
       success: true,
-      data: staff,
+      data: staffData,
     }
   } catch (error) {
     return {
@@ -258,20 +270,96 @@ console.log(staff, 'staff found in getStaffByIdService')
     }
   }
 }
-
 // // Update Staff
+// const updateStaffService = async (staffId, schoolId, updateData) => {
+//   try {
+
+//     const staff = await Staff.findOneAndUpdate(
+//       {
+//         _id: staffId,
+//         school_id: schoolId,
+//       },
+//       updateData,
+//       { new: true }
+//     )
+//       .populate('user_id', '_id')
+//     //   .populate('roleId', 'name')
+
+//     if (!staff) {
+//       return {
+//         success: false,
+//         message: 'Staff not found',
+//       }
+//     }
+// const userUpdateData = {}
+//     if (updateData.name) {
+//       userUpdateData.name = updateData.name
+//     }
+//     if (updateData.workEmail) {
+//       userUpdateData.email = updateData.workEmail
+//     }
+//     if (updateData.workPhone) {
+//       userUpdateData.phone = updateData.workPhone
+//     }
+//     if (updateData.status) {
+//       userUpdateData.status = updateData.status
+//     }
+//     const user = await userModel.findByIdAndUpdate(
+//       staff.user_id._id,
+//       userUpdateData,
+//       { new: true }
+//     )
+//     if (!user) {
+//       return {
+//         success: false,
+//         message: 'Associated user not found',
+//       }
+//     }
+// // staff.name = user.name
+// // staff.email = user.email
+// // staff.phone = user.phone
+// // staff.status = user.status
+// // await staff.save()
+//     return {
+//       success: true,
+//       message: 'Staff updated successfully',
+//       data: staff,
+//     }
+//   } catch (error) {
+//     return {
+//       success: false,
+//       message: error.message,
+//     }
+//   }
+// }
 const updateStaffService = async (staffId, schoolId, updateData) => {
   try {
-    const staff = await Staff.findOneAndUpdate(
-      {
-        _id: staffId,
-        school_id: schoolId,
-      },
-      updateData,
-      { new: true }
-    )
-      .populate('user_id', 'name email phone')
-    //   .populate('roleId', 'name')
+    // Fields allowed to update in Staff
+    const staffUpdateData = {}
+    const allowedStaffFields = [
+      'designation',
+      'department',
+      'qualification',
+      'experience',
+      'salary',
+      'date_of_joining',
+      'contact',
+      'roleId',
+      'status',
+    ]
+
+    allowedStaffFields.forEach((field) => {
+      if (updateData[field] !== undefined) {
+        staffUpdateData[field] = updateData[field]
+      }
+    })
+
+    // Find staff first
+    const staff = await Staff.findOne({
+      _id: staffId,
+      school_id: schoolId,
+      is_deleted: false,
+    })
 
     if (!staff) {
       return {
@@ -280,10 +368,43 @@ const updateStaffService = async (staffId, schoolId, updateData) => {
       }
     }
 
+    // Update staff if fields exist
+    if (Object.keys(staffUpdateData).length > 0) {
+      await Staff.updateOne({ _id: staffId }, { $set: staffUpdateData })
+    }
+
+    // Prepare user update
+    const userUpdateData = {}
+
+    if (updateData.name) userUpdateData.name = updateData.name
+    if (updateData.workEmail) userUpdateData.email = updateData.workEmail
+    if (updateData.workPhone) userUpdateData.phone = updateData.workPhone
+    if (updateData.status) userUpdateData.status = updateData.status
+
+    if (Object.keys(userUpdateData).length > 0) {
+      const user = await userModel.findByIdAndUpdate(
+        staff.user_id,
+        { $set: userUpdateData },
+        { new: true }
+      )
+
+      if (!user) {
+        return {
+          success: false,
+          message: 'Associated user not found',
+        }
+      }
+    }
+
+    // Return updated staff
+    const updatedStaff = await Staff.findById(staffId)
+      .populate('user_id', 'name email phone status')
+      .populate('roleId', 'name')
+
     return {
       success: true,
       message: 'Staff updated successfully',
-      data: staff,
+      data: updatedStaff,
     }
   } catch (error) {
     return {
@@ -295,12 +416,10 @@ const updateStaffService = async (staffId, schoolId, updateData) => {
 // // Delete Staff (Soft delete)
 const deleteStaffService = async (staffId, schoolId) => {
   try {
-    const staff = await Staff.findOneAndDelete(
-      {
-        _id: staffId,
-        school_id: schoolId,
-      }
-    )
+    const staff = await Staff.findOneAndDelete({
+      _id: staffId,
+      school_id: schoolId,
+    })
 
     if (!staff) {
       return {
@@ -321,45 +440,53 @@ const deleteStaffService = async (staffId, schoolId) => {
   }
 }
 
-
-
 // // Upload Staff Documents
 // const { uploadToCloudinary } = require('../utils/cloudinary')
 
 const uploadStaffDocumentService = async (
-  staffId,
-  schoolId,
   userId,
-  roleId,
+  schoolId,
+  // userId,
+  // roleId,
   files,
   body
 ) => {
   try {
-    const staff = await Staff.findOne({
-      _id: staffId,
-      school_id: schoolId,
-      is_deleted: false,
-    })
-
-    if (!staff) {
+    const role = await userModel.findById(userId).populate('roleId', 'name')
+    console.log(role, 'user role in uploadStaffDocumentService')
+    if (!role) {
       return {
         success: false,
-        message: 'Staff not found',
+        message: 'Invalid role',
       }
     }
+    let reference_type = role.roleId.name
+    // const staff = await Staff.findOne({
+    //   _id: staffId,
+    //   school_id: schoolId,
+    //   is_deleted: false,
+    // })
+
+    // if (!staff) {
+    //   return {
+    //     success: false,
+    //     message: 'Staff not found',
+    //   }
+    // }
 
     let documentRecord = await Document.findOne({
-      reference_id: staffId,
-      reference_type: 'staff',
+      userId: userId,
+      reference_type,
+      school_id: schoolId,
     })
 
     if (!documentRecord) {
       documentRecord = new Document({
         school_id: schoolId,
         user_id: userId,
-        roleId,
-        reference_id: staffId,
-        reference_type: 'staff',
+        roleId: role.roleId._id,
+        // reference_id: staffId,
+        reference_type,
         documents: {
           certificates: [],
         },
@@ -370,7 +497,7 @@ const uploadStaffDocumentService = async (
     if (files.aadhar_card) {
       const result = await uploadToCloudinary(
         files.aadhar_card[0].path,
-        'school_management/staff/aadhar'
+        'school_management/user_documents/aadhar'
       )
 
       documentRecord.documents.aadhar_card = {
@@ -383,7 +510,7 @@ const uploadStaffDocumentService = async (
     if (files.pan_card) {
       const result = await uploadToCloudinary(
         files.pan_card[0].path,
-        'school_management/staff/pan'
+        'school_management/user_documents/pan'
       )
 
       documentRecord.documents.pan_card = {
@@ -397,7 +524,7 @@ const uploadStaffDocumentService = async (
       for (let i = 0; i < files.certificates.length; i++) {
         const result = await uploadToCloudinary(
           files.certificates[i].path,
-          'school_management/staff/certificates'
+          'school_management/user_documents/certificates'
         )
 
         documentRecord.documents.certificates.push({
@@ -498,9 +625,9 @@ module.exports = {
   getStaffByIdService,
   updateStaffService,
   deleteStaffService,
-  uploadStaffDocumentService
-//   updateSalaryService,
-//   uploadDocumentsService,
-//   getStaffByEmployeeIdService,
-//   changeStaffPasswordService,
+  uploadStaffDocumentService,
+  //   updateSalaryService,
+  //   uploadDocumentsService,
+  //   getStaffByEmployeeIdService,
+  //   changeStaffPasswordService,
 }
