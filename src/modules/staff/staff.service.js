@@ -65,6 +65,14 @@ const createStaffService = async (staffData, schoolId) => {
         message: 'Invalid role selected',
       }
     }
+  
+
+if (role?.name === 'TEACHER' && (!subjects || subjects.length === 0)) {
+  return res.status(400).send({
+    success: false,
+    message: 'Subjects are required for teacher role',
+  })
+}
 
     /*
     ==========================
@@ -128,6 +136,7 @@ const createStaffService = async (staffData, schoolId) => {
           salary,
           roleId,
           contact,
+            subjects
         },
       ],
       { session }
@@ -441,51 +450,135 @@ const deleteStaffService = async (staffId, schoolId) => {
 }
 
 // // Upload Staff Documents
-// const { uploadToCloudinary } = require('../utils/cloudinary')
 
+// const uploadStaffDocumentService = async (
+//   userId,
+//   schoolId,
+//   // userId,
+//   // roleId,
+//   files,
+//   body
+// ) => {
+//   try {
+//     const role = await userModel.findById(userId).populate('roleId', 'name')
+//     console.log(role, 'user role in uploadStaffDocumentService')
+//     if (!role) {
+//       return {
+//         success: false,
+//         message: 'Invalid role',
+//       }
+//     }
+//     let reference_type = role.roleId.name
+
+// console.log(reference_type,userId,schoolId, 'reference type in uploadStaffDocumentService')
+//     let documentRecord = await Document.findOne({
+//       user_id: userId,
+
+//       school_id: schoolId,
+//     })
+
+//     if (!documentRecord) {
+//       documentRecord = new Document({
+//         school_id: schoolId,
+//         user_id: userId,
+//         roleId: role.roleId._id,
+//         // reference_id: staffId,
+//         reference_type,
+//         documents: {
+//           certificates: [],
+//         },
+//       })
+//     }
+
+//     // Aadhar upload
+//     if (files.aadhar_card) {
+//       const result = await uploadToCloudinary(
+//         files.aadhar_card[0].path,
+//         'school_management/user_documents/aadhar'
+//       )
+
+//       documentRecord.documents.aadhar_card = {
+//         file_url: result.secure_url,
+//         public_id: result.public_id,
+//       }
+//     }
+
+//     // PAN upload
+//     if (files.pan_card) {
+//       const result = await uploadToCloudinary(
+//         files.pan_card[0].path,
+//         'school_management/user_documents/pan'
+//       )
+
+//       documentRecord.documents.pan_card = {
+//         file_url: result.secure_url,
+//         public_id: result.public_id,
+//       }
+//     }
+
+//     // Certificates upload
+//     if (files.certificates) {
+//       for (let i = 0; i < files.certificates.length; i++) {
+//         const result = await uploadToCloudinary(
+//           files.certificates[i].path,
+//           'school_management/user_documents/certificates'
+//         )
+
+//         documentRecord.documents.certificates.push({
+//           certificate_type: body.certificate_types?.[i] || 'certificate',
+//           file_url: result.secure_url,
+//           public_id: result.public_id,
+//         })
+//       }
+//     }
+
+//     await documentRecord.save()
+
+//     return {
+//       success: true,
+//       message: 'Documents uploaded successfully',
+//       data: documentRecord,
+//     }
+//   } catch (error) {
+//     return {
+//       success: false,
+//       message: error.message,
+//     }
+//   }
+// }
 const uploadStaffDocumentService = async (
   userId,
   schoolId,
-  // userId,
-  // roleId,
   files,
   body
 ) => {
   try {
-    const role = await userModel.findById(userId).populate('roleId', 'name')
-    console.log(role, 'user role in uploadStaffDocumentService')
-    if (!role) {
+    // Get user role
+    const user = await userModel
+      .findById(userId)
+      .populate('roleId', 'name')
+
+    if (!user) {
       return {
         success: false,
-        message: 'Invalid role',
+        message: 'User not found',
       }
     }
-    let reference_type = role.roleId.name
-    // const staff = await Staff.findOne({
-    //   _id: staffId,
-    //   school_id: schoolId,
-    //   is_deleted: false,
-    // })
 
-    // if (!staff) {
-    //   return {
-    //     success: false,
-    //     message: 'Staff not found',
-    //   }
-    // }
+    const reference_type = user.roleId.name
 
+    // Find existing document record
     let documentRecord = await Document.findOne({
-      userId: userId,
-      reference_type,
+      user_id: userId,
       school_id: schoolId,
     })
 
+    // Create new record if not exist
     if (!documentRecord) {
       documentRecord = new Document({
         school_id: schoolId,
         user_id: userId,
-        roleId: role.roleId._id,
-        // reference_id: staffId,
+        roleId: user.roleId._id,
         reference_type,
         documents: {
           certificates: [],
@@ -493,8 +586,8 @@ const uploadStaffDocumentService = async (
       })
     }
 
-    // Aadhar upload
-    if (files.aadhar_card) {
+    // ---------------- AADHAR UPLOAD ----------------
+    if (files?.aadhar_card?.length > 0) {
       const result = await uploadToCloudinary(
         files.aadhar_card[0].path,
         'school_management/user_documents/aadhar'
@@ -506,8 +599,8 @@ const uploadStaffDocumentService = async (
       }
     }
 
-    // PAN upload
-    if (files.pan_card) {
+    // ---------------- PAN UPLOAD ----------------
+    if (files?.pan_card?.length > 0) {
       const result = await uploadToCloudinary(
         files.pan_card[0].path,
         'school_management/user_documents/pan'
@@ -519,8 +612,20 @@ const uploadStaffDocumentService = async (
       }
     }
 
-    // Certificates upload
-    if (files.certificates) {
+    // ---------------- CERTIFICATES UPLOAD ----------------
+    if (files?.certificates?.length > 0) {
+      let certificateTypes = body.certificate_types
+
+      // Normalize certificate_types to array
+      if (certificateTypes && !Array.isArray(certificateTypes)) {
+        certificateTypes = [certificateTypes]
+      }
+
+      // Ensure certificates array exists
+      if (!documentRecord.documents.certificates) {
+        documentRecord.documents.certificates = []
+      }
+
       for (let i = 0; i < files.certificates.length; i++) {
         const result = await uploadToCloudinary(
           files.certificates[i].path,
@@ -528,13 +633,14 @@ const uploadStaffDocumentService = async (
         )
 
         documentRecord.documents.certificates.push({
-          certificate_type: body.certificate_types?.[i] || 'certificate',
+          certificate_type: certificateTypes?.[i] || 'certificate',
           file_url: result.secure_url,
           public_id: result.public_id,
         })
       }
     }
 
+    // Save document record
     await documentRecord.save()
 
     return {
