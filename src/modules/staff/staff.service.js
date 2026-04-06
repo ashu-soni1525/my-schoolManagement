@@ -46,6 +46,7 @@ const createStaffService = async (staffData, schoolId) => {
       salary,
       roleId,
       contact,
+      subjects,
     } = staffData
 
     /*
@@ -360,9 +361,9 @@ const updateStaffService = async (staffId, schoolId, updateData) => {
     }
 
     // Update staff if fields exist
-    if (Object.keys(staffUpdateData).length > 0) {
-      await Staff.updateOne({ _id: staffId }, { $set: staffUpdateData })
-    }
+    // if (Object.keys(staffUpdateData).length > 0) {
+    //   await Staff.updateOne({ _id: staffId }, { $set: staffUpdateData })
+    // }
 
     // Prepare user update
     const userUpdateData = {}
