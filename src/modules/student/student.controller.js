@@ -1,5 +1,5 @@
 const asyncHandler = require('../../utils/asyncHandler')
-const { enrollStudent, loginStudent } = require('./student.service')
+const { enrollStudent, getStudentProfile } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 
 module.exports = {
@@ -13,6 +13,17 @@ module.exports = {
       status: 201,
       message: 'Student enrolled successfully. Credentials sent to email.',
       data: result,
+    })
+  }),
+
+  getProfile: asyncHandler(async (req, res, next) => {
+    const studentId = req.user.role === 'STUDENT' ? req.user._id : req.params.studentId
+    const profile = await getStudentProfile(studentId, req.user)
+
+    res.status(200).json({
+      status: 200,
+      message: 'Student profile retrieved successfully',
+      data: profile,
     })
   }),
 }
