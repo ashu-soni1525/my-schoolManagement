@@ -1,6 +1,7 @@
 const asyncHandler = require('../../utils/asyncHandler')
-const { enrollStudent, getStudentProfile } = require('./student.service')
+const { enrollStudent, getStudentProfile, getStudentById, getAllStudents } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
+const { canAccessStudentData } = require('../../acf/student')
 
 module.exports = {
   enrollStudent: asyncHandler(async (req, res, next) => {
@@ -25,5 +26,31 @@ module.exports = {
       message: 'Student profile retrieved successfully',
       data: profile,
     })
+  }),
+
+  getAllStudents: asyncHandler(async (req, res) => {
+    const schoolId = req.user.school_id
+    if (!schoolId) throw new AppError(400, 'School context missing')
+
+    // Role-based: Admin/Teacher can list; Student/Parent cannot list all (they use single student API)
+    if (!['SUPER_ADMIN', 'ADMIN', 'TEACHER'].includes(req.user.role)) {
+      throw new AppError(403, 'You are not authorized to list all students')
+    }
+
+    const result = await getAllStudents(schoolId, req.query, req.user)
+    res.status(200).json({ status: 200, data: result })
+  }),
+
+  // Get single student by ID
+  getStudentById: asyncHandler(async (req, res) => {
+    const { studentId } = req.params
+    const schoolId = req.user.school_id
+    if (!schoolId) throw new AppError(400, 'School context missing')
+
+    const allowed = await canAccessStudentData(req.user, schoolId, studentId, 'view')
+    if (!allowed) throw new AppError(403, 'You do not have permission to view this student')
+
+    const result = await getStudentById(studentId, schoolId, req.user)
+    res.status(200).json({ status: 200, data: result })
   }),
 }

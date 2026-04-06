@@ -13,6 +13,7 @@ const feesRoute = require('../modules/fees/fee.routes')
 const timetableRoute = require('../modules/timetable/timetable.routes')
 const periodRoute = require('../modules/timetable/period.routes')
 const holidayRoute = require('../modules/holidays/holiday.routes')
+const attendanceRoute = require('../modules/attendance/attendance.routes')
 
 ////////SETUP OF CLOUDINARY UPLOAD ///////////////////
 
@@ -25,6 +26,7 @@ const holidayRoute = require('../modules/holidays/holiday.routes')
 //  FIX HERE
 router.use('/user/login', loginRoute)
 
+router.use('/attendance', attendanceRoute)
 //super admin
 router.use('/super-admin', superAdminRoute)
 router.use('/subscription-plan', sunscriptionPlanRoute)
