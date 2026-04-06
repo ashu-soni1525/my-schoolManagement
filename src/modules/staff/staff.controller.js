@@ -15,7 +15,8 @@ const {
 
 const createStaff = async (req, res) => {
   try {
-    const { name, workEmail, workPhone, designation, date_of_joining, salary, roleId } = req.body
+    const { name, workEmail, workPhone, designation, date_of_joining, salary, roleId, subjects } =
+      req.body
 
     const schoolId = req.user.school_id
 
