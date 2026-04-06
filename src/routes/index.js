@@ -14,6 +14,7 @@ const timetableRoute = require('../modules/timetable/timetable.routes')
 const periodRoute = require('../modules/timetable/period.routes')
 const holidayRoute = require('../modules/holidays/holiday.routes')
 const examRoute = require('../modules/exam/exam.routes')
+const attendanceRoute = require('../modules/attendance/attendance.routes')
 
 ////////SETUP OF CLOUDINARY UPLOAD ///////////////////
 
@@ -26,6 +27,7 @@ const examRoute = require('../modules/exam/exam.routes')
 //  FIX HERE
 router.use('/user/login', loginRoute)
 
+router.use('/attendance', attendanceRoute)
 //super admin
 router.use('/super-admin', superAdminRoute)
 router.use('/subscription-plan', sunscriptionPlanRoute)
