@@ -167,7 +167,7 @@ const superAdminController = {
       message: 'Admins fetched successfully',
       results: response,
     })
-  }), 
+  }),
 }
 
 module.exports = superAdminController

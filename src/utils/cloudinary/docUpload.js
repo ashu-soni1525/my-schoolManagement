@@ -20,10 +20,7 @@ const uploadStaffDocuments = createUploader({
   maxSize: 20 * 1024 * 1024,
 })
 
-const schoolDoc = [
-  uploadSchoolLogo.fields([{ name: 'schoolLogo', maxCount: 1 }]),
-  attachFilePath,
-]
+const schoolDoc = [uploadSchoolLogo.fields([{ name: 'schoolLogo', maxCount: 1 }]), attachFilePath]
 
 // NEW middleware
 const staffDocuments = [

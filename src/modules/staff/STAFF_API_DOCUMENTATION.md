@@ -61,8 +61,7 @@ Creates a new staff member with auto-generated password and credentials.
     "state": "NY",
     "postal_code": "10001",
     "country": "USA"
-  },
- 
+  }
 }
 ```
 

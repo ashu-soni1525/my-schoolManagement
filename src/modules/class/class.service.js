@@ -2,9 +2,10 @@ const Class = require('../class/class.model.js')
 const { default: mongoose } = require('mongoose')
 const Section = require('../class/section.model.js')
 // const VALID_SECTIONS = ["A", "B", "C", "D"];
-const { getAllClassesPipeline } = require('../../utils/pipeline.js')
+const { getAllClassesPipeline, getClassByIdPipeline } = require('../../utils/pipeline.js')
 const Subject = require('../class/subject.model.js')
 const { getPaginationArrayJs } = require('../../utils/helpers.js')
+const User = require('../user/user.model.js')
 
 const adminClassService = {
   addClass: async (classData, schoolId) => {
@@ -193,7 +194,18 @@ const adminClassService = {
       },
     }
   },
+  getClassById: async (schoolId, classId) => {
+    const match = {
+      _id: new mongoose.Types.ObjectId(classId),
+      schoolId: new mongoose.Types.ObjectId(schoolId),
+    }
 
+    const pipeline = getClassByIdPipeline(match)
+
+    const result = await Class.aggregate(pipeline)
+
+    return result[0] || null
+  },
   deleteClass: async (classId, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(classId)) {
@@ -270,17 +282,17 @@ const adminClassService = {
 
       return {
         success: true,
-        message: 'SECTION_CREATED',
+        message: 'Section created successfully',
         data: section,
       }
     } catch (error) {
-      console.log('SERVICE ERROR:', error)
+      console.log('An internal server error occurred.', error)
 
       if (error.code === 11000) {
-        return { success: false, message: 'SECTION_ALREADY_EXISTS' }
+        return { success: false, message: 'Section already exist' }
       }
 
-      return { success: false, message: 'SECTION_CREATION_FAILED' }
+      return { success: false, message: 'Section creation filed' }
     }
   },
 
@@ -361,7 +373,80 @@ const adminClassService = {
       return { success: false, message: 'Section fetched failed' }
     }
   },
+  getSectionById: async (schoolId, sectionId) => {
+    try {
+      const pipeline = [
+        {
+          $match: {
+            _id: new mongoose.Types.ObjectId(sectionId),
+            schoolId: new mongoose.Types.ObjectId(schoolId),
+          },
+        },
 
+        // -------- CLASS LOOKUP --------
+        {
+          $lookup: {
+            from: 'classes',
+            localField: 'classId',
+            foreignField: '_id',
+            as: 'class',
+          },
+        },
+
+        {
+          $unwind: {
+            path: '$class',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // -------- OPTIONAL: SUBJECTS INSIDE CLASS --------
+        {
+          $lookup: {
+            from: 'subjects',
+            localField: 'class.subjects',
+            foreignField: '_id',
+            as: 'class.subjects',
+          },
+        },
+
+        // -------- CLEAN NULL --------
+        {
+          $addFields: {
+            class: { $ifNull: ['$class', {}] },
+          },
+        },
+
+        // -------- PROJECT --------
+        {
+          $project: {
+            name: 1,
+            classId: 1,
+            createdAt: 1,
+            'class._id': 1,
+            'class.name': 1,
+            'class.academicSessionId': 1,
+            'class.subjects': 1,
+          },
+        },
+      ]
+
+      const result = await Section.aggregate(pipeline)
+
+      return {
+        success: true,
+        message: 'Section fetched successfully',
+        data: result[0] || null,
+      }
+    } catch (error) {
+      console.log('service error:', error)
+
+      return {
+        success: false,
+        message: 'Section fetch failed',
+      }
+    }
+  },
   updateSection: async (_id, schoolId, data) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(_id))
@@ -776,6 +861,214 @@ const adminClassService = {
       return {
         success: false,
         message: 'TOGGLE_SUBJECT_STATUS_FAILED',
+      }
+    }
+  },
+  //////////////----------MAKE CLASS TEACHER ------------------////////////////
+  assignClassTeacher: async (userId, classId, sectionId, schoolId) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(userId)) {
+        return { success: false, message: 'INVALID_USER_ID' }
+      }
+
+      if (!mongoose.Types.ObjectId.isValid(classId)) {
+        return { success: false, message: 'INVALID_CLASS_ID' }
+      }
+
+      if (!mongoose.Types.ObjectId.isValid(sectionId)) {
+        return { success: false, message: 'INVALID_SECTION_ID' }
+      }
+
+      const section = await Section.findOne({
+        _id: sectionId,
+        classId: classId,
+        schoolId: schoolId,
+      })
+
+      if (!section) {
+        return { success: false, message: 'SECTION_NOT_FOUND_IN_THIS_CLASS' }
+      }
+
+      const user = await User.findById(userId)
+      if (!user) {
+        return { success: false, message: 'USER_NOT_FOUND' }
+      }
+
+      const existing = await Section.findOne({
+        classTeacher: userId,
+      })
+
+      if (existing) {
+        return {
+          success: false,
+          message: 'TEACHER_ALREADY_ASSIGNED_TO_ANOTHER_SECTION',
+        }
+      }
+
+      section.classTeacher = userId
+      await section.save()
+
+      return {
+        success: true,
+        message: 'CLASS_TEACHER_ASSIGNED_SUCCESSFULLY',
+        data: section,
+      }
+    } catch (error) {
+      console.log(error)
+
+      return {
+        success: false,
+        message: 'ASSIGN_CLASS_TEACHER_FAILED',
+      }
+    }
+  },
+  deleteClassTeacher: async (sectionId) => {
+    try {
+      const section = await Section.findById(sectionId)
+
+      if (!section) {
+        return { success: false, message: 'SECTION_NOT_FOUND' }
+      }
+
+      section.classTeacher = null
+      await section.save()
+
+      return {
+        success: true,
+        message: 'CLASS_TEACHER_REMOVED_SUCCESSFULLY',
+        data: section,
+      }
+    } catch (err) {
+      console.log(err)
+      return { success: false, message: 'DELETE_FAILED' }
+    }
+  },
+  getSectionsWithClassTeacher: async (schoolId, sectionId, skip, limit) => {
+    try {
+      // ✅ MATCH STAGE (DYNAMIC)
+      const matchStage = {
+        schoolId: new mongoose.Types.ObjectId(schoolId),
+      }
+
+      if (sectionId) {
+        matchStage._id = new mongoose.Types.ObjectId(sectionId)
+      }
+
+      const pipeline = [
+        {
+          $match: matchStage,
+        },
+
+        // ✅ CLASS JOIN
+        {
+          $lookup: {
+            from: 'classes',
+            localField: 'classId',
+            foreignField: '_id',
+            as: 'classData',
+          },
+        },
+        {
+          $unwind: {
+            path: '$classData',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // ✅ USER JOIN
+        {
+          $lookup: {
+            from: 'users',
+            localField: 'classTeacher',
+            foreignField: '_id',
+            as: 'userData',
+          },
+        },
+        {
+          $unwind: {
+            path: '$userData',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // ✅ STAFF JOIN
+        {
+          $lookup: {
+            from: 'staffs',
+            localField: 'classTeacher',
+            foreignField: 'user_id',
+            as: 'staffData',
+          },
+        },
+        {
+          $unwind: {
+            path: '$staffData',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        // ✅ CLEAN RESPONSE
+        {
+          $project: {
+            _id: 1,
+            name: 1,
+            studentCount: 1,
+
+            class: {
+              _id: '$classData._id',
+              name: '$classData.name',
+            },
+
+            classTeacher: {
+              _id: '$userData._id',
+              name: '$userData.name',
+              email: '$userData.email',
+            },
+
+            staff: {
+              employee_id: '$staffData.employee_id',
+              designation: '$staffData.designation',
+              department: '$staffData.department',
+              experience: '$staffData.experience',
+            },
+          },
+        },
+      ]
+
+      // ✅ APPLY PAGINATION ONLY IF LIST
+      if (!sectionId) {
+        pipeline.push({ $skip: skip })
+        pipeline.push({ $limit: limit })
+      }
+
+      const data = await Section.aggregate(pipeline)
+
+      // ✅ SINGLE RESPONSE FIX
+      if (sectionId) {
+        return {
+          data: data[0] || null,
+        }
+      }
+
+      // ✅ TOTAL COUNT
+      const total = await Section.countDocuments({
+        schoolId: new mongoose.Types.ObjectId(schoolId),
+      })
+
+      return {
+        data,
+        pagination: {
+          total,
+          page: Math.floor(skip / limit) + 1,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
+      }
+    } catch (error) {
+      console.log(error)
+      return {
+        data: [],
+        pagination: {},
       }
     }
   },

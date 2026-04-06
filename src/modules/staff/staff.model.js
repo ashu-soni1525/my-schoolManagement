@@ -21,16 +21,16 @@ const staffSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-    //   enum: [
-    //     'Principal',
-    //     'Vice Principal',
-    //     'Teacher',
-    //     'Administrative Staff',
-    //     'Support Staff',
-    //     'Librarian',
-    //     'Lab Technician',
-    //     'Counselor',
-    //   ],
+      //   enum: [
+      //     'Principal',
+      //     'Vice Principal',
+      //     'Teacher',
+      //     'Administrative Staff',
+      //     'Support Staff',
+      //     'Librarian',
+      //     'Lab Technician',
+      //     'Counselor',
+      //   ],
     },
     date_of_joining: {
       type: Date,
@@ -60,7 +60,7 @@ const staffSchema = new mongoose.Schema(
       ref: 'Role',
       required: true,
     },
-  
+
     contact: {
       personal_email: String,
       phone: String,
@@ -72,7 +72,7 @@ const staffSchema = new mongoose.Schema(
       country: String,
     },
     // Emergency Contact
-  
+
     // Status
     status: {
       type: String,
