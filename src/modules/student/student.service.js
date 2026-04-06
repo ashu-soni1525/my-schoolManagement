@@ -192,6 +192,8 @@ module.exports = {
         fatherName,
         motherName,
         guardianName,
+        email: parentEmail,
+        phone: parentPhone,
         occupation: parentOccupation,
         address: parentAddress,
         children: [],
@@ -269,6 +271,178 @@ module.exports = {
       student: studentDetails,
       parent: parentProfile,
       enrollment,
+    }
+  },
+
+  getAllStudents: async (schoolId, query, requestingUser) => {
+    const { page = 1, limit = 10, search = '', status, classId, sectionId, sessionId } = query
+    const skip = (page - 1) * limit
+
+    // 1. Build filter for StudentDetails
+    const studentFilter = { schoolId }
+    if (status === 'active') studentFilter.isActive = true
+    else if (status === 'inactive') studentFilter.isActive = false
+
+    if (search && search.trim()) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      studentFilter.$or = [
+        { firstName: { $regex: escapedSearch, $options: 'i' } },
+        { lastName: { $regex: escapedSearch, $options: 'i' } },
+        { admissionNumber: { $regex: escapedSearch, $options: 'i' } },
+      ]
+    }
+
+    let studentDetails = await StudentDetails.find(studentFilter)
+      .select('_id userId firstName lastName admissionNumber isActive')
+      .lean()
+    let studentIds = studentDetails.map((s) => s._id)
+    let userIds = studentDetails.map((s) => s.userId)
+
+    let enrollmentFilter = { schoolId }
+    if (classId) enrollmentFilter.classId = classId
+    if (sectionId) enrollmentFilter.sectionId = sectionId
+    if (sessionId) enrollmentFilter.sessionId = sessionId
+    enrollmentFilter.result = 'active'
+
+    let enrollments = await Enrollment.find(enrollmentFilter)
+      .select('studentId classId sectionId sessionId')
+      .lean()
+    const enrolledStudentIds = enrollments.map((e) => e.studentId)
+
+    studentIds = studentIds.filter((id) =>
+      enrolledStudentIds.some((eid) => eid.toString() === id.toString())
+    )
+    studentDetails = studentDetails.filter((s) => studentIds.includes(s._id))
+    userIds = studentDetails.map((s) => s.userId)
+
+    const total = studentDetails.length
+    const paginatedDetails = studentDetails.slice(skip, skip + Number(limit))
+
+    const [users, classMap, sectionMap, sessionMap, parentMap] = await Promise.all([
+      User.find({ _id: { $in: userIds } })
+        .select('name email status')
+        .lean(),
+      Class.find({ schoolId }).select('_id name').lean(),
+      Section.find({ schoolId }).select('_id name').lean(),
+      AcademicSession.find({ schoolId }).select('_id academicSession').lean(),
+      Parent.find({ schoolId, 'children.studentId': { $in: userIds } })
+        .select('children fatherName motherName guardianName')
+        .lean(),
+    ])
+
+    const userMap = new Map(users.map((u) => [u._id.toString(), u]))
+    const classMapObj = new Map(classMap.map((c) => [c._id.toString(), c.name]))
+    const sectionMapObj = new Map(sectionMap.map((s) => [s._id.toString(), s.name]))
+    const sessionMapObj = new Map(sessionMap.map((s) => [s._id.toString(), s.academicSession]))
+
+    const parentMapObj = new Map()
+    for (const parent of parentMap) {
+      for (const child of parent.children) {
+        const studentUserId = child.studentId.toString()
+        if (!parentMapObj.has(studentUserId)) {
+          parentMapObj.set(studentUserId, {
+            fatherName: parent.fatherName,
+            motherName: parent.motherName,
+            guardianName: parent.guardianName,
+          })
+        }
+      }
+    }
+
+    const enrollmentMap = new Map()
+    for (const enrollment of enrollments) {
+      const studentIdStr = enrollment.studentId.toString()
+      if (!enrollmentMap.has(studentIdStr)) {
+        enrollmentMap.set(studentIdStr, enrollment)
+      }
+    }
+
+    const students = paginatedDetails.map((detail) => {
+      const userId = detail.userId.toString()
+      const enrollment = enrollmentMap.get(detail._id.toString())
+      const parents = parentMapObj.get(userId) || {}
+      return {
+        _id: detail._id,
+        admissionNumber: detail.admissionNumber,
+        firstName: detail.firstName,
+        lastName: detail.lastName,
+        fullName: `${detail.firstName} ${detail.lastName}`,
+        isActive: detail.isActive,
+        user: userMap.get(userId) || null,
+        currentClass: enrollment ? classMapObj.get(enrollment.classId.toString()) : null,
+        currentSection: enrollment ? sectionMapObj.get(enrollment.sectionId.toString()) : null,
+        currentSession: enrollment ? sessionMapObj.get(enrollment.sessionId.toString()) : null,
+        enrollmentId: enrollment ? enrollment._id : null,
+        fatherName: parents.fatherName,
+        motherName: parents.motherName,
+        guardianName: parents.guardianName,
+      }
+    })
+
+    return {
+      students,
+      pagination: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        totalPages: Math.ceil(total / limit),
+      },
+    }
+  },
+
+  getStudentById: async (studentId, schoolId, requestingUser) => {
+    const studentDetail = await StudentDetails.findOne({ _id: studentId, schoolId }).lean()
+    if (!studentDetail) throw new AppError(404, 'Student not found')
+
+    const user = await User.findById(studentDetail.userId)
+      .select('-password -accessToken -refreshToken')
+      .lean()
+    if (!user) throw new AppError(404, 'User account not found for this student')
+
+    const enrollment = await Enrollment.findOne({
+      studentId: studentDetail._id,
+      schoolId,
+      result: 'active',
+    })
+      .populate('classId sectionId sessionId')
+      .lean()
+
+    const parents = await Parent.find({
+      schoolId,
+      'children.studentId': studentDetail.userId,
+    }).lean()
+
+    const parentList = parents.map((p) => ({
+      fatherName: p.fatherName,
+      motherName: p.motherName,
+      guardianName: p.guardianName,
+      occupation: p.occupation,
+      address: p.address,
+      relation: p.children.find((c) => c.studentId.toString() === studentDetail.userId.toString())
+        ?.relation,
+    }))
+
+    return {
+      student: {
+        ...studentDetail,
+        user: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          status: user.status,
+        },
+        currentEnrollment: enrollment
+          ? {
+              _id: enrollment._id,
+              class: enrollment.classId,
+              section: enrollment.sectionId,
+              session: enrollment.sessionId,
+              rollNumber: enrollment.rollNumber,
+            }
+          : null,
+        parents: parentList,
+      },
     }
   },
 

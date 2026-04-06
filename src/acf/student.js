@@ -24,5 +24,52 @@ const canAccessStudentProfile = async (user, studentDetails) => {
       return false
   }
 }
+const canAccessStudentData = async (user, schoolId, targetStudentId, operation = 'view') => {
+  switch (user.role) {
+    case 'SUPER_ADMIN':
+      return true
+    case 'ADMIN':
+      return user.school_id?.toString() === schoolId.toString()
+    case 'TEACHER': {
+      if (user.school_id?.toString() !== schoolId.toString()) return false
+      // Teacher can view student if student is in a class the teacher teaches
+      const studentDetail = await StudentDetails.findOne({ _id: targetStudentId, schoolId })
+      if (!studentDetail) return false
+      const enrollment = await Enrollment.findOne({
+        studentId: studentDetail._id,
+        schoolId,
+        result: 'active',
+      })
+      if (!enrollment) return false
+      const Timetable = require('../timetable/timetable.model')
+      const teaches = await Timetable.findOne({
+        schoolId,
+        classId: enrollment.classId,
+        sectionId: enrollment.sectionId,
+        'entries.teacherId': user.id,
+      })
+      return !!teaches
+    }
+    case 'PARENT': {
+      const parent = await Parent.findOne({ userId: user.id, schoolId })
+      if (!parent) return false
+      // Check if any child matches the target student's userId
+      const studentDetail = await StudentDetails.findOne({ _id: targetStudentId, schoolId }).select(
+        'userId'
+      )
+      if (!studentDetail) return false
+      return parent.children.some((c) => c.studentId.toString() === studentDetail.userId.toString())
+    }
+    case 'STUDENT': {
+      const studentDetail = await StudentDetails.findOne({ userId: user.id, schoolId }).select(
+        '_id'
+      )
+      if (!studentDetail) return false
+      return studentDetail._id.toString() === targetStudentId.toString()
+    }
+    default:
+      return false
+  }
+}
 
-module.exports = { canAccessStudentProfile }
+module.exports = { canAccessStudentProfile, canAccessStudentData }
