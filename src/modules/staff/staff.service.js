@@ -65,14 +65,13 @@ const createStaffService = async (staffData, schoolId) => {
         message: 'Invalid role selected',
       }
     }
-  
 
-if (role?.name === 'TEACHER' && (!subjects || subjects.length === 0)) {
-  return res.status(400).send({
-    success: false,
-    message: 'Subjects are required for teacher role',
-  })
-}
+    if (role?.name === 'TEACHER' && (!subjects || subjects.length === 0)) {
+      return res.status(400).send({
+        success: false,
+        message: 'Subjects are required for teacher role',
+      })
+    }
 
     /*
     ==========================
@@ -136,7 +135,7 @@ if (role?.name === 'TEACHER' && (!subjects || subjects.length === 0)) {
           salary,
           roleId,
           contact,
-            subjects
+          subjects,
         },
       ],
       { session }
@@ -240,7 +239,7 @@ const getStaffByIdService = async (staffId, schoolId) => {
     })
       .populate('user_id', 'name email phone status')
       .populate('roleId', 'name')
-
+    console.log(staff, 'staff found in getStaffByIdService')
     if (!staff) {
       return {
         success: false,
@@ -343,32 +342,15 @@ const getStaffByIdService = async (staffId, schoolId) => {
 // }
 const updateStaffService = async (staffId, schoolId, updateData) => {
   try {
-    // Fields allowed to update in Staff
-    const staffUpdateData = {}
-    const allowedStaffFields = [
-      'designation',
-      'department',
-      'qualification',
-      'experience',
-      'salary',
-      'date_of_joining',
-      'contact',
-      'roleId',
-      'status',
-    ]
-
-    allowedStaffFields.forEach((field) => {
-      if (updateData[field] !== undefined) {
-        staffUpdateData[field] = updateData[field]
-      }
-    })
-
-    // Find staff first
-    const staff = await Staff.findOne({
-      _id: staffId,
-      school_id: schoolId,
-      is_deleted: false,
-    })
+    const staff = await Staff.findOneAndUpdate(
+      {
+        _id: staffId,
+        school_id: schoolId,
+      },
+      updateData,
+      { new: true }
+    ).populate('user_id', 'name email phone')
+    //   .populate('roleId', 'name')
 
     if (!staff) {
       return {
@@ -546,17 +528,10 @@ const deleteStaffService = async (staffId, schoolId) => {
 //     }
 //   }
 // }
-const uploadStaffDocumentService = async (
-  userId,
-  schoolId,
-  files,
-  body
-) => {
+const uploadStaffDocumentService = async (userId, schoolId, files, body) => {
   try {
     // Get user role
-    const user = await userModel
-      .findById(userId)
-      .populate('roleId', 'name')
+    const user = await userModel.findById(userId).populate('roleId', 'name')
 
     if (!user) {
       return {

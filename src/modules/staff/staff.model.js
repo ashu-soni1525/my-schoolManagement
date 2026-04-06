@@ -84,11 +84,11 @@ const staffSchema = new mongoose.Schema(
       default: false,
     },
     subjects: [
-  {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Subject',
-  },
-],
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Subject',
+      },
+    ],
   },
   {
     timestamps: true,

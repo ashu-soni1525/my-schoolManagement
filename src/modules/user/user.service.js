@@ -71,4 +71,30 @@ module.exports = {
       }
     }
   },
+
+  changePassword: async (userId, oldPassword, newPassword) => {
+    if (!oldPassword || !newPassword) {
+      throw new AppError(400, 'Old password and new password are required')
+    }
+    if (newPassword.length < 6) {
+      throw new AppError(400, 'New password must be at least 6 characters')
+    }
+
+    const user = await User.findById(userId)
+    if (!user) {
+      throw new AppError(404, 'User not found')
+    }
+
+    const isMatch = await bcrypt.compare(oldPassword, user.password)
+    if (!isMatch) {
+      throw new AppError(401, 'Old password is incorrect')
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12)
+
+    user.password = hashedPassword
+    await user.save()
+
+    return { message: 'Password changed successfully' }
+  },
 }
