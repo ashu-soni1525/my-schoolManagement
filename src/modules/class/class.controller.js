@@ -66,30 +66,30 @@ const adminClassController = {
       pagination: response.pagination,
     })
   }),
-  getClassByIdController: asyncHandler(async (req, res) => {
-    const schoolId = req.user.school_id
-    const { id } = req.params
+getClassByIdController: asyncHandler(async (req, res) => {
+  const schoolId = req.user.school_id
+  const { id } = req.params
 
-    if (!mongoose.Types.ObjectId.isValid(schoolId)) {
-      throw new AppError(422, 'Invalid school Id')
-    }
+  if (!mongoose.Types.ObjectId.isValid(schoolId)) {
+    throw new AppError(422, 'Invalid school Id')
+  }
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      throw new AppError(422, 'Invalid class Id')
-    }
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError(422, 'Invalid class Id')
+  }
 
-    const response = await adminClassService.getClassById(schoolId, id)
+  const response = await adminClassService.getClassById(schoolId, id)
 
-    if (!response) {
-      throw new AppError(404, 'Class not found')
-    }
+  if (!response) {
+    throw new AppError(404, 'Class not found')
+  }
 
-    res.status(200).json({
-      success: true,
-      message: 'Class fetched successfully',
-      data: response,
-    })
-  }),
+  res.status(200).json({
+    success: true,
+    message: 'Class fetched successfully',
+    data: response,
+  })
+}),
   deleteClassController: asyncHandler(async (req, res) => {
     const { id } = req.params
     const schoolId = req.user.school_id
@@ -162,34 +162,34 @@ const adminClassController = {
       results: result.data,
     })
   }),
-  getSectionByIdController: asyncHandler(async (req, res) => {
-    const schoolId = req.user.school_id
-    const { id } = req.params
+getSectionByIdController: asyncHandler(async (req, res) => {
+  const schoolId = req.user.school_id
+  const { id } = req.params
 
-    if (!mongoose.Types.ObjectId.isValid(schoolId)) {
-      throw new AppError(422, 'Invalid school Id')
-    }
+  if (!mongoose.Types.ObjectId.isValid(schoolId)) {
+    throw new AppError(422, 'Invalid school Id')
+  }
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      throw new AppError(422, 'Invalid section Id')
-    }
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError(422, 'Invalid section Id')
+  }
 
-    const result = await adminClassService.getSectionById(schoolId, id)
+  const result = await adminClassService.getSectionById(schoolId, id)
 
-    if (!result.success) {
-      throw new AppError(400, result.message)
-    }
+  if (!result.success) {
+    throw new AppError(400, result.message)
+  }
 
-    if (!result.data) {
-      throw new AppError(404, 'Section not found')
-    }
+  if (!result.data) {
+    throw new AppError(404, 'Section not found')
+  }
 
-    res.status(200).json({
-      success: true,
-      message: result.message,
-      data: result.data,
-    })
-  }),
+  res.status(200).json({
+    success: true,
+    message: result.message,
+    data: result.data,
+  })
+}),
   updateSectionController: asyncHandler(async (req, res) => {
     const { id } = req.params
     const schoolId = req.user.school_id
@@ -421,81 +421,107 @@ const adminClassController = {
   }),
 
   //////////////----------MAKE CLASS TEACHER ------------------////////////////
-  assignClassTeacherController: asyncHandler(async (req, res) => {
-    const { sectionId } = req.params
-    const { classId, userId } = req.body
-    const schoolId = req.user.school_id
+assignClassTeacherController: asyncHandler(async (req, res) => {
+  const { sectionId } = req.params
+  const { classId, userId } = req.body
+  const schoolId = req.user.school_id
 
-    if (!mongoose.Types.ObjectId.isValid(schoolId)) {
-      throw new AppError(422, 'Invalid school Id')
-    }
+  if (!mongoose.Types.ObjectId.isValid(schoolId)) {
+    throw new AppError(422, 'Invalid school Id')
+  }
 
-    if (!mongoose.Types.ObjectId.isValid(sectionId)) {
-      throw new AppError(422, 'Invalid Section Id')
-    }
+  if (!mongoose.Types.ObjectId.isValid(sectionId)) {
+    throw new AppError(422, 'Invalid Section Id')
+  }
 
-    if (!mongoose.Types.ObjectId.isValid(classId)) {
-      throw new AppError(422, 'Invalid Class Id')
-    }
+  if (!mongoose.Types.ObjectId.isValid(classId)) {
+    throw new AppError(422, 'Invalid Class Id')
+  }
 
-    if (!mongoose.Types.ObjectId.isValid(userId)) {
-      throw new AppError(422, 'Invalid User Id')
-    }
+  if (!mongoose.Types.ObjectId.isValid(userId)) {
+    throw new AppError(422, 'Invalid User Id')
+  }
 
-    const result = await adminClassService.assignClassTeacher(userId, classId, sectionId, schoolId)
+  const result = await adminClassService.assignClassTeacher(
+    userId,
+    classId,
+    sectionId,
+    schoolId
+  )
 
-    if (!result.success) {
-      throw new AppError(400, result.message)
-    }
+  if (!result.success) {
+    throw new AppError(400, result.message)
+  }
 
-    res.status(200).json({
-      success: true,
-      message: result.message,
-      results: result.data,
-    })
-  }),
-  updateClassTeacherController: asyncHandler(async (req, res) => {
-    const { sectionId } = req.params
-    const { userId } = req.body
+  res.status(200).json({
+    success: true,
+    message: result.message,
+    results: result.data,
+  })
+}),
+updateClassTeacherController: asyncHandler(async (req, res) => {
+  const { sectionId } = req.params
+  const { userId } = req.body
 
-    const result = await adminClassService.updateClassTeacher(sectionId, userId)
+  const result = await adminClassService.updateClassTeacher(
+    sectionId,
+    userId
+  )
 
-    if (!result.success) {
-      throw new AppError(400, result.message)
-    }
+  if (!result.success) {
+    throw new AppError(400, result.message)
+  }
 
-    res.status(200).json(result)
-  }),
-  deleteClassTeacherController: asyncHandler(async (req, res) => {
-    const { sectionId } = req.params
+  res.status(200).json(result)
+}),
+deleteClassTeacherController: asyncHandler(async (req, res) => {
+  const { sectionId } = req.params
 
-    const result = await adminClassService.deleteClassTeacher(sectionId)
+  const result = await adminClassService.deleteClassTeacher(sectionId)
 
-    if (!result.success) {
-      throw new AppError(400, result.message)
-    }
+  if (!result.success) {
+    throw new AppError(400, result.message)
+  }
 
-    res.status(200).json(result)
-  }),
-  getSectionsWithClassTeacherController: asyncHandler(async (req, res) => {
-    const schoolId = req.user.school_id
-    const { sectionId } = req.params // 👈 YOU MISSED THIS
+  res.status(200).json(result)
+}),
+getSectionsWithClassTeacherController: asyncHandler(async (req, res) => {
+  const schoolId = req.user.school_id
+  const { sectionId } = req.params   // 👈 YOU MISSED THIS
 
-    const page = Number(req.query.page) || 1
-    const limit = Number(req.query.limit) || 10
-    const skip = (page - 1) * limit
+  const page = Number(req.query.page) || 1
+  const limit = Number(req.query.limit) || 10
+  const skip = (page - 1) * limit
 
-    const result = await adminClassService.getSectionsWithClassTeacher(
-      schoolId,
-      sectionId, // 👈 PASS THIS
-      skip,
-      limit
-    )
+  const result = await adminClassService.getSectionsWithClassTeacher(
+    schoolId,
+    sectionId,   // 👈 PASS THIS
+    skip,
+    limit
+  )
 
-    res.status(200).json({
-      success: true,
-      ...result,
-    })
-  }),
+  res.status(200).json({
+    success: true,
+    ...result,
+  })
+}),
+getAllTeachersController: asyncHandler(async (req, res) => {
+  const schoolId = req.user.school_id
+
+  const page = Number(req.query.page) || 1
+  const limit = Number(req.query.limit) || 10
+  const skip = (page - 1) * limit
+
+  const result = await adminClassService.getAllTeachers(
+    schoolId,
+    skip,
+    limit
+  )
+
+  res.status(200).json({
+    success: true,
+    ...result,
+  })
+})
 }
 module.exports = adminClassController

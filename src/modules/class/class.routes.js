@@ -76,4 +76,10 @@ router.delete(
   protectAdmin,
   adminClassController.deleteClassTeacherController
 )
+
+router.get(
+  '/teachers',
+  protectAdmin,
+  adminClassController.getAllTeachersController
+)
 module.exports = router

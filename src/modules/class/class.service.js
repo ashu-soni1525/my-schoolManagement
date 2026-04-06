@@ -6,6 +6,7 @@ const { getAllClassesPipeline, getClassByIdPipeline } = require('../../utils/pip
 const Subject = require('../class/subject.model.js')
 const { getPaginationArrayJs } = require('../../utils/helpers.js')
 const User = require('../user/user.model.js')
+const roleModel = require('../user/role.model.js')
 
 const adminClassService = {
   addClass: async (classData, schoolId) => {
@@ -1072,6 +1073,89 @@ const adminClassService = {
       }
     }
   },
+
+getAllTeachers: async (schoolId, skip, limit) => {
+  try {
+    // ✅ STEP 1: GET TEACHER ROLE ID
+    const teacherRole = await roleModel.findOne({ name: 'TEACHER' })
+
+    if (!teacherRole) {
+      return {
+        data: [],
+        pagination: {},
+        message: 'TEACHER_ROLE_NOT_FOUND',
+      }
+    }
+
+    const matchStage = {
+      school_id: new mongoose.Types.ObjectId(schoolId),
+      roleId: teacherRole._id, // ✅ AUTO FILTER
+    }
+
+    const data = await User.aggregate([
+      {
+        $match: matchStage,
+      },
+
+      // ✅ JOIN STAFF
+      {
+        $lookup: {
+          from: 'staffs',
+          localField: '_id',
+          foreignField: 'user_id',
+          as: 'staffData',
+        },
+      },
+      {
+        $unwind: {
+          path: '$staffData',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // ✅ CLEAN RESPONSE
+      {
+        $project: {
+          _id: 1,
+          name: 1,
+          email: 1,
+          phone: 1,
+          status: 1,
+
+          staff: {
+            employee_id: '$staffData.employee_id',
+            designation: '$staffData.designation',
+            department: '$staffData.department',
+            experience: '$staffData.experience',
+          },
+        },
+      },
+
+      // ✅ PAGINATION
+      { $skip: skip },
+      { $limit: limit },
+    ])
+
+    // ✅ TOTAL COUNT
+    const total = await User.countDocuments(matchStage)
+
+    return {
+      data,
+      pagination: {
+        total,
+        page: Math.floor(skip / limit) + 1,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    }
+  } catch (error) {
+    console.log(error)
+    return {
+      data: [],
+      pagination: {},
+    }
+  }
+}
 }
 
 module.exports = adminClassService
