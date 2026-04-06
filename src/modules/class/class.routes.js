@@ -17,14 +17,14 @@ router.put(
 )
 router.get('/class/get/all', protectAdmin, adminClassController.getAllClassesController)
 router.delete('/class/:id', protectAdmin, adminClassController.deleteClassController)
-
+router.get('/class/get/:id', protectAdmin, adminClassController.getClassByIdController)
 //////////////----------section routes------------------////////////////
 
 router.post('/create-section', protectAdmin, adminClassController.createSectionController)
 router.get('/get-sections', protectAdmin, adminClassController.getSectionsController)
 router.put('/update-section/:id', protectAdmin, adminClassController.updateSectionController)
 router.delete('/delete-section/:id', protectAdmin, adminClassController.deleteSectionController)
-
+router.get('/get-section/:id', protectAdmin, adminClassController.getSectionByIdController)
 //////////////----------subjects routes------------------////////////////
 
 router.post('/subject/reg', protectAdmin, adminClassController.addSubjectsController)
@@ -54,5 +54,26 @@ router.patch(
   '/subject/toggle/:subjectId',
   protectAdmin,
   adminClassController.toggleSubjectStatusController
+)
+
+//////////////----------MAKE CLASS TEACHER ------------------////////////////
+
+router.post(
+  '/class-teacher/:sectionId',
+  protectAdmin,
+  adminClassController.assignClassTeacherController
+)
+
+router.get(
+  '/class-teacher/:sectionId',
+  protectAdmin,
+  adminClassController.getSectionsWithClassTeacherController
+)
+
+// ✅ Delete Class Teacher
+router.delete(
+  '/class-teacher/:sectionId',
+  protectAdmin,
+  adminClassController.deleteClassTeacherController
 )
 module.exports = router

@@ -231,7 +231,7 @@ const getStaffByIdService = async (staffId, schoolId) => {
     })
       .populate('user_id', 'name email phone status')
       .populate('roleId', 'name')
-
+    console.log(staff, 'staff found in getStaffByIdService')
     if (!staff) {
       return {
         success: false,
@@ -334,32 +334,15 @@ const getStaffByIdService = async (staffId, schoolId) => {
 // }
 const updateStaffService = async (staffId, schoolId, updateData) => {
   try {
-    // Fields allowed to update in Staff
-    const staffUpdateData = {}
-    const allowedStaffFields = [
-      'designation',
-      'department',
-      'qualification',
-      'experience',
-      'salary',
-      'date_of_joining',
-      'contact',
-      'roleId',
-      'status',
-    ]
-
-    allowedStaffFields.forEach((field) => {
-      if (updateData[field] !== undefined) {
-        staffUpdateData[field] = updateData[field]
-      }
-    })
-
-    // Find staff first
-    const staff = await Staff.findOne({
-      _id: staffId,
-      school_id: schoolId,
-      is_deleted: false,
-    })
+    const staff = await Staff.findOneAndUpdate(
+      {
+        _id: staffId,
+        school_id: schoolId,
+      },
+      updateData,
+      { new: true }
+    ).populate('user_id', 'name email phone')
+    //   .populate('roleId', 'name')
 
     if (!staff) {
       return {
@@ -443,14 +426,7 @@ const deleteStaffService = async (staffId, schoolId) => {
 // // Upload Staff Documents
 // const { uploadToCloudinary } = require('../utils/cloudinary')
 
-const uploadStaffDocumentService = async (
-  userId,
-  schoolId,
-  // userId,
-  // roleId,
-  files,
-  body
-) => {
+const uploadStaffDocumentService = async (staffId, schoolId, userId, roleId, files, body) => {
   try {
     const role = await userModel.findById(userId).populate('roleId', 'name')
     console.log(role, 'user role in uploadStaffDocumentService')
@@ -508,10 +484,7 @@ const uploadStaffDocumentService = async (
 
     // PAN upload
     if (files.pan_card) {
-      const result = await uploadToCloudinary(
-        files.pan_card[0].path,
-        'school_management/user_documents/pan'
-      )
+      const result = await uploadToCloudinary(files.pan_card[0].path, 'school_management/staff/pan')
 
       documentRecord.documents.pan_card = {
         file_url: result.secure_url,
