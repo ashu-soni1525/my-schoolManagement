@@ -1,5 +1,10 @@
 const asyncHandler = require('../../utils/asyncHandler')
-const { enrollStudent, getStudentProfile, getStudentById, getAllStudents } = require('./student.service')
+const {
+  enrollStudent,
+  getStudentProfile,
+  getStudentById,
+  getAllStudents,
+} = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
 
