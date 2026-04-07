@@ -14,7 +14,6 @@ const adminClassService = {
     try {
       let { name, academicSessionId } = classData
 
-  
       const existingClass = await Class.findOne({
         schoolId,
         academicSessionId,
@@ -59,69 +58,64 @@ const adminClassService = {
     }
   },
 
-updateClass: async (classData, classId, schoolId) => {
-  try {
-    if (!mongoose.Types.ObjectId.isValid(classId)) {
-      return { success: false, message: 'Class id is invalid.' }
-    }
+  updateClass: async (classData, classId, schoolId) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(classId)) {
+        return { success: false, message: 'Class id is invalid.' }
+      }
 
-    const existingClass = await Class.findOne({
-      _id: classId,
-      schoolId,
-    })
+      const existingClass = await Class.findOne({
+        _id: classId,
+        schoolId,
+      })
 
-    if (!existingClass) {
-      return { success: false, message: 'Class not found.' }
-    }
+      if (!existingClass) {
+        return { success: false, message: 'Class not found.' }
+      }
 
-    const update = {}
+      const update = {}
 
-    const newName = classData.name || existingClass.name
+      const newName = classData.name || existingClass.name
 
-    if (classData.name) update.name = classData.name
-    if (classData.section) update.section = classData.section.toUpperCase()
-    if (classData.startTime) update.startTime = classData.startTime
-    if (classData.endTime) update.endTime = classData.endTime
+      if (classData.name) update.name = classData.name
+      if (classData.section) update.section = classData.section.toUpperCase()
+      if (classData.startTime) update.startTime = classData.startTime
+      if (classData.endTime) update.endTime = classData.endTime
 
-    const finalSection = update.section || existingClass.section
+      const finalSection = update.section || existingClass.section
 
-    // ✅ Duplicate check (no streams)
-    const duplicateClass = await Class.findOne({
-      schoolId,
-      academicSessionId: existingClass.academicSessionId,
-      name: newName,
-      section: finalSection,
-      _id: { $ne: classId },
-    })
+      // ✅ Duplicate check (no streams)
+      const duplicateClass = await Class.findOne({
+        schoolId,
+        academicSessionId: existingClass.academicSessionId,
+        name: newName,
+        section: finalSection,
+        _id: { $ne: classId },
+      })
 
-    if (duplicateClass) {
+      if (duplicateClass) {
+        return {
+          success: false,
+          message: 'Class already exists with the same name and section for this academic session.',
+        }
+      }
+
+      const result = await Class.findByIdAndUpdate(classId, { $set: update }, { new: true })
+
+      return {
+        success: true,
+        message: 'Class updated successfully.',
+        data: result,
+      }
+    } catch (error) {
+      console.error('Error updating class:', error)
+
       return {
         success: false,
-        message:
-          'Class already exists with the same name and section for this academic session.',
+        message: 'Class update failed.',
       }
     }
-
-    const result = await Class.findByIdAndUpdate(
-      classId,
-      { $set: update },
-      { new: true }
-    )
-
-    return {
-      success: true,
-      message: 'Class updated successfully.',
-      data: result,
-    }
-  } catch (error) {
-    console.error('Error updating class:', error)
-
-    return {
-      success: false,
-      message: 'Class update failed.',
-    }
-  }
-},
+  },
 
   getAllClasses: async (schoolId, { page, limit, name }) => {
     const match = {

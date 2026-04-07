@@ -48,7 +48,7 @@ module.exports = {
       if (!classExists) {
         return { success: false, message: 'CLASS_NOT_FOUND' }
       }
-   const academicSessionId = classExists.academicSessionId
+      const academicSessionId = classExists.academicSessionId
 
       // =========================
       // 4️⃣ SUBJECT BELONGS TO CLASS
@@ -104,7 +104,7 @@ module.exports = {
         classId,
         sectionId,
         subjectId,
-       academicSessionId, 
+        academicSessionId,
         uploadedBy: teacherId,
         title,
 

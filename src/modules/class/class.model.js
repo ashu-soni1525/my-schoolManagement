@@ -13,7 +13,6 @@ const classSchema = new mongoose.Schema(
       enum: ['Prep', 'PreKG', 'KG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
     },
 
-
     subjects: [
       {
         type: mongoose.Schema.Types.ObjectId,

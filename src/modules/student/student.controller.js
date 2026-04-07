@@ -5,7 +5,7 @@ const {
   getStudentById,
   getAllStudents,
   submitAssignment,
-  getAssignmentsForStudent
+  getAssignmentsForStudent,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -85,40 +85,40 @@ module.exports = {
 
     res.status(200).json(result)
   }),
-getAssignmentsForStudentController : asyncHandler(async (req, res) => {
-  const schoolId = req.user.school_id
+  getAssignmentsForStudentController: asyncHandler(async (req, res) => {
+    const schoolId = req.user.school_id
 
-  if (!schoolId) {
-    throw new AppError(400, 'SCHOOL_CONTEXT_MISSING')
-  }
+    if (!schoolId) {
+      throw new AppError(400, 'SCHOOL_CONTEXT_MISSING')
+    }
 
-  // ✅ Resolve actual student (IMPORTANT FIX)
-  const studentDetail = await StudentDetails.findOne({
-    userId: req.user.id,
-    schoolId,
-  }).select('_id')
+    // ✅ Resolve actual student (IMPORTANT FIX)
+    const studentDetail = await StudentDetails.findOne({
+      userId: req.user.id,
+      schoolId,
+    }).select('_id')
 
-  if (!studentDetail) {
-    throw new AppError(404, 'STUDENT_NOT_FOUND')
-  }
+    if (!studentDetail) {
+      throw new AppError(404, 'STUDENT_NOT_FOUND')
+    }
 
-  const studentId = studentDetail._id
+    const studentId = studentDetail._id
 
-  const { title, subjectId, page = 1, limit = 10 } = req.query
+    const { title, subjectId, page = 1, limit = 10 } = req.query
 
-  const result = await getAssignmentsForStudent(
-    studentId,
-    schoolId,
-    title,
-    subjectId,
-    parseInt(page),
-    parseInt(limit)
-  )
+    const result = await getAssignmentsForStudent(
+      studentId,
+      schoolId,
+      title,
+      subjectId,
+      parseInt(page),
+      parseInt(limit)
+    )
 
-  if (!result.success) {
-    throw new AppError(400, result.message)
-  }
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
 
-  res.status(200).json(result)
-})
+    res.status(200).json(result)
+  }),
 }

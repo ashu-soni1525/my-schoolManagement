@@ -696,33 +696,33 @@ const uploadStaffDocumentService = async (userId, schoolId, files, body) => {
 //   }
 // }
 
- const getAllClasses = async (schoolId, { page, limit, name }) => {
-    const match = {
-      schoolId: new mongoose.Types.ObjectId(schoolId),
-    }
-
-    if (name) {
-      match.name = { $regex: name, $options: 'i' }
-    }
-
-    const skip = (page - 1) * limit
-
-    const pipeline = getAllClassesPipeline(match, skip, limit)
-
-    const classes = await classModel.aggregate(pipeline)
-
-    const total = await classModel.countDocuments(match)
-
-    return {
-      data: classes,
-      pagination: {
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-        totalItems: total,
-      },
-    }
+const getAllClasses = async (schoolId, { page, limit, name }) => {
+  const match = {
+    schoolId: new mongoose.Types.ObjectId(schoolId),
   }
+
+  if (name) {
+    match.name = { $regex: name, $options: 'i' }
+  }
+
+  const skip = (page - 1) * limit
+
+  const pipeline = getAllClassesPipeline(match, skip, limit)
+
+  const classes = await classModel.aggregate(pipeline)
+
+  const total = await classModel.countDocuments(match)
+
+  return {
+    data: classes,
+    pagination: {
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      totalItems: total,
+    },
+  }
+}
 
 module.exports = {
   createStaffService,
@@ -731,7 +731,7 @@ module.exports = {
   updateStaffService,
   deleteStaffService,
   uploadStaffDocumentService,
-  getAllClasses
+  getAllClasses,
   //   updateSalaryService,
   //   uploadDocumentsService,
   //   getStaffByEmployeeIdService,
