@@ -6,7 +6,6 @@ const feeService = require('../fees/fee.service')
 const feeController = {
   createFeeStructure: asyncHandler(async (req, res) => {
     const schoolId = req.user.school_id
-    console.log(schoolId, 'schoolId')
     const { classId } = req.body
     if (!classId) {
       throw new AppError(422, 'Class ID and academic session ID are required.')
@@ -27,7 +26,6 @@ const feeController = {
 
   updateFeeStructure: asyncHandler(async (req, res) => {
     const schoolId = req.user.school_id
-    console.log(schoolId, 'schoolId')
     const { id } = req.params // feeStructureId
 
     if (!mongoose.Types.ObjectId.isValid(id)) {

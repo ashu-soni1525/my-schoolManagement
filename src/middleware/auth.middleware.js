@@ -91,7 +91,6 @@ const protectAdmin = async (req, res, next) => {
         message: 'User not found or deactivated.',
       })
     }
-    // console.log(user, 'user in protect admin middleware')
     // 5. Check Role (ADMIN)
     const role = await roleModel.findById(user.roleId)
 

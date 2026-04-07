@@ -91,7 +91,6 @@ const getStaffById = async (req, res) => {
     const schoolId = req.user.school_id
 
     const result = await getStaffByIdService(staffId, schoolId)
-    // console.log(result, 'getStaffById result')
     if (!result.success) {
       return res.status(404).send({
         success: false,
@@ -113,7 +112,6 @@ const updateStaff = async (req, res) => {
   try {
     const staffId = req.params.staffId
     const schoolId = req.user.school_id
-    // console.log(staffId,schoolId,"edfu")
     const result = await updateStaffService(staffId, schoolId, req.body)
 
     if (!result.success) {
