@@ -620,146 +620,132 @@ module.exports = {
     return profile
   },
 
-  
-submitAssignment: async (
-  studentId,
-  schoolId,
-  assignmentId,
-  classId,
-  files
-) => {
-  try {
-    // =========================
-    // VALIDATION
-    // =========================
-    if (!studentId) {
-      return { success: false, message: 'UNAUTHORIZED' }
-    }
+  submitAssignment: async (studentId, schoolId, assignmentId, classId, files) => {
+    try {
+      // =========================
+      // VALIDATION
+      // =========================
+      if (!studentId) {
+        return { success: false, message: 'UNAUTHORIZED' }
+      }
 
-    if (!assignmentId) {
-      return { success: false, message: 'ASSIGNMENT_ID_REQUIRED' }
-    }
+      if (!assignmentId) {
+        return { success: false, message: 'ASSIGNMENT_ID_REQUIRED' }
+      }
 
-    if (!classId) {
-      return { success: false, message: 'CLASS_ID_REQUIRED' }
-    }
+      if (!classId) {
+        return { success: false, message: 'CLASS_ID_REQUIRED' }
+      }
 
-    if (!files || !files.length) {
-      return { success: false, message: 'FILES_REQUIRED' }
-    }
+      if (!files || !files.length) {
+        return { success: false, message: 'FILES_REQUIRED' }
+      }
 
-    // =========================
-    // STUDENT
-    // =========================
- const student = await Enrollment.findOne({
-  studentId: studentId,
-  schoolId: schoolId
-})
+      // =========================
+      // STUDENT
+      // =========================
+      const student = await Enrollment.findOne({
+        studentId: studentId,
+        schoolId: schoolId,
+      })
 
-if (!student) {
-  return { success: false, message: 'STUDENT_NOT_FOUND' }
-}
-console.log("Student found:", student)
-    // =========================
-    // ASSIGNMENT
-    // =========================
-    const assignment = await Assignment.findOne({
-      _id: assignmentId,
-      classId,
-      schoolId,
-    })
+      if (!student) {
+        return { success: false, message: 'STUDENT_NOT_FOUND' }
+      }
+      console.log('Student found:', student)
+      // =========================
+      // ASSIGNMENT
+      // =========================
+      const assignment = await Assignment.findOne({
+        _id: assignmentId,
+        classId,
+        schoolId,
+      })
 
-    if (!assignment) {
-      return { success: false, message: 'ASSIGNMENT_NOT_FOUND' }
-    }
+      if (!assignment) {
+        return { success: false, message: 'ASSIGNMENT_NOT_FOUND' }
+      }
 
-    // =========================
-    // DUPLICATE CHECK
-    // =========================
-    const alreadySubmitted = await Submission.findOne({
-      assignmentId,
-      studentId,
-    })
+      // =========================
+      // DUPLICATE CHECK
+      // =========================
+      const alreadySubmitted = await Submission.findOne({
+        assignmentId,
+        studentId,
+      })
 
-    if (alreadySubmitted) {
+      if (alreadySubmitted) {
+        return {
+          success: false,
+          message: 'ASSIGNMENT_ALREADY_SUBMITTED',
+        }
+      }
+
+      // =========================
+      // TEMP FILE CREATION
+      // =========================
+      const tmpDir = '/tmp'
+
+      const processedFiles = files.map((file) => {
+        const uniqueName =
+          Date.now() + '-' + Math.round(Math.random() * 1e9) + path.extname(file.originalname)
+
+        const tempPath = path.join(tmpDir, uniqueName)
+
+        fs.writeFileSync(tempPath, file.buffer)
+
+        file.path = tempPath
+
+        return file
+      })
+
+      // =========================
+      // UPLOAD TO CLOUDINARY
+      // =========================
+      const uploadedFiles = []
+
+      for (const file of processedFiles) {
+        const cloud = await uploadToCloudinary(file.path, 'assignment_submissions')
+
+        uploadedFiles.push(cloud)
+      }
+
+      // =========================
+      // STATUS CHECK
+      // =========================
+      let status = 'Submitted'
+
+      if (new Date() > assignment.dueDate) {
+        status = 'Late'
+      }
+
+      // =========================
+      // SAVE SUBMISSION
+      // =========================
+      const submission = new Submission({
+        schoolId,
+        assignmentId,
+        studentId,
+        classId,
+        files: uploadedFiles,
+        status,
+      })
+
+      const saved = await submission.save()
+
+      return {
+        success: true,
+        message: 'ASSIGNMENT_SUBMITTED_SUCCESSFULLY',
+        data: saved,
+      }
+    } catch (error) {
+      console.error('Submit Assignment Service Error:', error)
+
       return {
         success: false,
-        message: 'ASSIGNMENT_ALREADY_SUBMITTED'
+        message: 'ASSIGNMENT_SUBMISSION_FAILED',
+        data: { error: error.message },
       }
     }
-
-    // =========================
-    // TEMP FILE CREATION
-    // =========================
-    const tmpDir = "/tmp"
-
-    const processedFiles = files.map((file) => {
-      const uniqueName =
-        Date.now() +
-        "-" +
-        Math.round(Math.random() * 1e9) +
-        path.extname(file.originalname)
-
-      const tempPath = path.join(tmpDir, uniqueName)
-
-      fs.writeFileSync(tempPath, file.buffer)
-
-      file.path = tempPath
-
-      return file
-    })
-
-    // =========================
-    // UPLOAD TO CLOUDINARY
-    // =========================
-    const uploadedFiles = []
-
-    for (const file of processedFiles) {
-      const cloud = await uploadToCloudinary(
-        file.path,
-        "assignment_submissions"
-      )
-
-      uploadedFiles.push(cloud)
-    }
-
-    // =========================
-    // STATUS CHECK
-    // =========================
-    let status = "Submitted"
-
-    if (new Date() > assignment.dueDate) {
-      status = "Late"
-    }
-
-    // =========================
-    // SAVE SUBMISSION
-    // =========================
-    const submission = new Submission({
-      schoolId,
-      assignmentId,
-      studentId,
-      classId,
-      files: uploadedFiles,
-      status,
-    })
-
-    const saved = await submission.save()
-
-    return {
-      success: true,
-      message: 'ASSIGNMENT_SUBMITTED_SUCCESSFULLY',
-      data: saved
-    }
-
-  } catch (error) {
-    console.error("Submit Assignment Service Error:", error)
-
-    return {
-      success: false,
-      message: 'ASSIGNMENT_SUBMISSION_FAILED',
-      data: { error: error.message }
-    }
-  }
-}
+  },
 }

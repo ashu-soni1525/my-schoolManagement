@@ -7,7 +7,7 @@ const Subject = require('../class/subject.model.js')
 const { getPaginationArrayJs } = require('../../utils/helpers.js')
 const User = require('../user/user.model.js')
 const roleModel = require('../user/role.model.js')
-const Staff = require('../staff/staff.model.js')  
+const Staff = require('../staff/staff.model.js')
 const classSubjectModel = require('../class/teacher.class.sub.model.js')
 const adminClassService = {
   addClass: async (classData, schoolId) => {
@@ -1160,138 +1160,123 @@ const adminClassService = {
 
   //////////////----------ASSIGN SUBJECT AND CLASS TO TEACHER  ------------------////////////////
 
-  assignSubjectTeacherAdvanced: async ({
-  schoolId,
-  sectionId,
-  subjectId,
-  teacherId
-}) => {
+  assignSubjectTeacherAdvanced: async ({ schoolId, sectionId, subjectId, teacherId }) => {
+    const session = await mongoose.startSession()
+    session.startTransaction()
 
-  const session = await mongoose.startSession()
-  session.startTransaction()
-
-  try {
-
-    // =========================
-    // 1️⃣ VALIDATION
-    // =========================
-    if (!sectionId || !subjectId || !teacherId) {
-      throw new Error("REQUIRED_FIELDS_MISSING")
-    }
-
-    // =========================
-    // 2️⃣ GET SECTION
-    // =========================
-    const sectionData = await Section.findOne({
-      _id: sectionId,
-      schoolId
-    }).session(session)
-
-    if (!sectionData) {
-      throw new Error("SECTION_NOT_FOUND")
-    }
-console.log("Section Data:", sectionData)
-    const classId = sectionData.classId
-
-    // =========================
-    // 3️⃣ GET CLASS
-    // =========================
-    const classData = await Class.findOne({
-      _id: classId,
-      schoolId
-    }).session(session)
-
-    if (!classData) {
-      throw new Error("CLASS_NOT_FOUND")
-    }
-
-    // =========================
-    // 4️⃣ SUBJECT VALIDATION
-    // =========================
-    const subjectExists = classData.subjects.some(
-      id => id.toString() === subjectId.toString()
-    )
-
-    if (!subjectExists) {
-      throw new Error("SUBJECT_NOT_IN_CLASS")
-    }
-
-  const subject = await Subject.findById(subjectId).session(session)
-if (!subject) {
-  throw new Error("SUBJECT_NOT_FOUND")
-}
-    const academicSessionId = classData.academicSessionId
-
-    // =========================
-    // 5️⃣ TEACHER VALIDATION
-    // =========================
- const teacher = await Staff.findOne({
-  user_id: teacherId,
-  school_id: schoolId,
-  designation: "Teacher",
-  is_deleted: false
-}).session(session)
-
-if (!teacher) {
-  throw new Error("TEACHER_NOT_FOUND")
-}
-
-    // =========================
-    // 6️⃣ UPSERT SUBJECT MAPPING
-    // =========================
-    const mapping = await classSubjectModel.findOneAndUpdate(
-      {
-        schoolId,
-        classId,
-        sectionId,
-        subjectId,
-        academicSessionId
-      },
-      {
-        teacherId
-      },
-      {
-        new: true,
-        upsert: true,
-        session
+    try {
+      // =========================
+      // 1️⃣ VALIDATION
+      // =========================
+      if (!sectionId || !subjectId || !teacherId) {
+        throw new Error('REQUIRED_FIELDS_MISSING')
       }
-    )
 
-    // =========================
-    // 7️⃣ ADD TEACHER TO SECTION
-    // =========================
-    if (
-      !sectionData.teachers.some(
-        id => id.toString() === teacherId.toString()
+      // =========================
+      // 2️⃣ GET SECTION
+      // =========================
+      const sectionData = await Section.findOne({
+        _id: sectionId,
+        schoolId,
+      }).session(session)
+
+      if (!sectionData) {
+        throw new Error('SECTION_NOT_FOUND')
+      }
+      console.log('Section Data:', sectionData)
+      const classId = sectionData.classId
+
+      // =========================
+      // 3️⃣ GET CLASS
+      // =========================
+      const classData = await Class.findOne({
+        _id: classId,
+        schoolId,
+      }).session(session)
+
+      if (!classData) {
+        throw new Error('CLASS_NOT_FOUND')
+      }
+
+      // =========================
+      // 4️⃣ SUBJECT VALIDATION
+      // =========================
+      const subjectExists = classData.subjects.some((id) => id.toString() === subjectId.toString())
+
+      if (!subjectExists) {
+        throw new Error('SUBJECT_NOT_IN_CLASS')
+      }
+
+      const subject = await Subject.findById(subjectId).session(session)
+      if (!subject) {
+        throw new Error('SUBJECT_NOT_FOUND')
+      }
+      const academicSessionId = classData.academicSessionId
+
+      // =========================
+      // 5️⃣ TEACHER VALIDATION
+      // =========================
+      const teacher = await Staff.findOne({
+        user_id: teacherId,
+        school_id: schoolId,
+        designation: 'Teacher',
+        is_deleted: false,
+      }).session(session)
+
+      if (!teacher) {
+        throw new Error('TEACHER_NOT_FOUND')
+      }
+
+      // =========================
+      // 6️⃣ UPSERT SUBJECT MAPPING
+      // =========================
+      const mapping = await classSubjectModel.findOneAndUpdate(
+        {
+          schoolId,
+          classId,
+          sectionId,
+          subjectId,
+          academicSessionId,
+        },
+        {
+          teacherId,
+        },
+        {
+          new: true,
+          upsert: true,
+          session,
+        }
       )
-    ) {
-      sectionData.teachers.push(teacherId)
-      await sectionData.save({ session })
+
+      // =========================
+      // 7️⃣ ADD TEACHER TO SECTION
+      // =========================
+      if (!sectionData.teachers.some((id) => id.toString() === teacherId.toString())) {
+        sectionData.teachers.push(teacherId)
+        await sectionData.save({ session })
+      }
+
+      // =========================
+      // 8️⃣ COMMIT
+      // =========================
+      await session.commitTransaction()
+      session.endSession()
+
+      return {
+        success: true,
+        message: 'SUBJECT_TEACHER_ASSIGNED_SUCCESSFULLY',
+        data: mapping,
+      }
+    } catch (error) {
+      await session.abortTransaction()
+      session.endSession()
+
+      return {
+        success: false,
+        message: error.message || 'ASSIGNMENT_FAILED',
+      }
     }
-
-    // =========================
-    // 8️⃣ COMMIT
-    // =========================
-    await session.commitTransaction()
-    session.endSession()
-
-    return {
-      success: true,
-      message: "SUBJECT_TEACHER_ASSIGNED_SUCCESSFULLY",
-      data: mapping
-    }
-
-  } catch (error) {
-
-    await session.abortTransaction()
-    session.endSession()
-
-    return {
-      success: false,
-      message: error.message || "ASSIGNMENT_FAILED"
-    }
-  }
-}
+  },
 }
 
 module.exports = adminClassService

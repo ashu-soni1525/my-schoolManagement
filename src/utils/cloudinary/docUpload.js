@@ -27,7 +27,7 @@ const uploadAssignmanet = multer({
 const uploadSubmission = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 20 * 1024 * 1024 }
+  limits: { fileSize: 20 * 1024 * 1024 },
 })
 // School logo uploader
 const uploadSchoolLogo = createUploader({
