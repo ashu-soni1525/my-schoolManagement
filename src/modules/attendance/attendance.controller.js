@@ -44,38 +44,33 @@ module.exports = {
 
   // Teacher attendance
   teacherCheckIn: asyncHandler(async (req, res) => {
-    const { date, time, academicSessionId } = req.body
-    const result = await attendanceService.teacherCheckIn(
-      req.user._id,
-      req.user.schoolId,
-      date,
-      time,
-      academicSessionId
-    )
+    const result = await attendanceService.teacherCheckIn(req.user.id, req.user.school_id)
     res.status(200).json({ status: 200, message: 'Checked in', data: result })
   }),
 
   teacherCheckOut: asyncHandler(async (req, res) => {
-    const { date, time } = req.body
-    const result = await attendanceService.teacherCheckOut(
-      req.user._id,
-      req.user.schoolId,
-      date,
-      time
-    )
+    const result = await attendanceService.teacherCheckOut(req.user.id, req.user.school_id)
     res.status(200).json({ status: 200, message: 'Checked out', data: result })
   }),
 
   getTeacherAttendance: asyncHandler(async (req, res) => {
-    const schoolId = req.user.school_id
     const { teacherId, startDate, endDate } = req.query
-    const targetTeacherId = teacherId || req.user._id // if no teacherId, get own
-    const result = await attendanceService.getTeacherAttendance(
+    const requesterUser = req.user
+    const schoolId = req.user.school_id
+
+    if (!teacherId) throw new AppError(400, 'teacherId is required')
+
+    const attendance = await attendanceService.getTeacherAttendance(
+      requesterUser,
       schoolId,
-      targetTeacherId,
+      teacherId,
       startDate,
       endDate
     )
-    res.status(200).json({ status: 200, data: result })
+
+    res.status(200).json({
+      status: 200,
+      data: attendance,
+    })
   }),
 }

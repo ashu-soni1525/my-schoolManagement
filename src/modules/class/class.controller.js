@@ -6,7 +6,6 @@ const { AppError } = require('../../utils/AppError')
 const adminClassController = {
   addClassController: asyncHandler(async (req, res) => {
     const schoolId = req.user.school_id
-    console.log('schoolId', schoolId)
     const data = req.body
     if (!mongoose.Types.ObjectId.isValid(schoolId)) {
       throw new AppError(422, 'Invalid school Id')

@@ -18,19 +18,17 @@ const schoolModel = require('../super-admin/school.model')
 const { sendMail } = require('../../utils/mailer')
 const roleModel = require('../user/role.model')
 const { canAccessStudentProfile } = require('../../acf/student')
+const Documents = require('../commonDocumentModel/commonDocumentModel')
 
 // Helper: generate random password
 const generateRandomPassword = () => crypto.randomBytes(8).toString('hex')
 
 // Helper: generate unique admission number
-const generateAdmissionNumber = async (schoolId, prefix = 'STU') => {
-  // Get current academic year (or use current year)
+const generateAdmissionNumber = async (schoolId, prefix = 'STU', session = null) => {
   const year = new Date().getFullYear()
-  // Find the latest admission number for this school (e.g., STU-2025-XXXX)
-  const lastStudent = await StudentDetails.findOne({
-    schoolId,
-    admissionNumber: { $regex: `^${prefix}-${year}-` },
-  })
+  const query = { schoolId, admissionNumber: { $regex: `^${prefix}-${year}-` } }
+  const options = session ? { session } : {}
+  const lastStudent = await StudentDetails.findOne(query, null, options)
     .sort({ admissionNumber: -1 })
     .lean()
 
@@ -46,190 +44,262 @@ const generateAdmissionNumber = async (schoolId, prefix = 'STU') => {
 
 module.exports = {
   enrollStudent: async (data, schoolId, adminId) => {
-    const {
-      // Student fields
-      firstName,
-      lastName,
-      dob,
-      gender,
-      email: studentEmail,
-      phone: studentPhone,
-      studentRoleId, // role ID for student
-      address,
-      previousSchool,
-      admissionNumber,
-      // Parent fields
-      parentEmail,
-      parentPhone,
-      parentRoleId, // role ID for parent
-      fatherName,
-      motherName,
-      guardianName,
-      relation = 'guardian',
-      parentAddress,
-      parentOccupation,
-      // Enrollment fields
-      classId,
-      sectionId,
-      sessionId,
-      rollNumber,
-    } = data
+    const session = await mongoose.startSession()
 
-    // ─── Validate mandatory fields ─────────────────────────────
-    if (
-      !firstName ||
-      !lastName ||
-      !dob ||
-      !gender ||
-      !studentEmail ||
-      !studentPhone ||
-      !studentRoleId
-    ) {
-      throw new AppError(400, 'Missing required student information')
-    }
-    if (!parentEmail || !parentPhone || !parentRoleId) {
-      throw new AppError(400, 'Parent email, phone and roleId are required')
-    }
-    if (!classId || !sectionId || !sessionId) {
-      throw new AppError(400, 'Class, section, and session are required')
-    }
-
-    // ─── Fetch related documents ───────────────────────────────
-    const [targetSchool, targetClass, targetSection, targetSession, studentRole, parentRole] =
-      await Promise.all([
-        schoolModel.findById(schoolId),
-        Class.findOne({ _id: classId, schoolId }),
-        Section.findOne({ _id: sectionId, schoolId }),
-        AcademicSession.findOne({ _id: sessionId, schoolId }),
-        roleModel.findOne({ _id: studentRoleId }),
-        roleModel.findOne({ _id: parentRoleId }),
-      ])
-    if (!targetSchool) throw new AppError(404, 'School not found')
-    if (!targetClass) throw new AppError(404, 'Class not found')
-    if (!targetSection) throw new AppError(404, 'Section not found')
-    if (!targetSession) throw new AppError(404, 'Academic session not found')
-    if (!studentRole) throw new AppError(404, 'Student role not found')
-    if (!parentRole) throw new AppError(404, 'Parent role not found')
-
-    if (targetSection.classId.toString() !== classId) {
-      throw new AppError(422, 'Section does not belong to the selected class')
-    }
-
-    let sendParentEmail = true
-
-    // ─── Create Student User ───────────────────────────────────
-    const existingStudentUser = await User.findOne({ email: studentEmail })
-    if (existingStudentUser) throw new AppError(409, 'Student email already registered')
-    const studentPassword = generateRandomPassword()
-    const studentUser = await User.create({
-      school_id: schoolId,
-      roleId: studentRoleId,
-      email: studentEmail,
-      phone: studentPhone,
-      name: `${firstName} ${lastName}`,
-      password: studentPassword,
-      status: 'active',
-    })
-
-    // ─── Generate or validate admission number ─────────────────
-    let finalAdmissionNumber = admissionNumber
-    if (!finalAdmissionNumber) {
-      finalAdmissionNumber = await generateAdmissionNumber(schoolId, 'STU')
-    } else {
-      const existing = await StudentDetails.findOne({
-        schoolId,
-        admissionNumber: finalAdmissionNumber,
-      })
-      if (existing) throw new AppError(409, 'Admission number already exists for this school')
-    }
-
-    // ─── Create StudentDetails ─────────────────────────────────
-    const studentDetails = await StudentDetails.create({
-      userId: studentUser._id,
-      schoolId,
-      admissionNumber: finalAdmissionNumber,
-      admissionSessionId: sessionId,
-      firstName,
-      lastName,
-      dob,
-      gender,
-      address,
-      previousSchool,
-      isActive: true,
-      isPortalAccessible: true,
-    })
-
-    // ─── Handle Parent (User + Parent profile) ─────────────────
-    let parentUser = await User.findOne({ email: parentEmail })
-    let parentProfile
-    let parentPassword = null
-
-    if (!parentUser) {
-      // Create new parent User
-      parentPassword = generateRandomPassword()
-      parentUser = await User.create({
-        school_id: schoolId,
-        roleId: parentRoleId,
-        email: parentEmail,
-        phone: parentPhone,
-        name: guardianName || fatherName || 'Parent',
-        password: parentPassword,
-        status: 'active',
-      })
-    } else {
-      // Ensure user has parent role
-      if (parentUser.roleId.toString() !== parentRoleId) {
-        throw new AppError(409, 'User with this email exists but not as a parent')
-      }
-    }
-
-    // Find or create Parent profile
-    parentProfile = await Parent.findOne({ userId: parentUser._id, schoolId })
-    if (!parentProfile) {
-      parentProfile = await Parent.create({
-        userId: parentUser._id,
-        schoolId,
+    const result = await session.withTransaction(async (session) => {
+      const {
+        // Student fields
+        firstName,
+        lastName,
+        dob,
+        gender,
+        email: studentEmail,
+        phone: studentPhone,
+        studentRoleId,
+        address,
+        previousSchool,
+        admissionNumber,
+        // Parent fields
+        parentEmail,
+        parentPhone,
+        parentRoleId,
         fatherName,
         motherName,
         guardianName,
-        email: parentEmail,
-        phone: parentPhone,
-        occupation: parentOccupation,
-        address: parentAddress,
-        children: [],
-        isActive: true,
-      })
-    }
+        relation = 'guardian',
+        parentAddress,
+        parentOccupation,
+        // Enrollment fields
+        classId,
+        sectionId,
+        sessionId: academicSessionId,
+        rollNumber,
+      } = data
 
-    // Link student to parent's children array
-    const alreadyLinked = parentProfile.children.some(
-      (c) => c.studentId.toString() === studentUser._id.toString() // ← store user._id
-    )
-    if (!alreadyLinked) {
-      sendParentEmail = false
-      parentProfile.children.push({
-        studentId: studentUser._id, // ← store User._id, not StudentDetails._id
-        relation,
-        isPrimary: parentProfile.children.length === 0,
-        linkedAt: new Date(),
-      })
-      await parentProfile.save()
-    }
+      // ─── Validate mandatory fields ─────────────────
+      if (
+        !firstName ||
+        !lastName ||
+        !dob ||
+        !gender ||
+        !studentEmail ||
+        !studentPhone ||
+        !studentRoleId
+      ) {
+        throw new AppError(400, 'Missing required student information')
+      }
+      if (!parentEmail || !parentPhone || !parentRoleId) {
+        throw new AppError(400, 'Parent email, phone and roleId are required')
+      }
+      if (!classId || !sectionId || !academicSessionId) {
+        throw new AppError(400, 'Class, section, and session are required')
+      }
 
-    // ─── Create Enrollment ─────────────────────────────────────
-    const enrollment = await Enrollment.create({
-      schoolId,
-      studentId: studentDetails._id,
-      classId,
-      sessionId,
-      sectionId,
-      rollNumber: rollNumber || '',
-      result: 'active',
-      enrolledBy: adminId,
-      enrolledAt: new Date(),
+      // ─── Fetch related documents (within transaction) ─────────
+      const [targetSchool, targetClass, targetSection, targetSession, studentRole, parentRole] =
+        await Promise.all([
+          schoolModel.findById(schoolId).session(session),
+          Class.findOne({ _id: classId, schoolId }).session(session),
+          Section.findOne({ _id: sectionId, schoolId }).session(session),
+          AcademicSession.findOne({ _id: academicSessionId, schoolId }).session(session),
+          roleModel.findOne({ _id: studentRoleId }).session(session),
+          roleModel.findOne({ _id: parentRoleId }).session(session),
+        ])
+      if (!targetSchool) throw new AppError(404, 'School not found')
+      if (!targetClass) throw new AppError(404, 'Class not found')
+      if (!targetSection) throw new AppError(404, 'Section not found')
+      if (!targetSession) throw new AppError(404, 'Academic session not found')
+      if (!studentRole) throw new AppError(404, 'Student role not found')
+      if (!parentRole) throw new AppError(404, 'Parent role not found')
+
+      if (targetSection.classId.toString() !== classId) {
+        throw new AppError(422, 'Section does not belong to the selected class')
+      }
+
+      // ─── Helper: check user uniqueness (within session) ───────
+      const checkUserUniqueness = async (email, phone) => {
+        const existingByEmail = await User.findOne({ email }).session(session)
+        if (existingByEmail) throw new AppError(409, `User with email ${email} already exists.`)
+        const existingByPhone = await User.findOne({ phone }).session(session)
+        if (existingByPhone) throw new AppError(409, `User with phone ${phone} already exists.`)
+      }
+
+      // ─── Create Student User ───────────────────────────────────
+      await checkUserUniqueness(studentEmail, studentPhone)
+      const studentPassword = generateRandomPassword()
+      const studentUser = await User.create(
+        [
+          {
+            school_id: schoolId,
+            roleId: studentRoleId,
+            email: studentEmail,
+            phone: studentPhone,
+            name: `${firstName} ${lastName}`,
+            password: studentPassword,
+            status: 'active',
+          },
+        ],
+        { session }
+      )
+      const studentUserDoc = studentUser[0]
+
+      // ─── Generate or validate admission number ─────────────────
+      let finalAdmissionNumber = admissionNumber
+      if (!finalAdmissionNumber) {
+        finalAdmissionNumber = await generateAdmissionNumber(schoolId, 'STU', session)
+      } else {
+        const existing = await StudentDetails.findOne({
+          schoolId,
+          admissionNumber: finalAdmissionNumber,
+        }).session(session)
+        if (existing) throw new AppError(409, 'Admission number already exists for this school')
+      }
+
+      // ─── Create StudentDetails ─────────────────────────────────
+      const studentDetails = await StudentDetails.create(
+        [
+          {
+            userId: studentUserDoc._id,
+            schoolId,
+            admissionNumber: finalAdmissionNumber,
+            admissionSessionId: academicSessionId,
+            firstName,
+            lastName,
+            dob,
+            gender,
+            address,
+            previousSchool,
+            isActive: true,
+            isPortalAccessible: true,
+          },
+        ],
+        { session }
+      )
+      const studentDetailsDoc = studentDetails[0]
+
+      // ─── Handle Parent (User + Parent profile) ─────────────────
+      let parentUser = await User.findOne({ email: parentEmail }).session(session)
+      let parentProfile
+      let parentPassword = null
+
+      if (!parentUser) {
+        await checkUserUniqueness(parentEmail, parentPhone)
+        parentPassword = generateRandomPassword()
+        const createdParentUser = await User.create(
+          [
+            {
+              school_id: schoolId,
+              roleId: parentRoleId,
+              email: parentEmail,
+              phone: parentPhone,
+              name: guardianName || fatherName || 'Parent',
+              password: parentPassword,
+              status: 'active',
+            },
+          ],
+          { session }
+        )
+        parentUser = createdParentUser[0]
+      } else {
+        if (parentUser.roleId.toString() !== parentRoleId) {
+          throw new AppError(409, 'User with this email exists but not as a parent')
+        }
+        if (parentUser.phone !== parentPhone) {
+          throw new AppError(409, 'A user with this email exists with a different phone number.')
+        }
+      }
+
+      // Find or create Parent profile
+      parentProfile = await Parent.findOne({ userId: parentUser._id, schoolId }).session(session)
+      if (!parentProfile) {
+        const createdParentProfile = await Parent.create(
+          [
+            {
+              userId: parentUser._id,
+              schoolId,
+              fatherName,
+              motherName,
+              guardianName,
+              email: parentEmail,
+              phone: parentPhone,
+              occupation: parentOccupation,
+              address: parentAddress,
+              children: [],
+              isActive: true,
+            },
+          ],
+          { session }
+        )
+        parentProfile = createdParentProfile[0]
+      }
+
+      // Link student to parent's children array
+      const alreadyLinked = parentProfile.children.some(
+        (c) => c.studentId.toString() === studentUserDoc._id.toString()
+      )
+      if (!alreadyLinked) {
+        parentProfile.children.push({
+          studentId: studentUserDoc._id,
+          relation,
+          isPrimary: parentProfile.children.length === 0,
+          linkedAt: new Date(),
+        })
+        await parentProfile.save({ session })
+      }
+
+      // ─── Create Enrollment ─────────────────────────────────────
+      const enrollment = await Enrollment.create(
+        [
+          {
+            schoolId,
+            studentId: studentDetailsDoc._id,
+            classId,
+            sessionId: academicSessionId,
+            sectionId,
+            rollNumber: rollNumber || '',
+            result: 'active',
+            enrolledBy: adminId,
+            enrolledAt: new Date(),
+          },
+        ],
+        { session }
+      )
+      const enrollmentDoc = enrollment[0]
+
+      // Return data needed outside transaction
+      return {
+        student: studentDetailsDoc,
+        parent: parentProfile,
+        enrollment: enrollmentDoc,
+        targetSchool,
+        studentPassword,
+        parentPassword,
+        studentEmail,
+        parentEmail,
+        firstName,
+        lastName,
+        guardianName,
+        fatherName,
+      }
     })
 
-    // ─── Send student credentials email ────────────────────────
+    // After transaction commits, send emails (outside transaction)
+    const {
+      student,
+      parent,
+      enrollment,
+      targetSchool,
+      studentPassword,
+      parentPassword,
+      studentEmail,
+      parentEmail,
+      firstName,
+      lastName,
+      guardianName,
+      fatherName,
+    } = result
+
+    // Send student email
     const studentHtml = studentWelcomeTemplate(
       `${firstName} ${lastName}`,
       targetSchool.name,
@@ -243,8 +313,7 @@ module.exports = {
     }).catch((err) => console.error('Student email failed:', err))
 
     let parentEmailPromise = null
-    // Only send parent email if a new parent was created AND the flag is true
-    if (parentPassword && sendParentEmail === true) {
+    if (parentPassword) {
       const parentName = guardianName || fatherName || 'Parent'
       const parentHtml = parentWelcomeTemplate(
         parentName,
@@ -260,16 +329,14 @@ module.exports = {
       }).catch((err) => console.error('Parent email failed:', err))
     }
 
-    // Fire both promises in the background (do not await)
     Promise.all([studentEmailPromise, parentEmailPromise].filter(Boolean)).catch(() => {})
 
-    // Optional: log passwords (only for debugging)
     console.log('Student password:', studentPassword)
-    console.log('Parent password:', parentPassword)
+    if (parentPassword) console.log('Parent password:', parentPassword)
 
     return {
-      student: studentDetails,
-      parent: parentProfile,
+      student,
+      parent,
       enrollment,
     }
   },
@@ -391,12 +458,18 @@ module.exports = {
   },
 
   getStudentById: async (studentId, schoolId, requestingUser) => {
-    const studentDetail = await StudentDetails.findOne({ _id: studentId, schoolId }).lean()
+    const studentDetail = await StudentDetails.findOne({ userId: studentId, schoolId }).lean()
     if (!studentDetail) throw new AppError(404, 'Student not found')
 
     const user = await User.findById(studentDetail.userId)
       .select('-password -accessToken -refreshToken')
       .lean()
+
+    const documents = await Documents.find({ user_id: studentId })
+      .select('documents roleId school_id reference_type')
+      .lean()
+
+    user.documents = documents[0]
     if (!user) throw new AppError(404, 'User account not found for this student')
 
     const enrollment = await Enrollment.findOne({
@@ -407,20 +480,28 @@ module.exports = {
       .populate('classId sectionId sessionId')
       .lean()
 
-    const parents = await Parent.find({
+    const parent = await Parent.findOne({
       schoolId,
       'children.studentId': studentDetail.userId,
     }).lean()
 
-    const parentList = parents.map((p) => ({
-      fatherName: p.fatherName,
-      motherName: p.motherName,
-      guardianName: p.guardianName,
-      occupation: p.occupation,
-      address: p.address,
-      relation: p.children.find((c) => c.studentId.toString() === studentDetail.userId.toString())
-        ?.relation,
-    }))
+    const parentData = parent
+      ? {
+          fatherName: parent.fatherName,
+          motherName: parent.motherName,
+          guardianName: parent.guardianName,
+          email: parent.email,
+          phone: parent.phone,
+          occupation: parent.occupation,
+          address: parent.address,
+          relation: parent.children.find(
+            (c) => c.studentId.toString() === studentDetail.userId.toString()
+          )?.relation,
+          isPrimary: parent.children.find(
+            (c) => c.studentId.toString() === studentDetail.userId.toString()
+          )?.isPrimary,
+        }
+      : null
 
     return {
       student: {
@@ -432,6 +513,7 @@ module.exports = {
           phone: user.phone,
           status: user.status,
         },
+        documents: user.documents,
         currentEnrollment: enrollment
           ? {
               _id: enrollment._id,
@@ -441,7 +523,7 @@ module.exports = {
               rollNumber: enrollment.rollNumber,
             }
           : null,
-        parents: parentList,
+        parents: parentData,
       },
     }
   },

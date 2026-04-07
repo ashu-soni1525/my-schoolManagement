@@ -3,7 +3,6 @@ const timetableService = require('./timetable.service')
 
 module.exports = {
   createPeriod: asyncHandler(async (req, res) => {
-    console.log(req.user)
     const schoolId = req.user.school_id
     const period = await timetableService.createPeriod(req.body, schoolId)
     res.status(201).json({ status: 201, data: period })

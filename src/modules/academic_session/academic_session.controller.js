@@ -46,8 +46,6 @@ const academicSessionController = {
       throw new AppError(422, 'Invalid Session Id')
     }
 
-    console.log(id)
-
     const response = await academicSessionService.getSessionById(id)
 
     res.status(200).json({

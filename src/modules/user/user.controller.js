@@ -1,3 +1,4 @@
+const { AppError } = require('../../utils/AppError')
 const asyncHandler = require('../../utils/asyncHandler')
 const { loginSuperAdminService, changePassword } = require('./user.service')
 
@@ -30,8 +31,10 @@ module.exports = {
   },
 
   changePassword: asyncHandler(async (req, res) => {
-    const { oldPassword, newPassword } = req.body
+    const { oldPassword, newPassword, confirmPassword } = req.body
     const userId = req.user._id
+
+    if (newPassword !== confirmPassword) throw new AppError(409, 'Confirm password does not match')
 
     await changePassword(userId, oldPassword, newPassword)
 

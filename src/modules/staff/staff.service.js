@@ -199,16 +199,13 @@ const getAllStaffService = async ({ schoolId, page = 1, limit = 10, search = '',
         { designation: { $regex: search, $options: 'i' } },
       ]
     }
-    // console.log(query, 'staff query')
     const staff = await Staff.find(query)
       .populate('user_id', 'name email phone status')
       .populate('roleId', 'name')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit))
-    // console.log(staff, 'staff found')
     const total = await Staff.countDocuments(query)
-    // console.log(total, 'total staff')
     return {
       success: true,
       data: staff,
@@ -231,8 +228,6 @@ const getAllStaffService = async ({ schoolId, page = 1, limit = 10, search = '',
 
 const getStaffByIdService = async (staffId, schoolId) => {
   try {
-    // console.log(staffId, schoolId, 'getStaffByIdService params')
-
     const staff = await Staff.findOne({
       _id: staffId,
       school_id: schoolId,
@@ -240,7 +235,6 @@ const getStaffByIdService = async (staffId, schoolId) => {
     })
       .populate('user_id', 'name email phone status')
       .populate('roleId', 'name')
-    console.log(staff, 'staff found in getStaffByIdService')
     if (!staff) {
       return {
         success: false,
@@ -265,8 +259,6 @@ const getStaffByIdService = async (staffId, schoolId) => {
           pan_card: null,
           certificates: [],
         }
-
-    console.log(staffData, 'staff with documents')
 
     return {
       success: true,
