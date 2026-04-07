@@ -170,15 +170,15 @@ const superAdminController = {
   }),
 
   getDashboardData: asyncHandler(async (req, res) => {
-    const { year } = req.query;
-    const data = await superAdminService.getdashboardData(year);
+    const { year } = req.query
+    const data = await superAdminService.getdashboardData(year)
 
     res.status(200).json({
       success: true,
-      message: "Dashboard data fetched successfully",
-      results: data
+      message: 'Dashboard data fetched successfully',
+      results: data,
     })
-  })
+  }),
 }
 
 module.exports = superAdminController

@@ -112,73 +112,72 @@ const schoolService = {
 
     const skip = (page - 1) * limit
 
-   
     const schools = await SchoolModel.aggregate([
-  { $match: query },
+      { $match: query },
 
-  {
-    $lookup: {
-      from: 'users',
-      let: { schoolId: '$_id' },
-      pipeline: [
-        {
-          $match: {
-            $expr: {
-              $eq: ['$school_id', '$$schoolId'],
+      {
+        $lookup: {
+          from: 'users',
+          let: { schoolId: '$_id' },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ['$school_id', '$$schoolId'],
+                },
+              },
             },
-          },
+            {
+              $lookup: {
+                from: 'roles',
+                localField: 'roleId',
+                foreignField: '_id',
+                as: 'role',
+              },
+            },
+            { $unwind: '$role' },
+            {
+              $match: {
+                'role.name': 'ADMIN', // filter admin only
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                email: 1,
+                phone: 1,
+                status: 1,
+              },
+            },
+          ],
+          as: 'admin',
         },
-        {
-          $lookup: {
-            from: 'roles',
-            localField: 'roleId',
-            foreignField: '_id',
-            as: 'role',
-          },
-        },
-        { $unwind: '$role' },
-        {
-          $match: {
-            'role.name': 'ADMIN', // filter admin only
-          },
-        },
-        {
-          $project: {
-            _id: 1,
-            name: 1,
-            email: 1,
-            phone: 1,
-            status: 1,
-          },
-        },
-      ],
-      as: 'admin',
-    },
-  },
+      },
 
-  {
-    $unwind: {
-      path: '$admin',
-      preserveNullAndEmptyArrays: true,
-    },
-  },
+      {
+        $unwind: {
+          path: '$admin',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
 
-  {
-    $project: {
-      name: 1,
-      email: 1,
-      phone: 1,
-      address: 1,
-      isActive: 1,
-      createdAt: 1,
-      admin: 1,
-    },
-  },
+      {
+        $project: {
+          name: 1,
+          email: 1,
+          phone: 1,
+          address: 1,
+          isActive: 1,
+          createdAt: 1,
+          admin: 1,
+        },
+      },
 
-  { $sort: { createdAt: -1 } },
-  { $skip: skip },
-  { $limit: limit },
-])
+      { $sort: { createdAt: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+    ])
 
     const total = await SchoolModel.countDocuments(query)
 
@@ -288,37 +287,32 @@ const schoolService = {
 
   getdashboardData: async (year) => {
     try {
-      const startDate = new Date(year, 0, 1);
-      const endDate = new Date(year, 11, 31, 23, 59, 59, 999);
+      const startDate = new Date(year, 0, 1)
+      const endDate = new Date(year, 11, 31, 23, 59, 59, 999)
 
       const baseFilter = {
-        createdAt: { $gte: startDate, $lte: endDate }
-      };
+        createdAt: { $gte: startDate, $lte: endDate },
+      }
 
-      const [
-        schoolCount,
-        activeSchoolCount,
-        subscriptionCount,
-        activeSubscriptionCount
-      ] = await Promise.all([
-        SchoolModel.countDocuments(baseFilter),
-        SchoolModel.countDocuments({ ...baseFilter, isActive: true }),
-        SunscriptionPlan.countDocuments(baseFilter),
-        SunscriptionPlan.countDocuments({ ...baseFilter, status: "active" })
-      ]);
+      const [schoolCount, activeSchoolCount, subscriptionCount, activeSubscriptionCount] =
+        await Promise.all([
+          SchoolModel.countDocuments(baseFilter),
+          SchoolModel.countDocuments({ ...baseFilter, isActive: true }),
+          SunscriptionPlan.countDocuments(baseFilter),
+          SunscriptionPlan.countDocuments({ ...baseFilter, status: 'active' }),
+        ])
 
       return {
         schoolCount,
         activeSchoolCount,
         subscriptionCount,
-        activeSubscriptionCount
-      };
-
+        activeSubscriptionCount,
+      }
     } catch (error) {
-      console.error("Dashboard Error:", error);
-      throw error;
+      console.error('Dashboard Error:', error)
+      throw error
     }
-  }
+  },
 }
 
 module.exports = schoolService
