@@ -83,6 +83,12 @@ const staffSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    subjects: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Subject',
+      },
+    ],
   },
   {
     timestamps: true,
