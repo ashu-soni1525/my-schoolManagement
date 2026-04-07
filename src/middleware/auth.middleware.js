@@ -130,7 +130,7 @@ const authenticate = async (req, res, next) => {
     }
 
     const role = await roleModel.findById(user.roleId)
-
+    console.log(role, 'role') // Debugging line to check role retrieval
     if (!role) {
       return res.status(403).json({
         success: false,

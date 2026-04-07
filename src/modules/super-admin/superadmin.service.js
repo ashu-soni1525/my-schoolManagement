@@ -6,6 +6,7 @@ const roleModel = require('../user/role.model')
 const adminWelcomeTemplate = require('../../utils/emailTemplates/EmailWelcomeTemplate')
 const { sendMail } = require('../../utils/mailer')
 const { AppError } = require('../../utils/AppError')
+const SunscriptionPlan = require('../../modules/subscription/subscriptionplan.model')
 
 const generateTempPassword = () => {
   const rand = crypto.randomBytes(4).toString('hex').toUpperCase()
@@ -117,13 +118,43 @@ const schoolService = {
       {
         $lookup: {
           from: 'users',
-          localField: '_id',
-          foreignField: 'school_id',
+          let: { schoolId: '$_id' },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ['$school_id', '$$schoolId'],
+                },
+              },
+            },
+            {
+              $lookup: {
+                from: 'roles',
+                localField: 'roleId',
+                foreignField: '_id',
+                as: 'role',
+              },
+            },
+            { $unwind: '$role' },
+            {
+              $match: {
+                'role.name': 'ADMIN', // filter admin only
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                email: 1,
+                phone: 1,
+                status: 1,
+              },
+            },
+          ],
           as: 'admin',
         },
       },
 
-      // since there is only one admin
       {
         $unwind: {
           path: '$admin',
@@ -139,14 +170,7 @@ const schoolService = {
           address: 1,
           isActive: 1,
           createdAt: 1,
-
-          admin: {
-            _id: '$admin._id',
-            name: '$admin.name',
-            email: '$admin.email',
-            phone: '$admin.phone',
-            status: '$admin.status',
-          },
+          admin: 1,
         },
       },
 
@@ -259,6 +283,35 @@ const schoolService = {
       .select('name email phone status createdAt')
 
     return admins
+  },
+
+  getdashboardData: async (year) => {
+    try {
+      const startDate = new Date(year, 0, 1)
+      const endDate = new Date(year, 11, 31, 23, 59, 59, 999)
+
+      const baseFilter = {
+        createdAt: { $gte: startDate, $lte: endDate },
+      }
+
+      const [schoolCount, activeSchoolCount, subscriptionCount, activeSubscriptionCount] =
+        await Promise.all([
+          SchoolModel.countDocuments(baseFilter),
+          SchoolModel.countDocuments({ ...baseFilter, isActive: true }),
+          SunscriptionPlan.countDocuments(baseFilter),
+          SunscriptionPlan.countDocuments({ ...baseFilter, status: 'active' }),
+        ])
+
+      return {
+        schoolCount,
+        activeSchoolCount,
+        subscriptionCount,
+        activeSubscriptionCount,
+      }
+    } catch (error) {
+      console.error('Dashboard Error:', error)
+      throw error
+    }
   },
 }
 

@@ -39,5 +39,6 @@ router.put(
 router.delete('/role/:id', schoolController.deleteRoleController)
 ////////////////////////////////
 router.get('/admins', schoolController.getAdminsController)
+router.get('/dashboard', schoolController.getDashboardData)
 
 module.exports = router

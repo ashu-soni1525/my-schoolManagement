@@ -12,21 +12,12 @@ const classSubjectModel = require('../class/teacher.class.sub.model.js')
 const adminClassService = {
   addClass: async (classData, schoolId) => {
     try {
-      let { name, streams, academicSessionId } = classData
-
-      if (name === '11' || name === '12') {
-        if (!streams) {
-          return { success: false, message: 'Stream required.' }
-        }
-      } else {
-        streams = undefined
-      }
+      let { name, academicSessionId } = classData
 
       const existingClass = await Class.findOne({
         schoolId,
         academicSessionId,
         name,
-        streams,
       })
 
       if (existingClass) {
@@ -40,7 +31,6 @@ const adminClassService = {
         schoolId,
         academicSessionId: classData.academicSessionId,
         name,
-        streams,
       })
 
       await Section.create({
@@ -84,75 +74,33 @@ const adminClassService = {
       }
 
       const update = {}
-      const unset = {}
 
-      const oldName = existingClass.name
       const newName = classData.name || existingClass.name
-
-      const isOldSenior = ['11', '12'].includes(oldName)
-      const isNewSenior = ['11', '12'].includes(newName)
 
       if (classData.name) update.name = classData.name
       if (classData.section) update.section = classData.section.toUpperCase()
       if (classData.startTime) update.startTime = classData.startTime
       if (classData.endTime) update.endTime = classData.endTime
 
-      if (isOldSenior && !isNewSenior) {
-        return {
-          success: false,
-          message: 'Cannot change from 11/12 to non-senior class',
-        }
-      }
-
-      if (!isOldSenior && isNewSenior) {
-        if (!classData.streams) {
-          return {
-            success: false,
-            message: 'Streams are required for 11th and 12th.',
-          }
-        }
-        update.streams = classData.streams
-      }
-
-      if (isNewSenior && classData.streams) {
-        update.streams = classData.streams
-      }
-
-      if (!isNewSenior) {
-        unset.streams = ''
-      }
-
       const finalSection = update.section || existingClass.section
-      const finalStreams = update.streams || existingClass.streams
 
+      // ✅ Duplicate check (no streams)
       const duplicateClass = await Class.findOne({
         schoolId,
         academicSessionId: existingClass.academicSessionId,
         name: newName,
         section: finalSection,
-        streams: finalStreams,
         _id: { $ne: classId },
       })
 
       if (duplicateClass) {
         return {
           success: false,
-          message:
-            'Class already exists with the same name, section and stream for this academic session.',
+          message: 'Class already exists with the same name and section for this academic session.',
         }
       }
 
-      const updateQuery = {}
-
-      if (Object.keys(update).length > 0) {
-        updateQuery.$set = update
-      }
-
-      if (Object.keys(unset).length > 0) {
-        updateQuery.$unset = unset
-      }
-
-      const result = await Class.findByIdAndUpdate(classId, updateQuery, { new: true })
+      const result = await Class.findByIdAndUpdate(classId, { $set: update }, { new: true })
 
       return {
         success: true,

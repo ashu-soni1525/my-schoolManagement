@@ -1,4 +1,5 @@
 const parentModel = require('../modules/parent/parent.model')
+const enrollmentModel = require('../modules/student/enrollment.model')
 const StudentDetails = require('../modules/student/studentDetails.model')
 
 const canAccessStudentProfile = async (user, studentDetails) => {
@@ -36,7 +37,7 @@ const canAccessStudentData = async (user, schoolId, targetStudentId, operation =
       // Teacher can view student if student is in a class the teacher teaches
       const studentDetail = await StudentDetails.findOne({ _id: targetStudentId, schoolId })
       if (!studentDetail) return false
-      const enrollment = await Enrollment.findOne({
+      const enrollment = await enrollmentModel.findOne({
         studentId: studentDetail._id,
         schoolId,
         result: 'active',

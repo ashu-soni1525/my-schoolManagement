@@ -5,9 +5,17 @@ const {
   getStudentById,
   getAllStudents,
   submitAssignment,
+  getAssignmentsForStudent,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
+const studentDetailsModel = require('./studentDetails.model')
+
+const getStudentDetailByUserId = async (userId, schoolId) => {
+  const studentDetail = await studentDetailsModel.findOne({ userId, schoolId }).select('_id')
+  if (!studentDetail) throw new AppError(404, 'Student profile not found for this user')
+  return studentDetail
+}
 
 module.exports = {
   enrollStudent: asyncHandler(async (req, res, next) => {
@@ -49,13 +57,27 @@ module.exports = {
 
   // Get single student by ID
   getStudentById: asyncHandler(async (req, res) => {
-    const { studentId } = req.params
     const schoolId = req.user.school_id
     if (!schoolId) throw new AppError(400, 'School context missing')
 
+    let studentId = req.params.studentId
+
+    // Auto‑resolve for STUDENT role
+    if (req.user.role === 'STUDENT') {
+      const studentDetail = await getStudentDetailByUserId(req.user.id, schoolId)
+      studentId = studentDetail._id // use StudentDetails._id as the target identifier
+    }
+
+    // For other roles, studentId must be provided
+    if (!studentId) {
+      throw new AppError(400, 'studentId is required')
+    }
+
+    // Authorisation check (now using the resolved studentId)
     const allowed = await canAccessStudentData(req.user, schoolId, studentId, 'view')
     if (!allowed) throw new AppError(403, 'You do not have permission to view this student')
 
+    // Fetch the student data (the service expects studentId = StudentDetails._id)
     const result = await getStudentById(studentId, schoolId, req.user)
     res.status(200).json({ status: 200, data: result })
   }),
@@ -77,6 +99,42 @@ module.exports = {
     const files = req.files?.length ? req.files : req.file ? [req.file] : []
 
     const result = await submitAssignment(studentId, schoolId, assignmentId, classId, files)
+
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
+
+    res.status(200).json(result)
+  }),
+  getAssignmentsForStudentController: asyncHandler(async (req, res) => {
+    const schoolId = req.user.school_id
+
+    if (!schoolId) {
+      throw new AppError(400, 'SCHOOL_CONTEXT_MISSING')
+    }
+
+    // ✅ Resolve actual student (IMPORTANT FIX)
+    const studentDetail = await StudentDetails.findOne({
+      userId: req.user.id,
+      schoolId,
+    }).select('_id')
+
+    if (!studentDetail) {
+      throw new AppError(404, 'STUDENT_NOT_FOUND')
+    }
+
+    const studentId = studentDetail._id
+
+    const { title, subjectId, page = 1, limit = 10 } = req.query
+
+    const result = await getAssignmentsForStudent(
+      studentId,
+      schoolId,
+      title,
+      subjectId,
+      parseInt(page),
+      parseInt(limit)
+    )
 
     if (!result.success) {
       throw new AppError(400, result.message)

@@ -5,8 +5,11 @@ const Staff = require('./staff.model')
 // const User = require('../user/user.model')
 // const Role = require('../rbac/role.model')
 const bcrypt = require('bcrypt')
+const { getAllClassesPipeline } = require('../../utils/pipeline.js')
+
 const { uploadToCloudinary } = require('../../utils/cloudinary/upload')
 const Document = require('../commonDocumentModel/commonDocumentModel')
+const classModel = require('../class/class.model')
 // Generate random password
 const generatePassword = () => {
   const length = 12
@@ -693,6 +696,34 @@ const uploadStaffDocumentService = async (userId, schoolId, files, body) => {
 //   }
 // }
 
+const getAllClasses = async (schoolId, { page, limit, name }) => {
+  const match = {
+    schoolId: new mongoose.Types.ObjectId(schoolId),
+  }
+
+  if (name) {
+    match.name = { $regex: name, $options: 'i' }
+  }
+
+  const skip = (page - 1) * limit
+
+  const pipeline = getAllClassesPipeline(match, skip, limit)
+
+  const classes = await classModel.aggregate(pipeline)
+
+  const total = await classModel.countDocuments(match)
+
+  return {
+    data: classes,
+    pagination: {
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      totalItems: total,
+    },
+  }
+}
+
 module.exports = {
   createStaffService,
   getAllStaffService,
@@ -700,6 +731,7 @@ module.exports = {
   updateStaffService,
   deleteStaffService,
   uploadStaffDocumentService,
+  getAllClasses,
   //   updateSalaryService,
   //   uploadDocumentsService,
   //   getStaffByEmployeeIdService,

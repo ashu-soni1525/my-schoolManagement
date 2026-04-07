@@ -748,4 +748,105 @@ module.exports = {
       }
     }
   },
+  getAssignmentsForStudent: async (studentId, schoolId, title, subjectId, page = 1, limit = 10) => {
+    try {
+      // =========================
+      // VALIDATION
+      // =========================
+      if (!studentId) {
+        return { success: false, message: 'STUDENT_ID_REQUIRED' }
+      }
+
+      if (!schoolId) {
+        return { success: false, message: 'SCHOOL_ID_REQUIRED' }
+      }
+
+      // =========================
+      // FIND ENROLLMENT
+      // =========================
+      const enrollment = await Enrollment.findOne({
+        schoolId,
+        studentId,
+      }).select('classId sectionId')
+
+      if (!enrollment) {
+        return { success: false, message: 'ENROLLMENT_NOT_FOUND' }
+      }
+
+      const { classId, sectionId } = enrollment
+
+      // =========================
+      // FILTER
+      // =========================
+      const filter = {
+        schoolId,
+        classId,
+        sectionId,
+      }
+
+      if (title) {
+        filter.title = { $regex: title, $options: 'i' }
+      }
+
+      if (subjectId) {
+        filter.subjectId = subjectId
+      }
+
+      const skip = (page - 1) * limit
+
+      // =========================
+      // FETCH ASSIGNMENTS
+      // =========================
+      const [assignments, total] = await Promise.all([
+        Assignment.find(filter)
+          .populate('subjectId', 'name')
+          .populate('uploadedBy', 'firstName lastName')
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit),
+
+        Assignment.countDocuments(filter),
+      ])
+
+      // =========================
+      // OPTIONAL: ADD SUBMISSION STATUS (ADVANCED)
+      // =========================
+      const submissions = await Submission.find({
+        studentId,
+        assignmentId: { $in: assignments.map((a) => a._id) },
+      }).select('assignmentId status')
+
+      const submissionMap = {}
+      submissions.forEach((s) => {
+        submissionMap[s.assignmentId.toString()] = s.status
+      })
+
+      const enrichedAssignments = assignments.map((a) => ({
+        ...a.toObject(),
+        submissionStatus: submissionMap[a._id.toString()] || 'Pending',
+      }))
+
+      return {
+        success: true,
+        message: 'ASSIGNMENTS_FETCHED_SUCCESSFULLY',
+        data: {
+          assignments: enrichedAssignments,
+          pagination: {
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit),
+          },
+        },
+      }
+    } catch (error) {
+      console.error('❌ getAssignmentsForStudent Service Error:', error)
+
+      return {
+        success: false,
+        message: 'FAILED_TO_FETCH_ASSIGNMENTS',
+        data: { error: error.message },
+      }
+    }
+  },
 }
