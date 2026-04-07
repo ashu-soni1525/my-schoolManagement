@@ -111,49 +111,73 @@ const schoolService = {
 
     const skip = (page - 1) * limit
 
+   
     const schools = await SchoolModel.aggregate([
-      { $match: query },
+  { $match: query },
 
-      {
-        $lookup: {
-          from: 'users',
-          localField: '_id',
-          foreignField: 'school_id',
-          as: 'admin',
-        },
-      },
-
-      // since there is only one admin
-      {
-        $unwind: {
-          path: '$admin',
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-
-      {
-        $project: {
-          name: 1,
-          email: 1,
-          phone: 1,
-          address: 1,
-          isActive: 1,
-          createdAt: 1,
-
-          admin: {
-            _id: '$admin._id',
-            name: '$admin.name',
-            email: '$admin.email',
-            phone: '$admin.phone',
-            status: '$admin.status',
+  {
+    $lookup: {
+      from: 'users',
+      let: { schoolId: '$_id' },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $eq: ['$school_id', '$$schoolId'],
+            },
           },
         },
-      },
+        {
+          $lookup: {
+            from: 'roles',
+            localField: 'roleId',
+            foreignField: '_id',
+            as: 'role',
+          },
+        },
+        { $unwind: '$role' },
+        {
+          $match: {
+            'role.name': 'ADMIN', // filter admin only
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            name: 1,
+            email: 1,
+            phone: 1,
+            status: 1,
+          },
+        },
+      ],
+      as: 'admin',
+    },
+  },
 
-      { $sort: { createdAt: -1 } },
-      { $skip: skip },
-      { $limit: limit },
-    ])
+  {
+    $unwind: {
+      path: '$admin',
+      preserveNullAndEmptyArrays: true,
+    },
+  },
+
+  {
+    $project: {
+      name: 1,
+      email: 1,
+      phone: 1,
+      address: 1,
+      isActive: 1,
+      createdAt: 1,
+      admin: 1,
+    },
+  },
+
+  { $sort: { createdAt: -1 } },
+  { $skip: skip },
+  { $limit: limit },
+])
 
     const total = await SchoolModel.countDocuments(query)
 
