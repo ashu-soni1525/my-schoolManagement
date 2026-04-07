@@ -16,12 +16,12 @@ const { protectAdmin, authenticate, authorizeRoles } = require('../../middleware
 
 const submissionDoc = ['assignmentId', 'classId']
 router.post('/enroll', protectAdmin, enrollStudent)
-router.get(
-  '/profile/:studentId?',
-  authenticate,
-  authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
-  getProfile
-)
+// router.get(
+//   '/profile/:studentId?',
+//   authenticate,
+//   authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
+//   getProfile
+// )
 
 router.get('/', authenticate, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAllStudents)
 
@@ -42,7 +42,9 @@ router.get(
   authorizeRoles('STUDENT'),
   getAssignmentsForStudentController
 )
-router.get('/:studentId', authenticate, getStudentById)
+
+router.get('/:studentId?', authenticate, getStudentById)
+router.get('profile/:studentId?', authenticate, getStudentById)
 
 // router.get(
 //   "/assignments/download/:assignmentId",

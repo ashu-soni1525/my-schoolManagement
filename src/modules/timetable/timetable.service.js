@@ -46,9 +46,7 @@ async function checkTeacherClash(schoolId, academicSessionId, entries, excludeTi
     const query = {
       schoolId,
       academicSessionId,
-      'entries.day': day,
-      'entries.periodId': periodId,
-      'entries.teacherId': teacherId,
+      entries: { $elemMatch: { day, periodId, teacherId } },
     }
     if (excludeTimetableId) query._id = { $ne: excludeTimetableId }
     const conflicting = await Timetable.findOne(query)
@@ -89,6 +87,11 @@ module.exports.assignTimetable = async (data, schoolId) => {
 
   const existing = await Timetable.findOne({ schoolId, academicSessionId, classId, sectionId })
   await checkTeacherClash(schoolId, academicSessionId, entries, existing?._id)
+
+  if (entries && entries.length > 0) {
+    const firstTeacherId = entries[0].teacherId
+    await sectionModel.findByIdAndUpdate(sectionId, { classTeacherId: firstTeacherId })
+  }
 
   const timetable = await Timetable.findOneAndUpdate(
     { schoolId, academicSessionId, classId, sectionId },
