@@ -6,6 +6,7 @@ const roleModel = require('../user/role.model')
 const adminWelcomeTemplate = require('../../utils/emailTemplates/EmailWelcomeTemplate')
 const { sendMail } = require('../../utils/mailer')
 const { AppError } = require('../../utils/AppError')
+const SunscriptionPlan = require('../../modules/subscription/subscriptionplan.model')
 
 const generateTempPassword = () => {
   const rand = crypto.randomBytes(4).toString('hex').toUpperCase()
@@ -284,6 +285,40 @@ const schoolService = {
 
     return admins
   },
+
+  getdashboardData: async (year) => {
+    try {
+      const startDate = new Date(year, 0, 1);
+      const endDate = new Date(year, 11, 31, 23, 59, 59, 999);
+
+      const baseFilter = {
+        createdAt: { $gte: startDate, $lte: endDate }
+      };
+
+      const [
+        schoolCount,
+        activeSchoolCount,
+        subscriptionCount,
+        activeSubscriptionCount
+      ] = await Promise.all([
+        SchoolModel.countDocuments(baseFilter),
+        SchoolModel.countDocuments({ ...baseFilter, isActive: true }),
+        SunscriptionPlan.countDocuments(baseFilter),
+        SunscriptionPlan.countDocuments({ ...baseFilter, status: "active" })
+      ]);
+
+      return {
+        schoolCount,
+        activeSchoolCount,
+        subscriptionCount,
+        activeSubscriptionCount
+      };
+
+    } catch (error) {
+      console.error("Dashboard Error:", error);
+      throw error;
+    }
+  }
 }
 
 module.exports = schoolService
