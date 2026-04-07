@@ -24,6 +24,11 @@ const uploadAssignmanet = multer({
   fileFilter,
   limits: { fileSize: 10 * 1024 * 1024 },
 })
+const uploadSubmission = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 20 * 1024 * 1024 },
+})
 // School logo uploader
 const uploadSchoolLogo = createUploader({
   allowedMime: [...imageMime],
@@ -73,5 +78,6 @@ module.exports = {
   uploadStaffDocuments,
   staffDocuments,
   uploadAssignmanet,
+  uploadSubmission,
   attachTempFilePath,
 }

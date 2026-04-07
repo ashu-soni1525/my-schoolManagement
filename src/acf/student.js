@@ -1,4 +1,5 @@
 const parentModel = require('../modules/parent/parent.model')
+const StudentDetails = require('../modules/student/studentDetails.model')
 
 const canAccessStudentProfile = async (user, studentDetails) => {
   switch (user.role) {

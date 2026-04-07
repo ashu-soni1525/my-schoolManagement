@@ -69,8 +69,6 @@ module.exports.assignTimetable = async (data, schoolId) => {
   const sectionDoc = await sectionModel.findOne({ _id: sectionId, schoolId, classId })
   if (!sectionDoc) throw new AppError(404, 'Section not found or not linked to class')
 
-  console.log(schoolId, academicSessionId)
-
   for (const entry of entries) {
     const period = await Period.findOne({ _id: entry.periodId, schoolId, academicSessionId })
     if (!period)

@@ -6,7 +6,6 @@ const { AppError } = require('../../utils/AppError')
 const adminClassController = {
   addClassController: asyncHandler(async (req, res) => {
     const schoolId = req.user.school_id
-    console.log('schoolId', schoolId)
     const data = req.body
     if (!mongoose.Types.ObjectId.isValid(schoolId)) {
       throw new AppError(422, 'Invalid school Id')
@@ -510,6 +509,25 @@ const adminClassController = {
       success: true,
       ...result,
     })
+  }),
+
+  //////////////----------ASSIGN SUBJECT AND CLASS TO TEACHER  ------------------////////////////
+  assignSubjectTeacherController: asyncHandler(async (req, res) => {
+    const { subjectId, teacherId, sectionId } = req.body
+    const schoolId = req.user.school_id
+    console.log('Assign Subject Teacher Payload:', { subjectId, teacherId, sectionId, schoolId }) // Debug log
+    const result = await adminClassService.assignSubjectTeacherAdvanced({
+      schoolId,
+      sectionId,
+      subjectId,
+      teacherId,
+    })
+
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
+
+    res.status(200).json(result)
   }),
 }
 module.exports = adminClassController

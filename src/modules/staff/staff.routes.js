@@ -11,10 +11,12 @@ const {
   getStaffByEmployeeId,
   changePassword,
 } = require('./staff.controller')
-const { protectAdmin } = require('../../middleware/auth.middleware')
+const { protectAdmin, authenticate } = require('../../middleware/auth.middleware')
 const { staffDocuments } = require('../../utils/cloudinary/docUpload')
 const validationRuleStaff = require('../../validations/staff/staff.js')
 // Create Staff
+router.get('/:staffId', authenticate, getStaffById)
+
 router.use(protectAdmin)
 router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
 
@@ -22,7 +24,6 @@ router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
 router.get('/', getAllStaff)
 
 // // Get Staff by ID
-router.get('/:staffId', getStaffById)
 
 // // Update Staff
 router.put('/:staffId', validationRuleStaff.validate('updateStaff'), updateStaff)

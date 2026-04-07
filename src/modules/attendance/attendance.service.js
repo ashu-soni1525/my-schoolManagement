@@ -5,6 +5,7 @@ const User = require('../user/user.model')
 const Holiday = require('../holidays/holiday.model')
 const Role = require('../user/role.model')
 const AcademicSession = require('../academic_session/academic_session.model')
+const { canAccessTeacherAttendance } = require('../../acf/teacher')
 
 // Helper: get all students in a class-section
 const getStudentsInClassSection = async (schoolId, classId, sectionId, academicSessionId) => {
@@ -341,54 +342,181 @@ module.exports = {
   },
 
   // ----- Teacher Attendance -----
-  teacherCheckIn: async (teacherId, schoolId, date, time) => {
-    const holiday = await isHoliday(schoolId, date)
+  teacherCheckIn: async (teacherId, schoolId) => {
+    // 1. Get current date (start of day) and current time
+    const now = new Date()
+    const currentDate = new Date(now)
+    currentDate.setHours(0, 0, 0, 0)
+    const currentTime = now
+
+    // 2. Validate teacher exists and has TEACHER role
+    const teacherRoleId = await getTeacherRoleId()
+    const teacher = await User.findOne({
+      _id: teacherId,
+      roleId: teacherRoleId,
+      status: 'active',
+    }).lean()
+    if (!teacher) throw new AppError(404, 'Active teacher not found')
+
+    // 3. Check if today is a holiday
+    const holiday = await isHoliday(schoolId, currentDate, true)
     if (holiday) throw new AppError(400, 'Cannot check in on a holiday')
 
+    // 4. Get active academic session for today's date
+    const activeSession = await getActiveAcademicSession(schoolId, currentDate)
+
+    // 5. Find or create today's attendance record
     let attendance = await Attendance.findOne({
       schoolId,
       type: 'teacher',
       teacherId,
-      date: new Date(date).setHours(0, 0, 0),
+      date: currentDate,
     })
+
     if (!attendance) {
       attendance = new Attendance({
         schoolId,
         type: 'teacher',
-        date,
-        academicSessionId: data.academicSessionId, // require from body
+        date: currentDate,
+        academicSessionId: activeSession._id,
         teacherId,
         markedBy: teacherId,
       })
     }
+
+    // 6. Prevent double check-in
     if (attendance.checkInTime) {
       throw new AppError(409, 'Already checked in today')
     }
-    attendance.checkInTime = time || new Date()
+
+    // 7. Set check-in time to current server time
+    attendance.checkInTime = currentTime
     await attendance.save()
+
     return attendance
   },
 
-  teacherCheckOut: async (teacherId, schoolId, date, time) => {
+  teacherCheckOut: async (teacherId, schoolId) => {
+    // 1. Get current date (start of day)
+    const now = new Date()
+    const currentDate = new Date(now)
+    currentDate.setHours(0, 0, 0, 0)
+    const currentTime = now
+
+    // 2. (Optional) Verify teacher exists
+    const teacherRoleId = await getTeacherRoleId()
+    const teacher = await User.findOne({
+      _id: teacherId,
+      roleId: teacherRoleId,
+      status: 'active',
+    }).lean()
+    if (!teacher) throw new AppError(404, 'Active teacher not found')
+
+    // 3. Find today's attendance record
     const attendance = await Attendance.findOne({
       schoolId,
       type: 'teacher',
       teacherId,
-      date: new Date(date).setHours(0, 0, 0),
+      date: currentDate,
     })
+
     if (!attendance) throw new AppError(404, 'No check-in found for today')
+
+    // 4. Prevent double check-out
     if (attendance.checkOutTime) throw new AppError(409, 'Already checked out')
-    attendance.checkOutTime = time || new Date()
+
+    // 5. Set check-out time to current server time
+    attendance.checkOutTime = currentTime
     await attendance.save()
+
     return attendance
   },
 
-  getTeacherAttendance: async (schoolId, teacherId, startDate, endDate) => {
-    return await Attendance.find({
+  getTeacherAttendance: async (requesterUser, schoolId, teacherId, startDate, endDate) => {
+    // 1. Access Control
+    const hasAccess = await canAccessTeacherAttendance(requesterUser, schoolId, teacherId)
+    if (!hasAccess) {
+      throw new AppError(403, 'You are not authorized to view this teacher’s attendance')
+    }
+
+    let fromDate, toDate
+    if (startDate && endDate) {
+      fromDate = new Date(startDate)
+      toDate = new Date(endDate)
+      if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) {
+        throw new AppError(400, 'Invalid date format. Use YYYY-MM-DD')
+      }
+    } else {
+      const activeSession = await getActiveAcademicSession(schoolId)
+      fromDate = activeSession.startDate
+      toDate = activeSession.endDate
+    }
+
+    // 3. Fetch attendance records
+    const attendanceRecords = await Attendance.find({
       schoolId,
       type: 'teacher',
       teacherId,
-      date: { $gte: new Date(startDate), $lte: new Date(endDate) },
+      date: { $gte: fromDate, $lte: toDate },
     }).sort({ date: 1 })
+
+    // 4. Process summary & records
+    let present = 0,
+      absent = 0,
+      late = 0,
+      halfDay = 0,
+      holiday = 0
+    const records = []
+
+    for (const record of attendanceRecords) {
+      let status = 'absent'
+      if (record.checkInTime) {
+        status = 'present'
+        // Optional: add late logic based on school start time
+      }
+      // You can also check if the date was a holiday (if you have holiday data)
+
+      records.push({
+        date: record.date,
+        checkInTime: record.checkInTime,
+        checkOutTime: record.checkOutTime,
+        status,
+        remarks: record.remarks,
+      })
+
+      switch (status) {
+        case 'present':
+          present++
+          break
+        case 'absent':
+          absent++
+          break
+        case 'late':
+          late++
+          break
+        case 'half-day':
+          halfDay++
+          break
+        case 'holiday':
+          holiday++
+          break
+      }
+    }
+
+    const totalDays = records.length
+    const attendancePercentage = totalDays > 0 ? ((present / totalDays) * 100).toFixed(2) : '0.00'
+
+    return {
+      summary: {
+        totalDays,
+        present,
+        absent,
+        late,
+        halfDay,
+        holiday,
+        attendancePercentage,
+      },
+      records,
+    }
   },
 }

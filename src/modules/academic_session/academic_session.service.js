@@ -138,7 +138,6 @@ module.exports = {
   },
   getSessionById: async (id) => {
     const session = await AcademicSession.findById(id)
-    console.log(session)
 
     if (!session) {
       throw new AppError(422, 'No academic sessions found')

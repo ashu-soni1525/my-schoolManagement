@@ -3,6 +3,8 @@ const validationRule = require('../../validations/admin/admin.validation.js')
 const adminClassController = require('../class/class.controller.js')
 const { protectAdmin } = require('../../middleware/auth.middleware.js')
 
+//////////////----------class routes------------------////////////////
+
 router.post(
   '/class',
   protectAdmin,
@@ -18,6 +20,7 @@ router.put(
 router.get('/class/get/all', protectAdmin, adminClassController.getAllClassesController)
 router.delete('/class/:id', protectAdmin, adminClassController.deleteClassController)
 router.get('/class/get/:id', protectAdmin, adminClassController.getClassByIdController)
+
 //////////////----------section routes------------------////////////////
 
 router.post('/create-section', protectAdmin, adminClassController.createSectionController)
@@ -25,6 +28,7 @@ router.get('/get-sections', protectAdmin, adminClassController.getSectionsContro
 router.put('/update-section/:id', protectAdmin, adminClassController.updateSectionController)
 router.delete('/delete-section/:id', protectAdmin, adminClassController.deleteSectionController)
 router.get('/get-section/:id', protectAdmin, adminClassController.getSectionByIdController)
+
 //////////////----------subjects routes------------------////////////////
 
 router.post('/subject/reg', protectAdmin, adminClassController.addSubjectsController)
@@ -70,12 +74,15 @@ router.get(
   adminClassController.getSectionsWithClassTeacherController
 )
 
-// ✅ Delete Class Teacher
 router.delete(
   '/class-teacher/:sectionId',
   protectAdmin,
   adminClassController.deleteClassTeacherController
 )
-
 router.get('/teachers', protectAdmin, adminClassController.getAllTeachersController)
+
+//////////////----------ASSIGN SUBJECT AND CLASS TO TEACHER  ------------------////////////////
+
+router.post('/assign-subject', protectAdmin, adminClassController.assignSubjectTeacherController)
+
 module.exports = router

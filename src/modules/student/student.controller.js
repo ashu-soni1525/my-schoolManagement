@@ -4,6 +4,7 @@ const {
   getStudentProfile,
   getStudentById,
   getAllStudents,
+  submitAssignment,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -57,5 +58,30 @@ module.exports = {
 
     const result = await getStudentById(studentId, schoolId, req.user)
     res.status(200).json({ status: 200, data: result })
+  }),
+
+  //////////////------------ SUBMISSION------------------////////////////
+
+  submitAssignmentController: asyncHandler(async (req, res) => {
+    const studentId = req.user.id
+    console.log('Student ID from token:', studentId)
+    const schoolId = req.user.school_id
+    const { assignmentId, classId } = req.body
+    console.log('Received submission data:', {
+      studentId,
+      schoolId,
+      assignmentId,
+      classId,
+      files: req.files,
+    })
+    const files = req.files?.length ? req.files : req.file ? [req.file] : []
+
+    const result = await submitAssignment(studentId, schoolId, assignmentId, classId, files)
+
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
+
+    res.status(200).json(result)
   }),
 }
