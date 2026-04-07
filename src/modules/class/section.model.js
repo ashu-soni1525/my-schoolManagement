@@ -13,33 +13,32 @@ const sectionSchema = new mongoose.Schema(
       trim: true,
       enum: ['A', 'B', 'C', 'D'],
     },
-    classTeacherId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Teacher',
-    },
-    teachers: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Teacher',
-      },
-    ],
     classId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Class',
+      required: true,
     },
+    classTeacherId: {
+      // single class teacher (ref to User)
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    teachers: [
+      // all teachers assigned to this section (optional)
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
     studentCount: {
       type: Number,
       default: 0,
     },
-    classTeacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
-  {
-    timestamps: true,
-    versionKey: false,
-  }
+  { timestamps: true, versionKey: false }
 )
 
-// Index for faster queries
 sectionSchema.index({ classId: 1 })
 sectionSchema.index({ name: 1 })
 
