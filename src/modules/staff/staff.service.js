@@ -68,10 +68,10 @@ const createStaffService = async (staffData, schoolId) => {
     }
 
     if (role?.name === 'TEACHER' && (!subjects || subjects.length === 0)) {
-      return res.status(400).send({
+      return {
         success: false,
         message: 'Subjects are required for teacher role',
-      })
+      }
     }
 
     /*
