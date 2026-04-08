@@ -21,18 +21,17 @@ const validationRuleStaff = require('../../validations/staff/staff.js')
 router.get('/:staffId', authenticate, getStaffById)
 router.get('/class/get', authenticate, authorizeRoles('TEACHER'), getAllClassesController)
 
+
+
+
 router.use(protectAdmin)
 router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
 
 // // Get all Staff
 router.get('/', getAllStaff)
 
-// // Get Staff by ID
-
-// // Update Staff
 router.put('/:staffId', validationRuleStaff.validate('updateStaff'), updateStaff)
 
-// // Delete Staff
 router.delete('/:staffId', deleteStaff)
 
 // // Upload Documents

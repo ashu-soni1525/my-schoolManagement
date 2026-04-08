@@ -2,8 +2,7 @@ const { default: mongoose } = require('mongoose')
 const roleModel = require('../user/role.model')
 const userModel = require('../user/user.model')
 const Staff = require('./staff.model')
-// const User = require('../user/user.model')
-// const Role = require('../rbac/role.model')
+
 const bcrypt = require('bcrypt')
 const { getAllClassesPipeline } = require('../../utils/pipeline.js')
 
@@ -724,6 +723,8 @@ const uploadStaffDocumentService = async (userId, schoolId, files, body) => {
     }
   }
 
+
+
 module.exports = {
   createStaffService,
   getAllStaffService,
@@ -731,7 +732,7 @@ module.exports = {
   updateStaffService,
   deleteStaffService,
   uploadStaffDocumentService,
-  getAllClasses
+  getAllClasses,
   //   updateSalaryService,
   //   uploadDocumentsService,
   //   getStaffByEmployeeIdService,

@@ -46,46 +46,16 @@ router.put(
   attachTempFilePath,
   assignmentController.updateAssignmentController
 )
-// router.post(
-//   "/notes&lecture",
-//   protectTeacher,
-//   authorize("teacher"),
-//   materialDocFields,
-//   parseMultipartJSONFields(assignmentDoc),
-//   assignmentController.uploadMaterialController
-// )
-// router.put(
-//   "/notes&lecture/:id",
-//   protectTeacher,
-//   authorize("teacher"),
-//   materialDocFields,
-//    parseMultipartJSONFields(assignmentDoc),
-//   assignmentController.updateMaterialController
-// )
-// router.get(
-//   "/notes&lecture/:assignmentId",
-//   protectTeacher,
-//   authorize("teacher"),
-//   assignmentController.getAssignmentMaterialsController
-// )
-// router.delete(
-//   "/notes&lecture/:id",
-//   protectTeacher,
-//   authorize("teacher"),
-//   assignmentController.deleteMaterialController
-// )
-// /////////////////////// CHEACK ASSIGNMENT AND GAVE FEEDBACK////////////////////
-// router.get(
-// "/submissions/:assignmentId",
-// protectTeacher,
-// authorize("teacher"),
-// assignmentController.getAssignmentSubmissions
-// )
-
-// router.put(
-// "/review-submission/:submissionId",
-// protectTeacher,
-// authorize("teacher"),
-// assignmentController.reviewSubmission
-// )
+router.get(
+  '/teacher/submissions',
+  authenticate,
+  authorizeRoles('TEACHER'),
+  assignmentController.getTeacherSubmissions
+);
+router.put(
+  '/feedback/:submissionId',
+  authenticate,
+  authorizeRoles('TEACHER'),
+  assignmentController.giveSubmissionFeedbackController
+)
 module.exports = router

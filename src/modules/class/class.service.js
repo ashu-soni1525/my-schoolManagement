@@ -668,17 +668,17 @@ updateClass: async (classData, classId, schoolId) => {
   updateSubjectsOfClass: async (classId, subjectIds, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(classId)) {
-        return { success: false, message: 'INVALID_CLASS_ID' }
+        return { success: false, message: 'Invalid class id' }
       }
 
       if (!Array.isArray(subjectIds) || subjectIds.length === 0) {
-        return { success: false, message: 'SUBJECT_IDS_REQUIRED' }
+        return { success: false, message: 'Subject ids are required' }
       }
 
       const existingClass = await Class.findOne({ _id: classId, schoolId })
 
       if (!existingClass) {
-        return { success: false, message: 'CLASS_NOT_FOUND' }
+        return { success: false, message: 'Class not found' }
       }
 
       const validSubjectIds = subjectIds.filter((id) => mongoose.Types.ObjectId.isValid(id))
@@ -691,7 +691,7 @@ updateClass: async (classData, classId, schoolId) => {
       if (subjects.length !== validSubjectIds.length) {
         return {
           success: false,
-          message: 'ONE_OR_MORE_SUBJECTS_NOT_FOUND',
+          message: 'One or more subjects not found',
         }
       }
 
@@ -703,7 +703,7 @@ updateClass: async (classData, classId, schoolId) => {
 
       return {
         success: true,
-        message: 'CLASS_SUBJECTS_UPDATED_SUCCESSFULLY',
+        message: 'Class subjects updated successfully',
         data: updatedClass,
       }
     } catch (error) {
@@ -711,7 +711,7 @@ updateClass: async (classData, classId, schoolId) => {
 
       return {
         success: false,
-        message: 'UPDATE_CLASS_SUBJECTS_FAILED',
+        message: 'Failed to update class subjects',
       }
     }
   },
@@ -719,47 +719,47 @@ updateClass: async (classData, classId, schoolId) => {
   getSubjectsOfClass: async (classId, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(classId)) {
-        return { success: false, message: 'INVALID_CLASS_ID' }
+        return { success: false, message: 'Invalid class id' }
       }
 
       const existingClass = await Class.findOne({ _id: classId, schoolId }).populate('subjects')
 
       if (!existingClass) {
-        return { success: false, message: 'CLASS_NOT_FOUND' }
+        return { success: false, message: 'Class not found.' }
       }
 
       return {
         success: true,
-        message: 'CLASS_SUBJECTS_FETCHED_SUCCESSFULLY',
+        message: ' Class subjects fetched successfully',
         data: existingClass.subjects,
       }
     } catch (error) {
       console.log(error)
 
-      return { success: false, message: 'FETCH_CLASS_SUBJECTS_FAILED' }
+      return { success: false, message: 'Failed to fetch class subjects.' }
     }
   },
 
   removeSubjectsFromClass: async (classId, subjectIds, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(classId)) {
-        return { success: false, message: 'INVALID_CLASS_ID' }
+        return { success: false, message: 'Invalid class id.' }
       }
 
       if (!Array.isArray(subjectIds) || subjectIds.length === 0) {
-        return { success: false, message: 'SUBJECT_IDS_REQUIRED' }
+        return { success: false, message: 'Invalid subject ids.' }
       }
 
       const existingClass = await Class.findOne({ _id: classId, schoolId })
 
       if (!existingClass) {
-        return { success: false, message: 'CLASS_NOT_FOUND' }
+        return { success: false, message: 'Class not found.' }
       }
 
       const validSubjectIds = subjectIds.filter((id) => mongoose.Types.ObjectId.isValid(id))
 
       if (validSubjectIds.length === 0) {
-        return { success: false, message: 'INVALID_SUBJECT_IDS' }
+        return { success: false, message: 'Invalid subject ids.' }
       }
 
       const updatedClass = await Class.findByIdAndUpdate(
@@ -774,7 +774,7 @@ updateClass: async (classData, classId, schoolId) => {
 
       return {
         success: true,
-        message: 'SUBJECTS_REMOVED_FROM_CLASS_SUCCESSFULLY',
+        message: 'Subjects removed from class successfully',
         data: updatedClass,
       }
     } catch (error) {
@@ -782,14 +782,14 @@ updateClass: async (classData, classId, schoolId) => {
 
       return {
         success: false,
-        message: 'REMOVE_SUBJECTS_FROM_CLASS_FAILED',
+        message: 'Failed to remove subjects from class',
       }
     }
   },
   toggleSubjectStatus: async (subjectId, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(subjectId)) {
-        return { success: false, message: 'SUBJECT_ID_NOT_VALID' }
+        return { success: false, message: 'Subject id is not valid' }
       }
 
       const subject = await Subject.findOne({
@@ -798,7 +798,7 @@ updateClass: async (classData, classId, schoolId) => {
       })
 
       if (!subject) {
-        return { success: false, message: 'SUBJECT_NOT_FOUND' }
+        return { success: false, message: 'Subject not found' }
       }
 
       // ✅ TOGGLE STRING STATUS
@@ -808,7 +808,7 @@ updateClass: async (classData, classId, schoolId) => {
 
       return {
         success: true,
-        message: `SUBJECT_${subject.status.toUpperCase()}`,
+        message: `Subject ${subject.status.toLowerCase()}`,
         data: subject,
       }
     } catch (error) {
@@ -816,7 +816,7 @@ updateClass: async (classData, classId, schoolId) => {
 
       return {
         success: false,
-        message: 'TOGGLE_SUBJECT_STATUS_FAILED',
+        message: 'Failed to toggle subject status',
       }
     }
   },
@@ -824,15 +824,15 @@ updateClass: async (classData, classId, schoolId) => {
   assignClassTeacher: async (userId, classId, sectionId, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(userId)) {
-        return { success: false, message: 'INVALID_USER_ID' }
+        return { success: false, message: 'Invalid user id.' }
       }
 
       if (!mongoose.Types.ObjectId.isValid(classId)) {
-        return { success: false, message: 'INVALID_CLASS_ID' }
+        return { success: false, message: 'Invalid class id.' }
       }
 
       if (!mongoose.Types.ObjectId.isValid(sectionId)) {
-        return { success: false, message: 'INVALID_SECTION_ID' }
+        return { success: false, message: 'Invalid section id.' }
       }
 
       const section = await Section.findOne({
@@ -842,12 +842,12 @@ updateClass: async (classData, classId, schoolId) => {
       })
 
       if (!section) {
-        return { success: false, message: 'SECTION_NOT_FOUND_IN_THIS_CLASS' }
+        return { success: false, message: 'Section not found in this class.' }
       }
 
       const user = await User.findById(userId)
       if (!user) {
-        return { success: false, message: 'USER_NOT_FOUND' }
+        return { success: false, message: 'User not found' }
       }
 
       const existing = await Section.findOne({
@@ -857,7 +857,7 @@ updateClass: async (classData, classId, schoolId) => {
       if (existing) {
         return {
           success: false,
-          message: 'TEACHER_ALREADY_ASSIGNED_TO_ANOTHER_SECTION',
+          message: 'Teacher already assigned to another section',
         }
       }
 
@@ -866,7 +866,7 @@ updateClass: async (classData, classId, schoolId) => {
 
       return {
         success: true,
-        message: 'CLASS_TEACHER_ASSIGNED_SUCCESSFULLY',
+        message: 'Class teacher assigned successfully',
         data: section,
       }
     } catch (error) {
@@ -874,7 +874,7 @@ updateClass: async (classData, classId, schoolId) => {
 
       return {
         success: false,
-        message: 'ASSIGN_CLASS_TEACHER_FAILED',
+        message: 'Failed to assign class teacher',
       }
     }
   },
@@ -1038,7 +1038,7 @@ updateClass: async (classData, classId, schoolId) => {
         return {
           data: [],
           pagination: {},
-          message: 'TEACHER_ROLE_NOT_FOUND',
+          message: 'Teacher role not found',
         }
       }
 
