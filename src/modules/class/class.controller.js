@@ -545,6 +545,22 @@ const adminClassController = {
       console.log("Error", error.message)
       throw new Error("Error coming in Controller");
     }
+  }),
+
+  getStudentDetails: asyncHandler(async (req, res) => {
+    try {
+      const { id } = req.params;
+      const result = await adminClassService.getStudentDetails(id)
+
+      res.status(200).json({
+        status: true,
+        message: "Student details fetch successfully",
+        result
+      })
+    } catch (error) {
+      console.log("Error", error.message)
+      throw new Error("Error coming in Controller");
+    }
   })
 }
 module.exports = adminClassController

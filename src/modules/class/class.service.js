@@ -1262,6 +1262,65 @@ const adminClassService = {
     } catch (error) {
       throw error;
     }
+  },
+
+  getStudentDetails: async (id) => {
+    try {
+      const data = await Enrollment.aggregate([
+        {
+          $match: {
+            _id: new mongoose.Types.ObjectId(id)
+          }
+        },
+        {
+          $lookup: {
+            from: "studentdetails",
+            localField: "studentId",
+            foreignField: "_id",
+            as: "studentId"
+          }
+        },
+        {
+          $unwind: "$studentId"
+        },
+        {
+          $lookup: {
+            from: "feestructures",
+            localField: "classId",
+            foreignField: "classId",
+            as: "feestructure"
+          }
+        },
+        {
+          $unwind: "$feestructure"
+        },
+        {
+          $lookup: {
+            from: "classes",
+            localField: "classId",
+            foreignField: "_id",
+            as: "classId"
+          }
+        },
+        {
+          $unwind: "$classId"
+        },
+        {
+          $lookup: {
+            from: "sections",
+            localField: "sectionId",
+            foreignField: "_id",
+            as: "sectionId"
+          }
+        },
+        {
+          $unwind: "$sectionId"
+        }
+      ])
+      return data;
+    } catch (error) {
+      throw error;
+    }
   }
 }
 
