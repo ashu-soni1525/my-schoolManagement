@@ -26,7 +26,7 @@ const { canAccessStudentProfile } = require('../../acf/student')
 const Documents = require('../commonDocumentModel/commonDocumentModel')
 
 // Helper: generate random password
-const generateRandomPassword = () => crypto.randomBytes(8).toString('hex')
+const generateRandomPassword = () => crypto.randomBytes(6).toString('hex')
 
 // Helper: generate unique admission number
 const generateAdmissionNumber = async (schoolId, prefix = 'STU', session = null) => {
@@ -257,7 +257,7 @@ module.exports = {
         [
           {
             schoolId,
-            studentId: studentDetailsDoc._id,
+            studentId: studentUserDoc._id,
             classId,
             sessionId: academicSessionId,
             sectionId,
@@ -347,10 +347,10 @@ module.exports = {
   },
 
   getAllStudents: async (schoolId, query, requestingUser) => {
-    const { page = 1, limit = 10, search = '', status, classId, sectionId, sessionId } = query
+    let { page = 1, limit = 10, search = '', status, classId, sectionId, sessionId } = query
     const skip = (page - 1) * limit
 
-    // 1. Build filter for StudentDetails
+    // Build filter for StudentDetails
     const studentFilter = { schoolId }
     if (status === 'active') studentFilter.isActive = true
     else if (status === 'inactive') studentFilter.isActive = false
@@ -364,32 +364,39 @@ module.exports = {
       ]
     }
 
+    // Fetch all matching StudentDetails (no pagination yet)
     let studentDetails = await StudentDetails.find(studentFilter)
       .select('_id userId firstName lastName admissionNumber isActive')
       .lean()
-    let studentIds = studentDetails.map((s) => s._id)
-    let userIds = studentDetails.map((s) => s.userId)
 
-    let enrollmentFilter = { schoolId }
-    if (classId) enrollmentFilter.classId = classId
-    if (sectionId) enrollmentFilter.sectionId = sectionId
-    if (sessionId) enrollmentFilter.sessionId = sessionId
-    enrollmentFilter.result = 'active'
+    if (studentDetails.length === 0) {
+      return { students: [], pagination: { total: 0, page, limit, totalPages: 0 } }
+    }
 
-    let enrollments = await Enrollment.find(enrollmentFilter)
-      .select('studentId classId sectionId sessionId')
-      .lean()
-    const enrolledStudentIds = enrollments.map((e) => e.studentId)
+    // If class/section/session filters are provided, fetch enrollments
+    let enrolledUserIds = new Set()
+    let enrollments = []
+    if (classId || sectionId || sessionId) {
+      const enrollmentFilter = { schoolId, result: 'active' }
+      if (classId) enrollmentFilter.classId = new mongoose.Types.ObjectId(classId)
+      if (sectionId) enrollmentFilter.sectionId = new mongoose.Types.ObjectId(sectionId)
+      if (sessionId) enrollmentFilter.sessionId = new mongoose.Types.ObjectId(sessionId)
 
-    studentIds = studentIds.filter((id) =>
-      enrolledStudentIds.some((eid) => eid.toString() === id.toString())
-    )
-    studentDetails = studentDetails.filter((s) => studentIds.includes(s._id))
-    userIds = studentDetails.map((s) => s.userId)
+      enrollments = await Enrollment.find(enrollmentFilter)
+        .select('studentId classId sectionId sessionId')
+        .lean()
+      enrolledUserIds = new Set(enrollments.map((e) => e.studentId.toString()))
 
+      // Keep only StudentDetails whose userId is in enrolledUserIds
+      studentDetails = studentDetails.filter((sd) => enrolledUserIds.has(sd.userId.toString()))
+    }
+
+    // Paginate
     const total = studentDetails.length
     const paginatedDetails = studentDetails.slice(skip, skip + Number(limit))
+    const userIds = paginatedDetails.map((sd) => sd.userId)
 
+    // Fetch related data (users, classes, sections, sessions, parents)
     const [users, classMap, sectionMap, sessionMap, parentMap] = await Promise.all([
       User.find({ _id: { $in: userIds } })
         .select('name email status')
@@ -407,6 +414,7 @@ module.exports = {
     const sectionMapObj = new Map(sectionMap.map((s) => [s._id.toString(), s.name]))
     const sessionMapObj = new Map(sessionMap.map((s) => [s._id.toString(), s.academicSession]))
 
+    // Map parent data by student userId
     const parentMapObj = new Map()
     for (const parent of parentMap) {
       for (const child of parent.children) {
@@ -421,17 +429,18 @@ module.exports = {
       }
     }
 
+    // Map enrollment by student userId (for quick lookup)
     const enrollmentMap = new Map()
     for (const enrollment of enrollments) {
-      const studentIdStr = enrollment.studentId.toString()
-      if (!enrollmentMap.has(studentIdStr)) {
-        enrollmentMap.set(studentIdStr, enrollment)
+      const studentUserId = enrollment.studentId.toString()
+      if (!enrollmentMap.has(studentUserId)) {
+        enrollmentMap.set(studentUserId, enrollment)
       }
     }
 
     const students = paginatedDetails.map((detail) => {
       const userId = detail.userId.toString()
-      const enrollment = enrollmentMap.get(detail._id.toString())
+      const enrollment = enrollmentMap.get(userId)
       const parents = parentMapObj.get(userId) || {}
       return {
         _id: detail._id,

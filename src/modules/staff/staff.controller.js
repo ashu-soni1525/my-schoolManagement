@@ -249,10 +249,7 @@ const uploadStaffDocument = async (req, res) => {
   }
 }
 const getAllClassesController = asyncHandler(async (req, res) => {
-  console.log('schoolId')
-
   const schoolId = req.user.school_id
-  console.log(schoolId, 'schoolId')
   const page = parseInt(req.query.page) || 1
   const limit = parseInt(req.query.limit) || 10
   const name = req.query.name || ''

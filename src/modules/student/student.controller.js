@@ -87,16 +87,8 @@ module.exports = {
 
   submitAssignmentController: asyncHandler(async (req, res) => {
     const studentId = req.user.id
-    console.log('Student ID from token:', studentId)
     const schoolId = req.user.school_id
     const { assignmentId, classId } = req.body
-    console.log('Received submission data:', {
-      studentId,
-      schoolId,
-      assignmentId,
-      classId,
-      files: req.files,
-    })
     const files = req.files?.length ? req.files : req.file ? [req.file] : []
 
     const result = await submitAssignment(studentId, schoolId, assignmentId, classId, files)

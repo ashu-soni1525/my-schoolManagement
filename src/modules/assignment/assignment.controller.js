@@ -6,7 +6,6 @@ const os = require('os')
 module.exports = {
   uploadAssignmentController: asyncHandler(async (req, res) => {
     const teacherId = req.user.id
-    console.log(teacherId, 'teacherId')
     const schoolId = req.user.school_id
 
     const { classId, sectionId, subjectId, title, description, dueDate } = req.body
