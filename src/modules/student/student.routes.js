@@ -23,7 +23,7 @@ router.post('/enroll', protectAdmin, enrollStudent)
 //   authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
 //   getProfile
 // )
-router.get('/subjects',authenticate, getStudentSubjects)
+router.get('/subjects', authenticate, getStudentSubjects)
 router.get('/', authenticate, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAllStudents)
 
 //////////////------------ SUBMISSION------------------////////////////

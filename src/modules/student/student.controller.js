@@ -143,16 +143,15 @@ module.exports = {
 
     res.status(200).json(result)
   }),
-   getStudentSubjects: async (req, res) => {
+  getStudentSubjects: async (req, res) => {
     try {
-
       const { studentId } = req.query
       const schoolId = req.user.school_id
 
       if (!studentId) {
         return res.status(400).json({
           success: false,
-          message: 'studentId are required'
+          message: 'studentId are required',
         })
       }
 
@@ -164,16 +163,15 @@ module.exports = {
 
       return res.status(200).json({
         success: true,
-        data: subjects
+        data: subjects,
       })
-
     } catch (error) {
       console.error(error)
 
       return res.status(error.statusCode || 500).json({
         success: false,
-        message: error.message
+        message: error.message,
       })
     }
-  }
+  },
 }

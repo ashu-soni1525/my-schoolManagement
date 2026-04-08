@@ -631,84 +631,84 @@ module.exports = {
       },
     }
   },
- getExamTimetableService : async (examId, schoolId) => {
-  try {
-    const examObjectId = new mongoose.Types.ObjectId(examId)
-    console.log(examId,schoolId, 'examObjectId in service')
-const exami = await Exam.findOne({
-  _id: examId,
-  schoolId: schoolId,
-  isDeleted: false,
-}).lean()
-console.log(exami, 'exam in service')
-   const exam = await Exam.aggregate([
-  {
-    $match: {
-      _id: new mongoose.Types.ObjectId(examId),
-      schoolId: new mongoose.Types.ObjectId(schoolId),
-      isDeleted: false,
-    },
-  },
-  {
-    $lookup: {
-      from: "examsubjects",
-      localField: "_id",
-      foreignField: "examId",
-      as: "subjects"
-    }
-  },
-  {
-    $unwind: "$subjects"
-  },
-  {
-    $lookup: {
-      from: "subjects",
-      localField: "subjects.subjectId",
-      foreignField: "_id",
-      as: "subjects.subject"
-    }
-  },
-  {
-    $unwind: "$subjects.subject"
-  },
-  {
-    $group: {
-      _id: "$_id",
-      name: { $first: "$name" },
-      startDate: { $first: "$startDate" },
-      endDate: { $first: "$endDate" },
-      status: { $first: "$status" },
-      subjects: {
-        $push: {
-          subject: {
-            _id: "$subjects.subject._id",
-            name: "$subjects.subject.name"
+  getExamTimetableService: async (examId, schoolId) => {
+    try {
+      const examObjectId = new mongoose.Types.ObjectId(examId)
+      console.log(examId, schoolId, 'examObjectId in service')
+      const exami = await Exam.findOne({
+        _id: examId,
+        schoolId: schoolId,
+        isDeleted: false,
+      }).lean()
+      console.log(exami, 'exam in service')
+      const exam = await Exam.aggregate([
+        {
+          $match: {
+            _id: new mongoose.Types.ObjectId(examId),
+            schoolId: new mongoose.Types.ObjectId(schoolId),
+            isDeleted: false,
           },
-          maxMarks: "$subjects.maxMarks",
-          passMarks: "$subjects.passMarks",
-          examDate: "$subjects.examDate"
+        },
+        {
+          $lookup: {
+            from: 'examsubjects',
+            localField: '_id',
+            foreignField: 'examId',
+            as: 'subjects',
+          },
+        },
+        {
+          $unwind: '$subjects',
+        },
+        {
+          $lookup: {
+            from: 'subjects',
+            localField: 'subjects.subjectId',
+            foreignField: '_id',
+            as: 'subjects.subject',
+          },
+        },
+        {
+          $unwind: '$subjects.subject',
+        },
+        {
+          $group: {
+            _id: '$_id',
+            name: { $first: '$name' },
+            startDate: { $first: '$startDate' },
+            endDate: { $first: '$endDate' },
+            status: { $first: '$status' },
+            subjects: {
+              $push: {
+                subject: {
+                  _id: '$subjects.subject._id',
+                  name: '$subjects.subject.name',
+                },
+                maxMarks: '$subjects.maxMarks',
+                passMarks: '$subjects.passMarks',
+                examDate: '$subjects.examDate',
+              },
+            },
+          },
+        },
+      ])
+
+      if (!exam.length) {
+        return {
+          success: false,
+          message: 'Exam not found',
         }
       }
-    }
-  }
-])
 
-    if (!exam.length) {
+      return {
+        success: true,
+        data: exam[0],
+      }
+    } catch (error) {
       return {
         success: false,
-        message: 'Exam not found',
+        message: error.message,
       }
     }
-
-    return {
-      success: true,
-      data: exam[0],
-    }
-  } catch (error) {
-    return {
-      success: false,
-      message: error.message,
-    }
-  }
-}
+  },
 }

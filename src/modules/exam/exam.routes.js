@@ -113,7 +113,11 @@ router.get(
   examValidation.validate('getStudentResults'),
   examController.getStudentResults
 )
-router.get('/timetable/:examId', authenticate,
-  
-  authorizeRoles('ADMIN', 'TEACHER', 'STUDENT','PARENT'), examController.getExamTimetable)
+router.get(
+  '/timetable/:examId',
+  authenticate,
+
+  authorizeRoles('ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
+  examController.getExamTimetable
+)
 module.exports = router

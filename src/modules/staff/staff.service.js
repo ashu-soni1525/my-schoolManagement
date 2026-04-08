@@ -146,19 +146,19 @@ const createStaffService = async (staffData, schoolId) => {
       ],
       { session }
     )
- if (role.name === 'TEACHER') {
-       const html = TeacherRegistrationTemp({
-      teacherName: name,
-      // schoolName: school.name,
-      email: workEmail,
-      password: autoPassword,
-    })
+    if (role.name === 'TEACHER') {
+      const html = TeacherRegistrationTemp({
+        teacherName: name,
+        // schoolName: school.name,
+        email: workEmail,
+        password: autoPassword,
+      })
 
-    await sendMail({
-      to: workEmail,
-      subject: 'Your Teacher Account Created',
-      html,
-    })
+      await sendMail({
+        to: workEmail,
+        subject: 'Your Teacher Account Created',
+        html,
+      })
     }
     await session.commitTransaction()
     session.endSession()
@@ -343,15 +343,13 @@ const getStaffByIdService = async (staffId, schoolId) => {
 
 const getTeacherByIdService = async (teacherId, schoolId) => {
   try {
-
     const data = await Staff.aggregate([
-
       {
         $match: {
           user_id: new mongoose.Types.ObjectId(teacherId),
           school_id: new mongoose.Types.ObjectId(schoolId),
-          is_deleted: false
-        }
+          is_deleted: false,
+        },
       },
 
       // USER
@@ -360,8 +358,8 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
           from: 'users',
           localField: 'user_id',
           foreignField: '_id',
-          as: 'user'
-        }
+          as: 'user',
+        },
       },
       { $unwind: '$user' },
 
@@ -371,8 +369,8 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
           from: 'roles',
           localField: 'roleId',
           foreignField: '_id',
-          as: 'role'
-        }
+          as: 'role',
+        },
       },
       { $unwind: '$role' },
 
@@ -382,8 +380,8 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
           from: 'subjects',
           localField: 'subjects',
           foreignField: '_id',
-          as: 'subjects'
-        }
+          as: 'subjects',
+        },
       },
 
       // CLASS TEACHER OF (SECTION)
@@ -397,10 +395,10 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
                 $expr: {
                   $and: [
                     { $eq: ['$classTeacherId', '$$teacherId'] },
-                    { $eq: ['$schoolId', '$$schoolId'] }
-                  ]
-                }
-              }
+                    { $eq: ['$schoolId', '$$schoolId'] },
+                  ],
+                },
+              },
             },
 
             // CLASS
@@ -409,8 +407,8 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
                 from: 'classes',
                 localField: 'classId',
                 foreignField: '_id',
-                as: 'class'
-              }
+                as: 'class',
+              },
             },
             { $unwind: '$class' },
 
@@ -420,14 +418,13 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
                 name: 1,
                 class: {
                   _id: '$class._id',
-                  name: '$class.name'
-                }
-              }
-            }
-
+                  name: '$class.name',
+                },
+              },
+            },
           ],
-          as: 'classTeacherOf'
-        }
+          as: 'classTeacherOf',
+        },
       },
 
       // DOCUMENTS
@@ -437,7 +434,7 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
           let: {
             userId: '$user_id',
             roleId: '$roleId',
-            schoolId: '$school_id'
+            schoolId: '$school_id',
           },
           pipeline: [
             {
@@ -446,17 +443,17 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
                   $and: [
                     { $eq: ['$user_id', '$$userId'] },
                     { $eq: ['$roleId', '$$roleId'] },
-                    { $eq: ['$school_id', '$$schoolId'] }
-                  ]
-                }
-              }
+                    { $eq: ['$school_id', '$$schoolId'] },
+                  ],
+                },
+              },
             },
             {
-              $project: { documents: 1 }
-            }
+              $project: { documents: 1 },
+            },
           ],
-          as: 'documents'
-        }
+          as: 'documents',
+        },
       },
 
       {
@@ -467,11 +464,11 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
               {
                 aadhar_card: null,
                 pan_card: null,
-                certificates: []
-              }
-            ]
-          }
-        }
+                certificates: [],
+              },
+            ],
+          },
+        },
       },
 
       {
@@ -492,33 +489,31 @@ const getTeacherByIdService = async (teacherId, schoolId) => {
             name: '$user.name',
             email: '$user.email',
             phone: '$user.phone',
-            status: '$user.status'
+            status: '$user.status',
           },
           role: {
             _id: '$role._id',
-            name: '$role.name'
-          }
-        }
-      }
-
+            name: '$role.name',
+          },
+        },
+      },
     ])
 
     if (!data.length) {
       return {
         success: false,
-        message: 'Staff not found'
+        message: 'Staff not found',
       }
     }
 
     return {
       success: true,
-      data: data[0]
+      data: data[0],
     }
-
   } catch (error) {
     return {
       success: false,
-      message: error.message
+      message: error.message,
     }
   }
 }
@@ -920,7 +915,7 @@ module.exports = {
   deleteStaffService,
   uploadStaffDocumentService,
   getAllClasses,
-  getTeacherByIdService,        
+  getTeacherByIdService,
   //   updateSalaryService,
   //   uploadDocumentsService,
   //   getStaffByEmployeeIdService,

@@ -849,37 +849,34 @@ module.exports = {
       }
     }
   },
-   getStudentSubjects: async ({ studentId, schoolId }) => {
-
+  getStudentSubjects: async ({ studentId, schoolId }) => {
     // 1️⃣ Find student enrollment
     // const enrollment = await Enrollment.findOne({
     //   studentId,
     //   schoolId,
     //   sessionId,
-      
+
     // })
-const session = await AcademicSession.findOne({
- status: 'active',
-  schoolId
-}).lean()
-// const student = await StudentDetails.findOne({
-//   userId: studentId,
-//   schoolId,
-// }).lean()
-  const enrollment = await Enrollment.findOne({
+    const session = await AcademicSession.findOne({
+      status: 'active',
+      schoolId,
+    }).lean()
+    // const student = await StudentDetails.findOne({
+    //   userId: studentId,
+    //   schoolId,
+    // }).lean()
+    const enrollment = await Enrollment.findOne({
       studentId: studentId,
       schoolId,
-      sessionId : session._id,
-      
+      sessionId: session._id,
     })
     // console.log('Enrollment found:', enrollment)
-    // console.log('Session found:', session)  
+    // console.log('Session found:', session)
     // console.log('Student found:', student)
     if (!session) {
-     
       return {
         success: false,
-        message: 'Student enrollment not found for the given session',  
+        message: 'Student enrollment not found for the given session',
         data: null,
       }
     }
@@ -887,26 +884,26 @@ const session = await AcademicSession.findOne({
     // 2️⃣ Get class with subjects
     const classData = await Class.findOne({
       _id: enrollment.classId,
-      schoolId
+      schoolId,
     })
       .populate({
         path: 'subjects',
-        select: '_id name'
+        select: '_id name',
       })
       .lean()
 
     if (!classData) {
-    return {
-      success: false,
-      message: 'Class not found for the enrolled student',
-      data: null,
+      return {
+        success: false,
+        message: 'Class not found for the enrolled student',
+        data: null,
+      }
     }
-  }
 
     return {
       classId: classData._id,
       className: classData.name,
-      subjects: classData.subjects
+      subjects: classData.subjects,
     }
-  }
+  },
 }

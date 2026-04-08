@@ -1,4 +1,3 @@
-
 const TeacherRegistrationTemp = ({ teacherName, email, password }) => {
   return `
   <div style="font-family: Arial, sans-serif; background:#f4f6f8; padding:40px;">
@@ -42,4 +41,3 @@ const TeacherRegistrationTemp = ({ teacherName, email, password }) => {
 }
 
 module.exports = TeacherRegistrationTemp
-
