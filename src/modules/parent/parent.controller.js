@@ -4,7 +4,7 @@
 
 const { AppError } = require('../../utils/AppError')
 const asyncHandler = require('../../utils/asyncHandler')
-const { getParentWithChildren } = require('./parent.service')
+const { getParentWithChildren,getMyChildrenService } = require('./parent.service')
 
 module.exports = {
   // Get parent details with children information by parent ID
@@ -26,4 +26,27 @@ module.exports = {
   }),
 
   // Get parent's own details with children (for parent role)
+  getMyChildren: asyncHandler(async (req, res) => {
+  const schoolId = req.user?.school_id
+  // const userId = req.user._id
+  const userId = req.user?.id || req.user?.userId
+
+  const { page = 1, limit = 10, search, classId, sectionId } = req.query
+
+  const result = await getMyChildrenService({
+    schoolId,
+    userId,
+    page: Number(page),
+    limit: Number(limit),
+    search,
+    classId,
+    sectionId,
+  })
+console.log(result, 'my children result')
+  res.status(200).json({
+    status: 200,
+    message: 'My children fetched successfully',
+    data: result,
+  })
+})
 }
