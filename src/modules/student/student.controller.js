@@ -7,6 +7,8 @@ const {
   submitAssignment,
   getAssignmentsForStudent,
   getStudentSubjects,
+  getAssignmentsForStudentService,
+  getStudentSubmissionsService,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -88,10 +90,17 @@ module.exports = {
   submitAssignmentController: asyncHandler(async (req, res) => {
     const studentId = req.user.id
     const schoolId = req.user.school_id
-    const { assignmentId, classId } = req.body
+    const { assignmentId, classId, sectionId } = req.body
     const files = req.files?.length ? req.files : req.file ? [req.file] : []
 
-    const result = await submitAssignment(studentId, schoolId, assignmentId, classId, files)
+    const result = await submitAssignment(
+      studentId,
+      schoolId,
+      assignmentId,
+      classId,
+      sectionId,
+      files
+    )
 
     if (!result.success) {
       throw new AppError(400, result.message)
@@ -99,35 +108,61 @@ module.exports = {
 
     res.status(200).json(result)
   }),
+  //   getAssignmentsForStudentController: asyncHandler(async (req, res) => {
+  //   const studentId = req.user.id
+  //     const schoolId = req.user.school_id
+  //     console.log('Fetching assignments for student:', studentId, 'in school:', schoolId)
+  //   const { title, subjectId, page = 1, limit = 10 } = req.query
+  //   const result = await getAssignmentsForStudent(
+  //     studentId,
+  //     schoolId,
+  //     title,
+  //     subjectId,
+  //     parseInt(page),
+  //     parseInt(limit)
+  //   )
+
+  //   if (!result.success) {
+  //     throw new AppError(400, result.message)
+  //   }
+
+  //   res.status(200).json(result)
+  // })
   getAssignmentsForStudentController: asyncHandler(async (req, res) => {
+    const studentId = req.user.id
+    console.log('Fetching assignments for student:', studentId)
     const schoolId = req.user.school_id
-
-    if (!schoolId) {
-      throw new AppError(400, 'SCHOOL_CONTEXT_MISSING')
-    }
-
-    // ✅ Resolve actual student (IMPORTANT FIX)
-    const studentDetail = await StudentDetails.findOne({
-      userId: req.user.id,
-      schoolId,
-    }).select('_id')
-
-    if (!studentDetail) {
-      throw new AppError(404, 'STUDENT_NOT_FOUND')
-    }
-
-    const studentId = studentDetail._id
-
+    console.log('School ID from token:', schoolId)
     const { title, subjectId, page = 1, limit = 10 } = req.query
 
-    const result = await getAssignmentsForStudent(
+    const result = await getAssignmentsForStudentService({
       studentId,
       schoolId,
       title,
       subjectId,
-      parseInt(page),
-      parseInt(limit)
-    )
+      page: parseInt(page),
+      limit: parseInt(limit),
+    })
+
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
+
+    res.status(200).json(result)
+  }),
+
+  getStudentSubmissionsController: asyncHandler(async (req, res) => {
+    const studentId = req.user.id
+    const schoolId = req.user.school_id
+
+    const { page = 1, limit = 10 } = req.query
+
+    const result = await getStudentSubmissionsService({
+      studentId,
+      schoolId,
+      page: parseInt(page),
+      limit: parseInt(limit),
+    })
 
     if (!result.success) {
       throw new AppError(400, result.message)

@@ -105,4 +105,50 @@ module.exports = {
 
     res.status(200).json(result)
   }),
+  getTeacherSubmissions: asyncHandler(async (req, res) => {
+    const teacherId = req.user.id
+    const schoolId = req.user.school_id
+
+    const { assignmentId, classId, sectionId } = req.query
+
+    const result = await assignmentService.getTeacherSubmissions({
+      teacherId,
+      schoolId,
+      assignmentId,
+      classId,
+      sectionId,
+    })
+
+    res.status(200).json(result)
+  }),
+
+  giveSubmissionFeedbackController: asyncHandler(async (req, res) => {
+    const teacherId = req.user.id
+    console.log(teacherId, 'teacherId')
+    const schoolId = req.user.school_id
+    console.log(schoolId, 'schoolId')
+    const { submissionId } = req.params
+    const { feedback } = req.body
+
+    if (!submissionId) {
+      throw new AppError(400, 'SUBMISSION_ID_REQUIRED')
+    }
+
+    if (!feedback) {
+      throw new AppError(400, 'FEEDBACK_REQUIRED')
+    }
+
+    const result = await assignmentService.giveSubmissionFeedback({
+      teacherId,
+      schoolId,
+      submissionId,
+      feedback,
+    })
+
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
+
+    res.status(200).json(result)
+  }),
 }

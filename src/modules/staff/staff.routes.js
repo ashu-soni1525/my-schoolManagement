@@ -30,12 +30,8 @@ router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
 // // Get all Staff
 router.get('/', getAllStaff)
 
-// // Get Staff by ID
-
-// // Update Staff
 router.put('/:staffId', validationRuleStaff.validate('updateStaff'), updateStaff)
 
-// // Delete Staff
 router.delete('/:staffId', deleteStaff)
 
 // // Upload Documents

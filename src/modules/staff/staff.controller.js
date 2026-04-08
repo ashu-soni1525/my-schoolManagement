@@ -15,6 +15,7 @@ const {
   uploadStaffDocumentService,
   getAllClasses,
   getTeacherByIdService,
+  getTeacherSubmission,
 } = require('./staff.service')
 
 // Create Staff
@@ -327,7 +328,23 @@ const getAllClassesController = asyncHandler(async (req, res) => {
 //       message: error.message,
 //     })
 //   }}
+const getTeacherSubmissions = asyncHandler(async (req, res) => {
+  const teacherId = req.user.id
+  console.log('Teacher ID from token:', teacherId)
+  const schoolId = req.user.school_id
 
+  const { assignmentId, classId, sectionId } = req.query
+
+  const result = await getTeacherSubmission({
+    teacherId,
+    schoolId,
+    assignmentId,
+    classId,
+    sectionId,
+  })
+
+  res.status(200).json(result)
+})
 module.exports = {
   createStaff,
   getAllStaff,
@@ -337,4 +354,5 @@ module.exports = {
   uploadStaffDocument,
   getAllClassesController,
   getTeacherById,
+  getTeacherSubmissions,
 }
