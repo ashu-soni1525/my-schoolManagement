@@ -2,7 +2,6 @@ const { default: mongoose } = require('mongoose')
 const asyncHandler = require('../../utils/asyncHandler')
 const { AppError } = require('../../utils/AppError')
 
-
 const {
   createStaffService,
   getAllStaffService,
@@ -15,7 +14,7 @@ const {
   changeStaffPasswordService,
   uploadStaffDocumentService,
   getAllClasses,
-  getTeacherSubmission
+  getTeacherSubmission,
 } = require('./staff.service')
 
 // Create Staff
@@ -228,26 +227,26 @@ const uploadStaffDocument = async (req, res) => {
     })
   }
 }
- const getAllClassesController = asyncHandler(async (req, res) => {
-  console.log( 'schoolId')
+const getAllClassesController = asyncHandler(async (req, res) => {
+  console.log('schoolId')
 
-    const schoolId = req.user.school_id
-console.log(schoolId, 'schoolId')
-    const page = parseInt(req.query.page) || 1
-    const limit = parseInt(req.query.limit) || 10
-    const name = req.query.name || ''
-    if (!mongoose.Types.ObjectId.isValid(schoolId)) {
-      throw new AppError(422, 'Invalid school Id')
-    }
-    const response = await getAllClasses(schoolId, { page, limit, name })
+  const schoolId = req.user.school_id
+  console.log(schoolId, 'schoolId')
+  const page = parseInt(req.query.page) || 1
+  const limit = parseInt(req.query.limit) || 10
+  const name = req.query.name || ''
+  if (!mongoose.Types.ObjectId.isValid(schoolId)) {
+    throw new AppError(422, 'Invalid school Id')
+  }
+  const response = await getAllClasses(schoolId, { page, limit, name })
 
-    res.status(200).json({
-      success: true,
-      message: 'Classes fetched successfully',
-      results: response.data,
-      pagination: response.pagination,
-    })
+  res.status(200).json({
+    success: true,
+    message: 'Classes fetched successfully',
+    results: response.data,
+    pagination: response.pagination,
   })
+})
 // // Get Staff by Employee ID
 // const getStaffByEmployeeId = async (req, res) => {
 //   try {
@@ -310,12 +309,12 @@ console.log(schoolId, 'schoolId')
 //       message: error.message,
 //     })
 //   }}
- const getTeacherSubmissions = asyncHandler(async (req, res) => {
-  const teacherId = req.user.id;
-  console.log('Teacher ID from token:', teacherId);
-  const schoolId = req.user.school_id;
+const getTeacherSubmissions = asyncHandler(async (req, res) => {
+  const teacherId = req.user.id
+  console.log('Teacher ID from token:', teacherId)
+  const schoolId = req.user.school_id
 
-  const { assignmentId, classId, sectionId } = req.query;
+  const { assignmentId, classId, sectionId } = req.query
 
   const result = await getTeacherSubmission({
     teacherId,
@@ -323,10 +322,10 @@ console.log(schoolId, 'schoolId')
     assignmentId,
     classId,
     sectionId,
-  });
+  })
 
-  res.status(200).json(result);
-});
+  res.status(200).json(result)
+})
 module.exports = {
   createStaff,
   getAllStaff,
@@ -335,5 +334,5 @@ module.exports = {
   deleteStaff,
   uploadStaffDocument,
   getAllClassesController,
-  getTeacherSubmissions
+  getTeacherSubmissions,
 }

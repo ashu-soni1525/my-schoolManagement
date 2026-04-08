@@ -7,7 +7,7 @@ const {
   submitAssignment,
   getAssignmentsForStudent,
   getAssignmentsForStudentService,
-  getStudentSubmissionsService
+  getStudentSubmissionsService,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -69,10 +69,17 @@ module.exports = {
     const studentId = req.user.id
     console.log('Student ID from token:', studentId)
     const schoolId = req.user.school_id
-    const { assignmentId, classId,sectionId } = req.body
+    const { assignmentId, classId, sectionId } = req.body
     const files = req.files?.length ? req.files : req.file ? [req.file] : []
 
-    const result = await submitAssignment(studentId, schoolId, assignmentId, classId, sectionId, files)
+    const result = await submitAssignment(
+      studentId,
+      schoolId,
+      assignmentId,
+      classId,
+      sectionId,
+      files
+    )
 
     if (!result.success) {
       throw new AppError(400, result.message)
@@ -80,66 +87,66 @@ module.exports = {
 
     res.status(200).json(result)
   }),
-//   getAssignmentsForStudentController: asyncHandler(async (req, res) => {
-//   const studentId = req.user.id
-//     const schoolId = req.user.school_id
-//     console.log('Fetching assignments for student:', studentId, 'in school:', schoolId)
-//   const { title, subjectId, page = 1, limit = 10 } = req.query
-//   const result = await getAssignmentsForStudent(
-//     studentId,
-//     schoolId,
-//     title,
-//     subjectId,
-//     parseInt(page),
-//     parseInt(limit)
-//   )
+  //   getAssignmentsForStudentController: asyncHandler(async (req, res) => {
+  //   const studentId = req.user.id
+  //     const schoolId = req.user.school_id
+  //     console.log('Fetching assignments for student:', studentId, 'in school:', schoolId)
+  //   const { title, subjectId, page = 1, limit = 10 } = req.query
+  //   const result = await getAssignmentsForStudent(
+  //     studentId,
+  //     schoolId,
+  //     title,
+  //     subjectId,
+  //     parseInt(page),
+  //     parseInt(limit)
+  //   )
 
-//   if (!result.success) {
-//     throw new AppError(400, result.message)
-//   }
+  //   if (!result.success) {
+  //     throw new AppError(400, result.message)
+  //   }
 
-//   res.status(200).json(result)
-// })
- getAssignmentsForStudentController :asyncHandler(async (req, res) => {
-  const studentId = req.user.id
-  console.log('Fetching assignments for student:', studentId)
-  const schoolId = req.user.school_id
-console.log('School ID from token:', schoolId)
-  const { title, subjectId, page = 1, limit = 10 } = req.query
+  //   res.status(200).json(result)
+  // })
+  getAssignmentsForStudentController: asyncHandler(async (req, res) => {
+    const studentId = req.user.id
+    console.log('Fetching assignments for student:', studentId)
+    const schoolId = req.user.school_id
+    console.log('School ID from token:', schoolId)
+    const { title, subjectId, page = 1, limit = 10 } = req.query
 
-  const result = await getAssignmentsForStudentService({
-    studentId,
-    schoolId,
-    title,
-    subjectId,
-    page: parseInt(page),
-    limit: parseInt(limit),
-  })
+    const result = await getAssignmentsForStudentService({
+      studentId,
+      schoolId,
+      title,
+      subjectId,
+      page: parseInt(page),
+      limit: parseInt(limit),
+    })
 
-  if (!result.success) {
-    throw new AppError(400, result.message)
-  }
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
 
-  res.status(200).json(result)
-}),
+    res.status(200).json(result)
+  }),
 
-getStudentSubmissionsController: asyncHandler(async (req, res) => {
-  const studentId = req.user.id
-  const schoolId = req.user.school_id
+  getStudentSubmissionsController: asyncHandler(async (req, res) => {
+    const studentId = req.user.id
+    const schoolId = req.user.school_id
 
-  const { page = 1, limit = 10 } = req.query
+    const { page = 1, limit = 10 } = req.query
 
-  const result = await getStudentSubmissionsService({
-    studentId,
-    schoolId,
-    page: parseInt(page),
-    limit: parseInt(limit),
-  })
+    const result = await getStudentSubmissionsService({
+      studentId,
+      schoolId,
+      page: parseInt(page),
+      limit: parseInt(limit),
+    })
 
-  if (!result.success) {
-    throw new AppError(400, result.message)
-  }
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
 
-  res.status(200).json(result)
-}),
+    res.status(200).json(result)
+  }),
 }

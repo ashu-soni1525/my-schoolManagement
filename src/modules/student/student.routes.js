@@ -8,14 +8,14 @@ const {
   getAllStudents,
   submitAssignmentController,
   getAssignmentsForStudentController,
-  getStudentSubmissionsController
+  getStudentSubmissionsController,
 } = require('./student.controller')
 const { parseMultipartJSONFields } = require('../../utils/helpers.js')
 const { uploadSubmission, attachTempFilePath } = require('../../utils/cloudinary/docUpload.js')
 
 const { protectAdmin, authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
 
-const submissionDoc = ['assignmentId', 'classId', "sectionId",]
+const submissionDoc = ['assignmentId', 'classId', 'sectionId']
 router.post('/enroll', protectAdmin, enrollStudent)
 router.get(
   '/profile/:studentId?',
@@ -25,11 +25,11 @@ router.get(
 )
 
 router.get(
-  "/assignments",
-    authenticate,
+  '/assignments',
+  authenticate,
   authorizeRoles('STUDENT'),
-  getAssignmentsForStudentController,
-);
+  getAssignmentsForStudentController
+)
 router.get(
   '/my-submission',
   authenticate,

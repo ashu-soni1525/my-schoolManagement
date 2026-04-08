@@ -620,7 +620,7 @@ module.exports = {
     return profile
   },
 
-  submitAssignment: async (studentId, schoolId, assignmentId, classId,  sectionId,files) => {
+  submitAssignment: async (studentId, schoolId, assignmentId, classId, sectionId, files) => {
     try {
       // =========================
       // VALIDATION
@@ -719,7 +719,7 @@ module.exports = {
         assignmentId,
         studentId,
         classId,
-          sectionId,
+        sectionId,
         files: uploadedFiles,
       })
 
@@ -740,347 +740,342 @@ module.exports = {
       }
     }
   },
-//  getAssignmentsForStudent : async (
-//   studentId,
-//   schoolId,
-//   title,
-//   subjectId,
-//   page = 1,
-//   limit = 10
-// ) => {
-//   try {
-//     // =========================
-//     // VALIDATION
-//     // =========================
-//     if (!studentId) {
-//       return { success: false, message: 'STUDENT_ID_REQUIRED' }
-//     }
+  //  getAssignmentsForStudent : async (
+  //   studentId,
+  //   schoolId,
+  //   title,
+  //   subjectId,
+  //   page = 1,
+  //   limit = 10
+  // ) => {
+  //   try {
+  //     // =========================
+  //     // VALIDATION
+  //     // =========================
+  //     if (!studentId) {
+  //       return { success: false, message: 'STUDENT_ID_REQUIRED' }
+  //     }
 
-//     if (!schoolId) {
-//       return { success: false, message: 'SCHOOL_ID_REQUIRED' }
-//     }
+  //     if (!schoolId) {
+  //       return { success: false, message: 'SCHOOL_ID_REQUIRED' }
+  //     }
 
-//     // =========================
-//     // FIND ENROLLMENT
-//     // =========================
-//     const enrollment = await Enrollment.findOne({
-//       schoolId,
-//       studentId,
-//     }).select('classId sectionId')
-// console.log('Enrollment found:', enrollment)
-//     if (!enrollment) {
-//       return { success: false, message: 'ENROLLMENT_NOT_FOUND' }
-//     }
+  //     // =========================
+  //     // FIND ENROLLMENT
+  //     // =========================
+  //     const enrollment = await Enrollment.findOne({
+  //       schoolId,
+  //       studentId,
+  //     }).select('classId sectionId')
+  // console.log('Enrollment found:', enrollment)
+  //     if (!enrollment) {
+  //       return { success: false, message: 'ENROLLMENT_NOT_FOUND' }
+  //     }
 
-//     const { classId, sectionId } = enrollment
+  //     const { classId, sectionId } = enrollment
 
-//     // =========================
-//     // FILTER
-//     // =========================
-//     const filter = {
-//       schoolId,
-//       classId,
-//       sectionId,
-//     }
+  //     // =========================
+  //     // FILTER
+  //     // =========================
+  //     const filter = {
+  //       schoolId,
+  //       classId,
+  //       sectionId,
+  //     }
 
-//     if (title) {
-//       filter.title = { $regex: title, $options: 'i' }
-//     }
+  //     if (title) {
+  //       filter.title = { $regex: title, $options: 'i' }
+  //     }
 
-//     if (subjectId) {
-//       filter.subjectId = subjectId
-//     }
+  //     if (subjectId) {
+  //       filter.subjectId = subjectId
+  //     }
 
-//     const skip = (page - 1) * limit
+  //     const skip = (page - 1) * limit
 
-//     // =========================
-//     // FETCH ASSIGNMENTS
-//     // =========================
-//     const [assignments, total] = await Promise.all([
-//       Assignment.find(filter)
-//         .populate('subjectId', 'name')
-//         .populate('uploadedBy', 'firstName lastName')
-//         .sort({ createdAt: -1 })
-//         .skip(skip)
-//         .limit(limit),
+  //     // =========================
+  //     // FETCH ASSIGNMENTS
+  //     // =========================
+  //     const [assignments, total] = await Promise.all([
+  //       Assignment.find(filter)
+  //         .populate('subjectId', 'name')
+  //         .populate('uploadedBy', 'firstName lastName')
+  //         .sort({ createdAt: -1 })
+  //         .skip(skip)
+  //         .limit(limit),
 
-//       Assignment.countDocuments(filter),
-//     ])
-//     console.log('Assignments fetched:', assignments.length, 'Total:', total)
+  //       Assignment.countDocuments(filter),
+  //     ])
+  //     console.log('Assignments fetched:', assignments.length, 'Total:', total)
 
-//     // =========================
-//     // OPTIONAL: ADD SUBMISSION STATUS (ADVANCED)
-//     // =========================
-//     const submissions = await Submission.find({
-//       studentId,
-//       assignmentId: { $in: assignments.map((a) => a._id) },
-//     }).select('assignmentId status')
+  //     // =========================
+  //     // OPTIONAL: ADD SUBMISSION STATUS (ADVANCED)
+  //     // =========================
+  //     const submissions = await Submission.find({
+  //       studentId,
+  //       assignmentId: { $in: assignments.map((a) => a._id) },
+  //     }).select('assignmentId status')
 
-//     const submissionMap = {}
-//     submissions.forEach((s) => {
-//       submissionMap[s.assignmentId.toString()] = s.status
-//     })
+  //     const submissionMap = {}
+  //     submissions.forEach((s) => {
+  //       submissionMap[s.assignmentId.toString()] = s.status
+  //     })
 
-//     const enrichedAssignments = assignments.map((a) => ({
-//       ...a.toObject(),
-//       submissionStatus: submissionMap[a._id.toString()] || 'Pending',
-//     }))
+  //     const enrichedAssignments = assignments.map((a) => ({
+  //       ...a.toObject(),
+  //       submissionStatus: submissionMap[a._id.toString()] || 'Pending',
+  //     }))
 
-//     return {
-//       success: true,
-//       message: 'ASSIGNMENTS_FETCHED_SUCCESSFULLY',
-//       data: {
-//         assignments: enrichedAssignments,
-//         pagination: {
-//           total,
-//           page,
-//           limit,
-//           totalPages: Math.ceil(total / limit),
-//         },
-//       },
-//     }
-//   } catch (error) {
-//     console.error('❌ getAssignmentsForStudent Service Error:', error)
+  //     return {
+  //       success: true,
+  //       message: 'ASSIGNMENTS_FETCHED_SUCCESSFULLY',
+  //       data: {
+  //         assignments: enrichedAssignments,
+  //         pagination: {
+  //           total,
+  //           page,
+  //           limit,
+  //           totalPages: Math.ceil(total / limit),
+  //         },
+  //       },
+  //     }
+  //   } catch (error) {
+  //     console.error('❌ getAssignmentsForStudent Service Error:', error)
 
-//     return {
-//       success: false,
-//       message: 'FAILED_TO_FETCH_ASSIGNMENTS',
-//       data: { error: error.message },
-//     }
-//   }
-// }
+  //     return {
+  //       success: false,
+  //       message: 'FAILED_TO_FETCH_ASSIGNMENTS',
+  //       data: { error: error.message },
+  //     }
+  //   }
+  // }
 
- getAssignmentsForStudentService : async ({
-  studentId,
-  schoolId,
-  title,
-  subjectId,
-  page = 1,
-  limit = 10,
-}) => {
-  try {
-    console.log("Input Params:", { studentId, schoolId, title, subjectId, page, limit })
-    // =========================
-    // VALIDATION
-    // =========================
-    if (!studentId || !schoolId) {
-      return { success: false, message: 'STUDENT_OR_SCHOOL_ID_MISSING' }
-    }
+  getAssignmentsForStudentService: async ({
+    studentId,
+    schoolId,
+    title,
+    subjectId,
+    page = 1,
+    limit = 10,
+  }) => {
+    try {
+      console.log('Input Params:', { studentId, schoolId, title, subjectId, page, limit })
+      // =========================
+      // VALIDATION
+      // =========================
+      if (!studentId || !schoolId) {
+        return { success: false, message: 'STUDENT_OR_SCHOOL_ID_MISSING' }
+      }
 
-    // =========================
-    // CONVERT TO ObjectId (🔥 FIX)
-    // =========================
-    const studentObjId = new mongoose.Types.ObjectId(studentId)
-    const schoolObjId = new mongoose.Types.ObjectId(schoolId)
+      // =========================
+      // CONVERT TO ObjectId (🔥 FIX)
+      // =========================
+      const studentObjId = new mongoose.Types.ObjectId(studentId)
+      const schoolObjId = new mongoose.Types.ObjectId(schoolId)
 
-    // =========================
-    // FIND ENROLLMENT
-    // =========================
-    const enrollment = await Enrollment.findOne({
-      studentId: studentObjId,
-      schoolId: schoolObjId,
-    }).select('classId sectionId')
-console.log("Enrollment found:", enrollment)
-    if (!enrollment) {
-      return { success: false, message: 'ENROLLMENT_NOT_FOUND' }
-    }
+      // =========================
+      // FIND ENROLLMENT
+      // =========================
+      const enrollment = await Enrollment.findOne({
+        studentId: studentObjId,
+        schoolId: schoolObjId,
+      }).select('classId sectionId')
+      console.log('Enrollment found:', enrollment)
+      if (!enrollment) {
+        return { success: false, message: 'ENROLLMENT_NOT_FOUND' }
+      }
 
-    const classObjId = new mongoose.Types.ObjectId(enrollment.classId)
-    const sectionObjId = new mongoose.Types.ObjectId(enrollment.sectionId)
+      const classObjId = new mongoose.Types.ObjectId(enrollment.classId)
+      const sectionObjId = new mongoose.Types.ObjectId(enrollment.sectionId)
 
-    // =========================
-    // BUILD FILTER (🔥 STRICT MATCH)
-    // =========================
-    const filter = {
-      schoolId: schoolObjId,
-      classId: classObjId,
-      sectionId: sectionObjId,
-    }
+      // =========================
+      // BUILD FILTER (🔥 STRICT MATCH)
+      // =========================
+      const filter = {
+        schoolId: schoolObjId,
+        classId: classObjId,
+        sectionId: sectionObjId,
+      }
 
-    if (title) {
-      filter.title = { $regex: title, $options: 'i' }
-    }
+      if (title) {
+        filter.title = { $regex: title, $options: 'i' }
+      }
 
-    if (subjectId) {
-      filter.subjectId = new mongoose.Types.ObjectId(subjectId)
-    }
+      if (subjectId) {
+        filter.subjectId = new mongoose.Types.ObjectId(subjectId)
+      }
 
-    console.log("FINAL FILTER:", filter)
+      console.log('FINAL FILTER:', filter)
 
-    const skip = (page - 1) * limit
+      const skip = (page - 1) * limit
 
-    // =========================
-    // FETCH ASSIGNMENTS
-    // =========================
-    const [assignments, total] = await Promise.all([
-      Assignment.find(filter)
-        .populate('subjectId', 'name')
-        .populate('uploadedBy', 'firstName lastName')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+      // =========================
+      // FETCH ASSIGNMENTS
+      // =========================
+      const [assignments, total] = await Promise.all([
+        Assignment.find(filter)
+          .populate('subjectId', 'name')
+          .populate('uploadedBy', 'firstName lastName')
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .lean(),
 
-      Assignment.countDocuments(filter),
-    ])
+        Assignment.countDocuments(filter),
+      ])
 
-    console.log("Assignments found:", assignments.length)
+      console.log('Assignments found:', assignments.length)
 
-    // =========================
-    // HANDLE EMPTY DATA (🔥 IMPORTANT)
-    // =========================
-    if (!assignments.length) {
+      // =========================
+      // HANDLE EMPTY DATA (🔥 IMPORTANT)
+      // =========================
+      if (!assignments.length) {
+        return {
+          success: true,
+          message: 'NO_ASSIGNMENTS_FOUND_FOR_THIS_CLASS',
+          data: {
+            assignments: [],
+            pagination: {
+              total: 0,
+              page,
+              limit,
+              totalPages: 0,
+            },
+          },
+        }
+      }
+
+      // =========================
+      // SUBMISSION STATUS
+      // =========================
+      const submissions = await Submission.find({
+        studentId: studentObjId,
+        assignmentId: { $in: assignments.map((a) => a._id) },
+      }).select('assignmentId status')
+      console.log('Submissions found:', submissions.length)
+      const submissionMap = {}
+      submissions.forEach((s) => {
+        submissionMap[s.assignmentId.toString()] = s.status
+      })
+
+      const enrichedAssignments = assignments.map((a) => ({
+        ...a,
+        submissionStatus: submissionMap[a._id.toString()] || 'Pending',
+      }))
+
+      // =========================
+      // RESPONSE
+      // =========================
       return {
         success: true,
-        message: 'NO_ASSIGNMENTS_FOUND_FOR_THIS_CLASS',
+        message: 'ASSIGNMENTS_FETCHED_SUCCESSFULLY',
         data: {
-          assignments: [],
+          assignments: enrichedAssignments,
           pagination: {
-            total: 0,
+            total,
             page,
             limit,
-            totalPages: 0,
+            totalPages: Math.ceil(total / limit),
           },
         },
       }
+    } catch (error) {
+      console.error('❌ ERROR:', error)
+
+      return {
+        success: false,
+        message: 'FAILED_TO_FETCH_ASSIGNMENTS',
+        error: error.message,
+      }
     }
+  },
+  getStudentSubmissionsService: async ({ studentId, schoolId, page = 1, limit = 10 }) => {
+    try {
+      if (!studentId || !schoolId) {
+        return { success: false, message: 'STUDENT_OR_SCHOOL_ID_REQUIRED' }
+      }
 
-    // =========================
-    // SUBMISSION STATUS
-    // =========================
-    const submissions = await Submission.find({
-      studentId: studentObjId,
-      assignmentId: { $in: assignments.map((a) => a._id) },
-    }).select('assignmentId status')
-console.log("Submissions found:", submissions.length)
-    const submissionMap = {}
-    submissions.forEach((s) => {
-      submissionMap[s.assignmentId.toString()] = s.status
-    })
+      const studentObjId = new mongoose.Types.ObjectId(studentId)
+      const schoolObjId = new mongoose.Types.ObjectId(schoolId)
 
-    const enrichedAssignments = assignments.map((a) => ({
-      ...a,
-      submissionStatus: submissionMap[a._id.toString()] || 'Pending',
-    }))
+      const skip = (page - 1) * limit
 
-    // =========================
-    // RESPONSE
-    // =========================
-    return {
-      success: true,
-      message: 'ASSIGNMENTS_FETCHED_SUCCESSFULLY',
-      data: {
-        assignments: enrichedAssignments,
-        pagination: {
-          total,
-          page,
-          limit,
-          totalPages: Math.ceil(total / limit),
-        },
-      },
-    }
-  } catch (error) {
-    console.error('❌ ERROR:', error)
-
-    return {
-      success: false,
-      message: 'FAILED_TO_FETCH_ASSIGNMENTS',
-      error: error.message,
-    }
-  }
-},
-getStudentSubmissionsService: async ({
-  studentId,
-  schoolId,
-  page = 1,
-  limit = 10,
-}) => {
-  try {
-    if (!studentId || !schoolId) {
-      return { success: false, message: 'STUDENT_OR_SCHOOL_ID_REQUIRED' }
-    }
-
-    const studentObjId = new mongoose.Types.ObjectId(studentId)
-    const schoolObjId = new mongoose.Types.ObjectId(schoolId)
-
-    const skip = (page - 1) * limit
-
-    const submissions = await Submission.aggregate([
-      {
-        $match: {
-          studentId: studentObjId,
-          schoolId: schoolObjId,
-        },
-      },
-
-      // 🔥 JOIN ASSIGNMENT
-      {
-        $lookup: {
-          from: 'assignments',
-          localField: 'assignmentId',
-          foreignField: '_id',
-          as: 'assignmentData',
-        },
-      },
-      {
-        $unwind: {
-          path: '$assignmentData',
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-
-      // SORT + PAGINATION
-      { $sort: { createdAt: -1 } },
-      { $skip: skip },
-      { $limit: limit },
-
-      // FINAL RESPONSE
-      {
-        $project: {
-          files: 1,
-          status: 1,
-          reviewStatus: 1,
-          feedback: 1,
-          submittedAt: 1,
-          reviewedAt: 1,
-
-          // 🔥 ASSIGNMENT DATA
-          assignment: {
-            _id: '$assignmentData._id',
-            title: '$assignmentData.title',
-            description: '$assignmentData.description',
-            dueDate: '$assignmentData.dueDate',
+      const submissions = await Submission.aggregate([
+        {
+          $match: {
+            studentId: studentObjId,
+            schoolId: schoolObjId,
           },
         },
-      },
-    ])
 
-    const total = await Submission.countDocuments({
-      studentId: studentObjId,
-      schoolId: schoolObjId,
-    })
-
-    return {
-      success: true,
-      message: 'STUDENT_SUBMISSIONS_FETCHED',
-      data: {
-        submissions,
-        pagination: {
-          total,
-          page,
-          limit,
-          totalPages: Math.ceil(total / limit),
+        // 🔥 JOIN ASSIGNMENT
+        {
+          $lookup: {
+            from: 'assignments',
+            localField: 'assignmentId',
+            foreignField: '_id',
+            as: 'assignmentData',
+          },
         },
-      },
-    }
-  } catch (error) {
-    console.error('❌ ERROR:', error)
+        {
+          $unwind: {
+            path: '$assignmentData',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
 
-    return {
-      success: false,
-      message: 'FAILED_TO_FETCH_SUBMISSIONS',
-      error: error.message,
+        // SORT + PAGINATION
+        { $sort: { createdAt: -1 } },
+        { $skip: skip },
+        { $limit: limit },
+
+        // FINAL RESPONSE
+        {
+          $project: {
+            files: 1,
+            status: 1,
+            reviewStatus: 1,
+            feedback: 1,
+            submittedAt: 1,
+            reviewedAt: 1,
+
+            // 🔥 ASSIGNMENT DATA
+            assignment: {
+              _id: '$assignmentData._id',
+              title: '$assignmentData.title',
+              description: '$assignmentData.description',
+              dueDate: '$assignmentData.dueDate',
+            },
+          },
+        },
+      ])
+
+      const total = await Submission.countDocuments({
+        studentId: studentObjId,
+        schoolId: schoolObjId,
+      })
+
+      return {
+        success: true,
+        message: 'STUDENT_SUBMISSIONS_FETCHED',
+        data: {
+          submissions,
+          pagination: {
+            total,
+            page,
+            limit,
+            totalPages: Math.ceil(total / limit),
+          },
+        },
+      }
+    } catch (error) {
+      console.error('❌ ERROR:', error)
+
+      return {
+        success: false,
+        message: 'FAILED_TO_FETCH_SUBMISSIONS',
+        error: error.message,
+      }
     }
-  }
-},
+  },
 }

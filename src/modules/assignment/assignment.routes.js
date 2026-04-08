@@ -51,7 +51,7 @@ router.get(
   authenticate,
   authorizeRoles('TEACHER'),
   assignmentController.getTeacherSubmissions
-);
+)
 router.put(
   '/feedback/:submissionId',
   authenticate,

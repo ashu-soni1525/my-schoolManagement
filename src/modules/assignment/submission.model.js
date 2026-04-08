@@ -26,11 +26,11 @@ const submissionSchema = new mongoose.Schema(
       ref: 'Class',
       required: true,
     },
-sectionId: {
-  type: mongoose.Schema.Types.ObjectId,
-  ref: 'Section',
-  required: true,
-},
+    sectionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Section',
+      required: true,
+    },
     files: [
       {
         public_id: String,
