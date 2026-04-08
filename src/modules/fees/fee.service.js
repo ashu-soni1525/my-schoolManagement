@@ -2,6 +2,7 @@ const mongoose = require('mongoose')
 const { AppError } = require('../../utils/AppError')
 const ClassModel = require('../class/class.model.js')
 const FeeStructure = require('../fees/feeStructure.model.js')
+const StudentPayment = require('../../models/studentPayments.model.js');
 
 module.exports = {
   createFeeStructure: async (data, schoolId) => {
@@ -197,4 +198,29 @@ module.exports = {
 
     return feeStructure
   },
+
+  createStudentPayment: async (
+    schoolId,
+    studentId,
+    classId,
+    academicSession,
+    amount,
+    paymentMode,
+    remark
+  ) => {
+    try {
+      const createPayment = await StudentPayment.create({
+        schoolId,
+        studentId,
+        classId,
+        academicSession,
+        amount,
+        paymentMode,
+        remark
+      });
+      return createPayment;
+    } catch (error) {
+      throw error;
+    }
+  }
 }
