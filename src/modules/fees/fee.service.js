@@ -209,16 +209,54 @@ module.exports = {
     remark
   ) => {
     try {
+      const feeByClass = await FeeStructure.findOne({ schoolId, classId });
+
+      if (!feeByClass) {
+        throw new Error("Fee structure not found for this class");
+      }
+
+      const totalFee = feeByClass?.totalAmount || 0;
+
+      const paidData = await StudentPayment.aggregate([
+        {
+          $match: {
+            studentId: new mongoose.Types.ObjectId(studentId),
+            classId: new mongoose.Types.ObjectId(classId),
+            academicSession: new mongoose.Types.ObjectId(academicSession)
+          }
+        },
+        {
+          $group: {
+            _id: null,
+            totalPaid: { $sum: "$amount" }
+          }
+        }
+      ]);
+
+      const alreadyPaid = paidData[0]?.totalPaid || 0;
+
+      if (alreadyPaid + amount > totalFee) {
+        const err = new Error(
+          `Payment exceeds total fee. Remaining amount: ${totalFee - alreadyPaid}`
+        );
+        err.statusCode = 400;
+        err.isOperational = true;
+
+        throw err;
+      }
+
       const createPayment = await StudentPayment.create({
         schoolId,
         studentId,
         classId,
         academicSession,
         amount,
-        paymentMode,
-        remark
+        paymentMode: paymentMode?.toUpperCase(),
+        note: remark
       });
+
       return createPayment;
+
     } catch (error) {
       throw error;
     }
