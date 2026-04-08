@@ -10,6 +10,8 @@ const { getAllClassesPipeline } = require('../../utils/pipeline.js')
 const { uploadToCloudinary } = require('../../utils/cloudinary/upload')
 const Document = require('../commonDocumentModel/commonDocumentModel')
 const classModel = require('../class/class.model')
+const TeacherRegistrationTemp = require('../../utils/emailTemplates/TeacherRegistrationTemp.js')
+const { sendMail } = require('../../utils/mailer.js')
 // Generate random password
 const generatePassword = () => {
   const length = 12
@@ -144,7 +146,20 @@ const createStaffService = async (staffData, schoolId) => {
       ],
       { session }
     )
+ if (role.name === 'TEACHER') {
+       const html = TeacherRegistrationTemp({
+      teacherName: name,
+      // schoolName: school.name,
+      email: workEmail,
+      password: autoPassword,
+    })
 
+    await sendMail({
+      to: workEmail,
+      subject: 'Your Teacher Account Created',
+      html,
+    })
+    }
     await session.commitTransaction()
     session.endSession()
 
@@ -274,20 +289,18 @@ const getStaffByIdService = async (staffId, schoolId) => {
     }
   }
 }
-// // Update Staff
-// const updateStaffService = async (staffId, schoolId, updateData) => {
+// const getTeacherByIdService = async (teacherId, schoolId) => {
 //   try {
 
-//     const staff = await Staff.findOneAndUpdate(
-//       {
-//         _id: staffId,
-//         school_id: schoolId,
-//       },
-//       updateData,
-//       { new: true }
-//     )
-//       .populate('user_id', '_id')
-//     //   .populate('roleId', 'name')
+//     const staff = await Staff.findOne({
+//       user_id: teacherId,
+//       school_id: schoolId,
+//       is_deleted: false,
+//     })
+//       .populate('user_id', 'name email phone status')
+//       .populate('roleId', 'name')
+// //      .populate('classTeacherOf.classId', '_id name')
+// // .populate('classTeacherOf.section', '_id name')
 
 //     if (!staff) {
 //       return {
@@ -295,40 +308,28 @@ const getStaffByIdService = async (staffId, schoolId) => {
 //         message: 'Staff not found',
 //       }
 //     }
-// const userUpdateData = {}
-//     if (updateData.name) {
-//       userUpdateData.name = updateData.name
-//     }
-//     if (updateData.workEmail) {
-//       userUpdateData.email = updateData.workEmail
-//     }
-//     if (updateData.workPhone) {
-//       userUpdateData.phone = updateData.workPhone
-//     }
-//     if (updateData.status) {
-//       userUpdateData.status = updateData.status
-//     }
-//     const user = await userModel.findByIdAndUpdate(
-//       staff.user_id._id,
-//       userUpdateData,
-//       { new: true }
-//     )
-//     if (!user) {
-//       return {
-//         success: false,
-//         message: 'Associated user not found',
-//       }
-//     }
-// // staff.name = user.name
-// // staff.email = user.email
-// // staff.phone = user.phone
-// // staff.status = user.status
-// // await staff.save()
+
+//     const documents = await Document.findOne({
+//       school_id: schoolId,
+//       user_id: staff.user_id._id,
+//       roleId: staff.roleId._id,
+//     }).select('documents')
+
+//     const staffData = staff.toObject()
+
+//     staffData.documents = documents
+//       ? documents.documents
+//       : {
+//           aadhar_card: null,
+//           pan_card: null,
+//           certificates: [],
+//         }
+
 //     return {
 //       success: true,
-//       message: 'Staff updated successfully',
-//       data: staff,
+//       data: staffData,
 //     }
+
 //   } catch (error) {
 //     return {
 //       success: false,
@@ -336,6 +337,193 @@ const getStaffByIdService = async (staffId, schoolId) => {
 //     }
 //   }
 // }
+
+// const mongoose = require('mongoose')
+// const Staff = require('../models/Staff')
+
+const getTeacherByIdService = async (teacherId, schoolId) => {
+  try {
+
+    const data = await Staff.aggregate([
+
+      {
+        $match: {
+          user_id: new mongoose.Types.ObjectId(teacherId),
+          school_id: new mongoose.Types.ObjectId(schoolId),
+          is_deleted: false
+        }
+      },
+
+      // USER
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'user_id',
+          foreignField: '_id',
+          as: 'user'
+        }
+      },
+      { $unwind: '$user' },
+
+      // ROLE
+      {
+        $lookup: {
+          from: 'roles',
+          localField: 'roleId',
+          foreignField: '_id',
+          as: 'role'
+        }
+      },
+      { $unwind: '$role' },
+
+      // SUBJECTS
+      {
+        $lookup: {
+          from: 'subjects',
+          localField: 'subjects',
+          foreignField: '_id',
+          as: 'subjects'
+        }
+      },
+
+      // CLASS TEACHER OF (SECTION)
+      {
+        $lookup: {
+          from: 'sections',
+          let: { teacherId: '$user_id', schoolId: '$school_id' },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ['$classTeacherId', '$$teacherId'] },
+                    { $eq: ['$schoolId', '$$schoolId'] }
+                  ]
+                }
+              }
+            },
+
+            // CLASS
+            {
+              $lookup: {
+                from: 'classes',
+                localField: 'classId',
+                foreignField: '_id',
+                as: 'class'
+              }
+            },
+            { $unwind: '$class' },
+
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                class: {
+                  _id: '$class._id',
+                  name: '$class.name'
+                }
+              }
+            }
+
+          ],
+          as: 'classTeacherOf'
+        }
+      },
+
+      // DOCUMENTS
+      {
+        $lookup: {
+          from: 'documents',
+          let: {
+            userId: '$user_id',
+            roleId: '$roleId',
+            schoolId: '$school_id'
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ['$user_id', '$$userId'] },
+                    { $eq: ['$roleId', '$$roleId'] },
+                    { $eq: ['$school_id', '$$schoolId'] }
+                  ]
+                }
+              }
+            },
+            {
+              $project: { documents: 1 }
+            }
+          ],
+          as: 'documents'
+        }
+      },
+
+      {
+        $addFields: {
+          documents: {
+            $ifNull: [
+              { $arrayElemAt: ['$documents.documents', 0] },
+              {
+                aadhar_card: null,
+                pan_card: null,
+                certificates: []
+              }
+            ]
+          }
+        }
+      },
+
+      {
+        $project: {
+          employee_id: 1,
+          designation: 1,
+          department: 1,
+          qualification: 1,
+          experience: 1,
+          salary: 1,
+          contact: 1,
+          status: 1,
+          subjects: { _id: 1, name: 1 },
+          classTeacherOf: 1,
+          documents: 1,
+          user: {
+            _id: '$user._id',
+            name: '$user.name',
+            email: '$user.email',
+            phone: '$user.phone',
+            status: '$user.status'
+          },
+          role: {
+            _id: '$role._id',
+            name: '$role.name'
+          }
+        }
+      }
+
+    ])
+
+    if (!data.length) {
+      return {
+        success: false,
+        message: 'Staff not found'
+      }
+    }
+
+    return {
+      success: true,
+      data: data[0]
+    }
+
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message
+    }
+  }
+}
+
+// module.exports = { getTeacherByIdService }
 const updateStaffService = async (staffId, schoolId, updateData) => {
   try {
     const staff = await Staff.findOneAndUpdate(
@@ -732,6 +920,7 @@ module.exports = {
   deleteStaffService,
   uploadStaffDocumentService,
   getAllClasses,
+  getTeacherByIdService,        
   //   updateSalaryService,
   //   uploadDocumentsService,
   //   getStaffByEmployeeIdService,

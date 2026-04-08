@@ -8,6 +8,7 @@ const {
   getAllStudents,
   submitAssignmentController,
   getAssignmentsForStudentController,
+  getStudentSubjects,
 } = require('./student.controller')
 const { parseMultipartJSONFields } = require('../../utils/helpers.js')
 const { uploadSubmission, attachTempFilePath } = require('../../utils/cloudinary/docUpload.js')
@@ -22,7 +23,7 @@ router.post('/enroll', protectAdmin, enrollStudent)
 //   authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
 //   getProfile
 // )
-
+router.get('/subjects',authenticate, getStudentSubjects)
 router.get('/', authenticate, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAllStudents)
 
 //////////////------------ SUBMISSION------------------////////////////
@@ -45,7 +46,7 @@ router.get(
 
 router.get('/:studentId?', authenticate, getStudentById)
 router.get('profile/:studentId?', authenticate, getStudentById)
-
+// router.get('/subjects',authenticate, getStudentSubjects)
 // router.get(
 //   "/assignments/download/:assignmentId",
 //   studentController.downloadAssignment,
