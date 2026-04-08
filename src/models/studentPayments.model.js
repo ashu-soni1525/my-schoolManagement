@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('mongoose')
 
 const studentPaymentSchema = new mongoose.Schema(
   {
@@ -11,36 +11,36 @@ const studentPaymentSchema = new mongoose.Schema(
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'StudentDetails',
-      required: true
+      required: true,
     },
 
     classId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Class',
-      required: true
+      required: true,
     },
 
     academicSession: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,
       trim: true,
-      ref: 'AcademicSession'
+      ref: 'AcademicSession',
     },
 
     amount: {
       type: Number,
-      required: true
+      required: true,
     },
 
     paymentMode: {
       type: String,
       enum: ['CASH', 'ONLINE', 'UPI'],
-      default: 'CASH'
+      default: 'CASH',
     },
 
     paymentDate: {
       type: Date,
-      default: Date.now
+      default: Date.now,
     },
 
     status: {
@@ -50,11 +50,10 @@ const studentPaymentSchema = new mongoose.Schema(
     },
 
     remark: {
-      type: String
-    }
-
+      type: String,
+    },
   },
   { timestamps: true, versionKey: false }
-);
+)
 
-module.exports = mongoose.model('StudentPayment', studentPaymentSchema);
+module.exports = mongoose.model('StudentPayment', studentPaymentSchema)

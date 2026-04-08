@@ -70,8 +70,8 @@ const feeController = {
 
   createStudentPayment: asyncHandler(async (req, res) => {
     try {
-      const schoolId = req.user.school_id;
-      const { studentId, classId, academicSession, amount, paymentMode, remark } = req.body;
+      const schoolId = req.user.school_id
+      const { studentId, classId, academicSession, amount, paymentMode, remark } = req.body
 
       const data = await feeService.createStudentPayment(
         schoolId,
@@ -81,18 +81,18 @@ const feeController = {
         amount,
         paymentMode,
         remark
-      );
+      )
 
       res.status(201).json({
         status: true,
-        message: "Student payment created successfully",
-        result: data
+        message: 'Student payment created successfully',
+        result: data,
       })
     } catch (error) {
-      console.log("Error in controller", error.message);
-      throw error;
+      console.log('Error in controller', error.message)
+      throw error
     }
-  })
+  }),
 }
 
 module.exports = feeController

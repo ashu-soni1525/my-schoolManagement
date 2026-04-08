@@ -9,7 +9,7 @@ const User = require('../user/user.model.js')
 const roleModel = require('../user/role.model.js')
 const Staff = require('../staff/staff.model.js')
 const classSubjectModel = require('../class/teacher.class.sub.model.js')
-const Enrollment = require('../../modules/student/enrollment.model.js');
+const Enrollment = require('../../modules/student/enrollment.model.js')
 
 const adminClassService = {
   addClass: async (classData, schoolId) => {
@@ -1230,37 +1230,32 @@ const adminClassService = {
 
   getStudents: async (schoolId, className, section) => {
     try {
-      const filter = { schoolId };
+      const filter = { schoolId }
 
       const [classData, sectionData] = await Promise.all([
-        className
-          ? Class.findOne({ name: className, schoolId }).select("_id")
-          : null,
-        section
-          ? Section.findOne({ name: section, schoolId }).select("_id")
-          : null
-      ]);
+        className ? Class.findOne({ name: className, schoolId }).select('_id') : null,
+        section ? Section.findOne({ name: section, schoolId }).select('_id') : null,
+      ])
 
       if (className) {
-        if (!classData) return [];
-        filter.classId = classData._id;
+        if (!classData) return []
+        filter.classId = classData._id
       }
 
       if (section) {
-        if (!sectionData) return [];
-        filter.sectionId = sectionData._id;
+        if (!sectionData) return []
+        filter.sectionId = sectionData._id
       }
 
       const studentData = await Enrollment.find(filter)
-        .populate("classId", "name")
-        .populate("sectionId", "name")
-        .populate("studentId", "firstName lastName")
-        .lean();
+        .populate('classId', 'name')
+        .populate('sectionId', 'name')
+        .populate('studentId', 'firstName lastName')
+        .lean()
 
-      return studentData;
-
+      return studentData
     } catch (error) {
-      throw error;
+      throw error
     }
   },
 
@@ -1269,59 +1264,59 @@ const adminClassService = {
       const data = await Enrollment.aggregate([
         {
           $match: {
-            _id: new mongoose.Types.ObjectId(id)
-          }
+            _id: new mongoose.Types.ObjectId(id),
+          },
         },
         {
           $lookup: {
-            from: "studentdetails",
-            localField: "studentId",
-            foreignField: "_id",
-            as: "studentId"
-          }
+            from: 'studentdetails',
+            localField: 'studentId',
+            foreignField: '_id',
+            as: 'studentId',
+          },
         },
         {
-          $unwind: "$studentId"
-        },
-        {
-          $lookup: {
-            from: "feestructures",
-            localField: "classId",
-            foreignField: "classId",
-            as: "feestructure"
-          }
-        },
-        {
-          $unwind: "$feestructure"
+          $unwind: '$studentId',
         },
         {
           $lookup: {
-            from: "classes",
-            localField: "classId",
-            foreignField: "_id",
-            as: "classId"
-          }
+            from: 'feestructures',
+            localField: 'classId',
+            foreignField: 'classId',
+            as: 'feestructure',
+          },
         },
         {
-          $unwind: "$classId"
+          $unwind: '$feestructure',
         },
         {
           $lookup: {
-            from: "sections",
-            localField: "sectionId",
-            foreignField: "_id",
-            as: "sectionId"
-          }
+            from: 'classes',
+            localField: 'classId',
+            foreignField: '_id',
+            as: 'classId',
+          },
         },
         {
-          $unwind: "$sectionId"
-        }
+          $unwind: '$classId',
+        },
+        {
+          $lookup: {
+            from: 'sections',
+            localField: 'sectionId',
+            foreignField: '_id',
+            as: 'sectionId',
+          },
+        },
+        {
+          $unwind: '$sectionId',
+        },
       ])
-      return data;
+      return data
     } catch (error) {
-      throw error;
+      throw error
     }
-  }
+  },
 }
 
 module.exports = adminClassService

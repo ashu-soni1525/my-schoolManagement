@@ -532,35 +532,35 @@ const adminClassController = {
 
   getStudentData: asyncHandler(async (req, res) => {
     try {
-      const schoolId = req.user.school_id;
-      const { className, section } = req.query;
-      const result = await adminClassService.getStudents(schoolId, className, section);
+      const schoolId = req.user.school_id
+      const { className, section } = req.query
+      const result = await adminClassService.getStudents(schoolId, className, section)
 
       res.status(200).json({
         status: true,
-        message: "Student fetch successfully",
-        result
+        message: 'Student fetch successfully',
+        result,
       })
     } catch (error) {
-      console.log("Error", error.message)
-      throw new Error("Error coming in Controller");
+      console.log('Error', error.message)
+      throw new Error('Error coming in Controller')
     }
   }),
 
   getStudentDetails: asyncHandler(async (req, res) => {
     try {
-      const { id } = req.params;
+      const { id } = req.params
       const result = await adminClassService.getStudentDetails(id)
 
       res.status(200).json({
         status: true,
-        message: "Student details fetch successfully",
-        result
+        message: 'Student details fetch successfully',
+        result,
       })
     } catch (error) {
-      console.log("Error", error.message)
-      throw new Error("Error coming in Controller");
+      console.log('Error', error.message)
+      throw new Error('Error coming in Controller')
     }
-  })
+  }),
 }
 module.exports = adminClassController

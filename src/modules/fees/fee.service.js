@@ -2,7 +2,7 @@ const mongoose = require('mongoose')
 const { AppError } = require('../../utils/AppError')
 const ClassModel = require('../class/class.model.js')
 const FeeStructure = require('../fees/feeStructure.model.js')
-const StudentPayment = require('../../models/studentPayments.model.js');
+const StudentPayment = require('../../models/studentPayments.model.js')
 
 module.exports = {
   createFeeStructure: async (data, schoolId) => {
@@ -209,40 +209,40 @@ module.exports = {
     remark
   ) => {
     try {
-      const feeByClass = await FeeStructure.findOne({ schoolId, classId });
+      const feeByClass = await FeeStructure.findOne({ schoolId, classId })
 
       if (!feeByClass) {
-        throw new Error("Fee structure not found for this class");
+        throw new Error('Fee structure not found for this class')
       }
 
-      const totalFee = feeByClass?.totalAmount || 0;
+      const totalFee = feeByClass?.totalAmount || 0
 
       const paidData = await StudentPayment.aggregate([
         {
           $match: {
             studentId: new mongoose.Types.ObjectId(studentId),
             classId: new mongoose.Types.ObjectId(classId),
-            academicSession: new mongoose.Types.ObjectId(academicSession)
-          }
+            academicSession: new mongoose.Types.ObjectId(academicSession),
+          },
         },
         {
           $group: {
             _id: null,
-            totalPaid: { $sum: "$amount" }
-          }
-        }
-      ]);
+            totalPaid: { $sum: '$amount' },
+          },
+        },
+      ])
 
-      const alreadyPaid = paidData[0]?.totalPaid || 0;
+      const alreadyPaid = paidData[0]?.totalPaid || 0
 
       if (alreadyPaid + amount > totalFee) {
         const err = new Error(
           `Payment exceeds total fee. Remaining amount: ${totalFee - alreadyPaid}`
-        );
-        err.statusCode = 400;
-        err.isOperational = true;
+        )
+        err.statusCode = 400
+        err.isOperational = true
 
-        throw err;
+        throw err
       }
 
       const createPayment = await StudentPayment.create({
@@ -252,13 +252,12 @@ module.exports = {
         academicSession,
         amount,
         paymentMode: paymentMode?.toUpperCase(),
-        note: remark
-      });
+        note: remark,
+      })
 
-      return createPayment;
-
+      return createPayment
     } catch (error) {
-      throw error;
+      throw error
     }
-  }
+  },
 }
