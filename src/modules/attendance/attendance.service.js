@@ -4,8 +4,11 @@ const StudentDetails = require('../student/studentDetails.model')
 const User = require('../user/user.model')
 const Holiday = require('../holidays/holiday.model')
 const Role = require('../user/role.model')
+const Timetable = require('../timetable/timetable.model')
 const AcademicSession = require('../academic_session/academic_session.model')
 const { canAccessTeacherAttendance } = require('../../acf/teacher')
+const Class = require('../class/class.model')
+const Section = require('../class/section.model')
 
 // Helper: get all students in a class-section
 const getStudentsInClassSection = async (schoolId, classId, sectionId, academicSessionId) => {
@@ -65,29 +68,71 @@ module.exports = {
     const attendanceDate = new Date()
     const targetDate = new Date(attendanceDate.setHours(0, 0, 0, 0))
 
-    const { classId, sectionId, teacherId, studentEntries, isHolidayOverride = false } = data
+    let { classId, sectionId, studentEntries, isHolidayOverride = false } = data
 
-    // ─── Validation ──────────────────────────────────────────
-    if (!classId || !sectionId || !studentEntries || !studentEntries.length) {
-      throw new AppError(400, 'classId, sectionId, and studentEntries are required')
+    if (!studentEntries || !studentEntries.length) {
+      throw new AppError(400, 'studentEntries are required')
     }
-    if (!teacherId) {
-      throw new AppError(400, 'teacherId is required')
-    }
+
+    // Get active academic session
+    const activeSession = await getActiveAcademicSession(schoolId, targetDate)
+    const academicSessionId = activeSession._id
 
     // Validate teacher
     const teacherRoleId = await getTeacherRoleId()
     const teacher = await User.findOne({
-      _id: teacherId,
+      _id: markedBy,
       school_id: schoolId,
       roleId: teacherRoleId,
       status: 'active',
     }).lean()
-    if (!teacher) {
-      throw new AppError(403, 'Teacher not found or not authorized in this school')
+    if (!teacher) throw new AppError(403, 'Teacher not found or not authorized')
+
+    // ─── Auto‑resolve for class teacher ─────────────────────────
+    if (!classId || !sectionId) {
+      // Teacher is not providing class/section → must be class teacher
+      const section = await Section.findOne({ schoolId, classTeacherId: markedBy })
+      if (!section) {
+        throw new AppError(
+          400,
+          'You are not a class teacher. Please provide classId and sectionId.'
+        )
+      }
+      classId = section.classId
+      sectionId = section._id
+
+      // Verify timetable exists for this teacher in that section (optional but recommended)
+      const timetableExists = await Timetable.findOne({
+        schoolId,
+        academicSessionId,
+        classId,
+        sectionId,
+        'entries.teacherId': markedBy,
+      })
+      if (!timetableExists) {
+        throw new AppError(403, 'You are not assigned to teach this section.')
+      }
+    } else {
+      // Teacher provided class/section → verify through timetable
+      const timetableExists = await Timetable.findOne({
+        schoolId,
+        academicSessionId,
+        classId,
+        sectionId,
+        entries: { $elemMatch: { teacherId: markedBy } },
+      })
+      if (!timetableExists) {
+        throw new AppError(403, 'You are not authorized to mark attendance for this class/section.')
+      }
     }
 
-    // ✅ Validate all students exist in this school (StudentDetails must exist)
+    // Validate class & section exist
+    const classDoc = await Class.findOne({ _id: classId, schoolId })
+    if (!classDoc) throw new AppError(404, 'Class not found')
+    const sectionDoc = await Section.findOne({ _id: sectionId, schoolId, classId })
+    if (!sectionDoc) throw new AppError(404, 'Section not found or not linked to class')
+
+    // Validate students belong to school
     const studentIds = studentEntries.map((entry) => entry.studentId)
     const existingStudents = await StudentDetails.find({
       userId: { $in: studentIds },
@@ -101,11 +146,7 @@ module.exports = {
       throw new AppError(400, `Student(s) not found: ${missingStudentIds.join(', ')}`)
     }
 
-    // Auto‑fetch active academic session
-    const activeSession = await getActiveAcademicSession(schoolId, targetDate)
-    const academicSessionId = activeSession._id
-
-    // Check holiday
+    // Holiday check
     const holiday = await isHoliday(schoolId, targetDate)
     if (holiday && !isHolidayOverride) {
       throw new AppError(400, 'Cannot mark attendance on a holiday. Use override if needed.')
@@ -119,7 +160,7 @@ module.exports = {
       academicSessionId,
       classId,
       sectionId,
-      markedBy: teacherId,
+      markedBy,
     })
 
     if (!attendance) {
@@ -130,13 +171,12 @@ module.exports = {
         academicSessionId,
         classId,
         sectionId,
-        markedBy: teacherId,
+        markedBy,
         studentEntries: [],
         isHolidayOverride,
       })
     }
 
-    // Update or add entries
     for (const entry of studentEntries) {
       const existingIndex = attendance.studentEntries.findIndex(
         (e) => e.studentId.toString() === entry.studentId

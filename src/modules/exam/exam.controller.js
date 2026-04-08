@@ -160,4 +160,23 @@ module.exports = {
       pagination: data.pagination,
     })
   }),
+  getExamTimetable: asyncHandler(async (req, res) => {
+    try {
+      const { examId } = req.params
+      const schoolId = req.user.school_id
+
+      const result = await examService.getExamTimetableService(examId, schoolId)
+
+      if (!result.success) {
+        return res.status(400).send(result)
+      }
+
+      return res.status(200).send(result)
+    } catch (error) {
+      return res.status(500).send({
+        success: false,
+        message: error.message,
+      })
+    }
+  }),
 }

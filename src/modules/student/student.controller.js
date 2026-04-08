@@ -6,6 +6,9 @@ const {
   getAllStudents,
   submitAssignment,
   getAssignmentsForStudent,
+  getStudentSubjects,
+  getAssignmentsForStudentService,
+  getStudentSubmissionsService,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -86,54 +89,17 @@ module.exports = {
 
   submitAssignmentController: asyncHandler(async (req, res) => {
     const studentId = req.user.id
-    console.log('Student ID from token:', studentId)
     const schoolId = req.user.school_id
-    const { assignmentId, classId } = req.body
-    console.log('Received submission data:', {
+    const { assignmentId, classId, sectionId } = req.body
+    const files = req.files?.length ? req.files : req.file ? [req.file] : []
+
+    const result = await submitAssignment(
       studentId,
       schoolId,
       assignmentId,
       classId,
-      files: req.files,
-    })
-    const files = req.files?.length ? req.files : req.file ? [req.file] : []
-
-    const result = await submitAssignment(studentId, schoolId, assignmentId, classId, files)
-
-    if (!result.success) {
-      throw new AppError(400, result.message)
-    }
-
-    res.status(200).json(result)
-  }),
-  getAssignmentsForStudentController: asyncHandler(async (req, res) => {
-    const schoolId = req.user.school_id
-
-    if (!schoolId) {
-      throw new AppError(400, 'SCHOOL_CONTEXT_MISSING')
-    }
-
-    // ✅ Resolve actual student (IMPORTANT FIX)
-    const studentDetail = await StudentDetails.findOne({
-      userId: req.user.id,
-      schoolId,
-    }).select('_id')
-
-    if (!studentDetail) {
-      throw new AppError(404, 'STUDENT_NOT_FOUND')
-    }
-
-    const studentId = studentDetail._id
-
-    const { title, subjectId, page = 1, limit = 10 } = req.query
-
-    const result = await getAssignmentsForStudent(
-      studentId,
-      schoolId,
-      title,
-      subjectId,
-      parseInt(page),
-      parseInt(limit)
+      sectionId,
+      files
     )
 
     if (!result.success) {
@@ -142,4 +108,97 @@ module.exports = {
 
     res.status(200).json(result)
   }),
+  //   getAssignmentsForStudentController: asyncHandler(async (req, res) => {
+  //   const studentId = req.user.id
+  //     const schoolId = req.user.school_id
+  //     console.log('Fetching assignments for student:', studentId, 'in school:', schoolId)
+  //   const { title, subjectId, page = 1, limit = 10 } = req.query
+  //   const result = await getAssignmentsForStudent(
+  //     studentId,
+  //     schoolId,
+  //     title,
+  //     subjectId,
+  //     parseInt(page),
+  //     parseInt(limit)
+  //   )
+
+  //   if (!result.success) {
+  //     throw new AppError(400, result.message)
+  //   }
+
+  //   res.status(200).json(result)
+  // })
+  getAssignmentsForStudentController: asyncHandler(async (req, res) => {
+    const studentId = req.user.id
+    console.log('Fetching assignments for student:', studentId)
+    const schoolId = req.user.school_id
+    console.log('School ID from token:', schoolId)
+    const { title, subjectId, page = 1, limit = 10 } = req.query
+
+    const result = await getAssignmentsForStudentService({
+      studentId,
+      schoolId,
+      title,
+      subjectId,
+      page: parseInt(page),
+      limit: parseInt(limit),
+    })
+
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
+
+    res.status(200).json(result)
+  }),
+
+  getStudentSubmissionsController: asyncHandler(async (req, res) => {
+    const studentId = req.user.id
+    const schoolId = req.user.school_id
+
+    const { page = 1, limit = 10 } = req.query
+
+    const result = await getStudentSubmissionsService({
+      studentId,
+      schoolId,
+      page: parseInt(page),
+      limit: parseInt(limit),
+    })
+
+    if (!result.success) {
+      throw new AppError(400, result.message)
+    }
+
+    res.status(200).json(result)
+  }),
+  getStudentSubjects: async (req, res) => {
+    try {
+      const { studentId } = req.query
+      const schoolId = req.user.school_id
+
+      if (!studentId) {
+        return res.status(400).json({
+          success: false,
+          message: 'studentId are required',
+        })
+      }
+
+      const subjects = await getStudentSubjects({
+        studentId,
+        schoolId,
+        // sessionId
+      })
+
+      return res.status(200).json({
+        success: true,
+        data: subjects,
+      })
+    } catch (error) {
+      console.error(error)
+
+      return res.status(error.statusCode || 500).json({
+        success: false,
+        message: error.message,
+      })
+    }
+  },
 }

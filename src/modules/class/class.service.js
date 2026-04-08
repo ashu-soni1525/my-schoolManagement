@@ -9,6 +9,8 @@ const User = require('../user/user.model.js')
 const roleModel = require('../user/role.model.js')
 const Staff = require('../staff/staff.model.js')
 const classSubjectModel = require('../class/teacher.class.sub.model.js')
+const Enrollment = require('../../modules/student/enrollment.model.js')
+
 const adminClassService = {
   addClass: async (classData, schoolId) => {
     try {
@@ -662,17 +664,17 @@ const adminClassService = {
   updateSubjectsOfClass: async (classId, subjectIds, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(classId)) {
-        return { success: false, message: 'INVALID_CLASS_ID' }
+        return { success: false, message: 'Invalid class id' }
       }
 
       if (!Array.isArray(subjectIds) || subjectIds.length === 0) {
-        return { success: false, message: 'SUBJECT_IDS_REQUIRED' }
+        return { success: false, message: 'Subject ids are required' }
       }
 
       const existingClass = await Class.findOne({ _id: classId, schoolId })
 
       if (!existingClass) {
-        return { success: false, message: 'CLASS_NOT_FOUND' }
+        return { success: false, message: 'Class not found' }
       }
 
       const validSubjectIds = subjectIds.filter((id) => mongoose.Types.ObjectId.isValid(id))
@@ -685,7 +687,7 @@ const adminClassService = {
       if (subjects.length !== validSubjectIds.length) {
         return {
           success: false,
-          message: 'ONE_OR_MORE_SUBJECTS_NOT_FOUND',
+          message: 'One or more subjects not found',
         }
       }
 
@@ -697,7 +699,7 @@ const adminClassService = {
 
       return {
         success: true,
-        message: 'CLASS_SUBJECTS_UPDATED_SUCCESSFULLY',
+        message: 'Class subjects updated successfully',
         data: updatedClass,
       }
     } catch (error) {
@@ -705,7 +707,7 @@ const adminClassService = {
 
       return {
         success: false,
-        message: 'UPDATE_CLASS_SUBJECTS_FAILED',
+        message: 'Failed to update class subjects',
       }
     }
   },
@@ -713,47 +715,47 @@ const adminClassService = {
   getSubjectsOfClass: async (classId, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(classId)) {
-        return { success: false, message: 'INVALID_CLASS_ID' }
+        return { success: false, message: 'Invalid class id' }
       }
 
       const existingClass = await Class.findOne({ _id: classId, schoolId }).populate('subjects')
 
       if (!existingClass) {
-        return { success: false, message: 'CLASS_NOT_FOUND' }
+        return { success: false, message: 'Class not found.' }
       }
 
       return {
         success: true,
-        message: 'CLASS_SUBJECTS_FETCHED_SUCCESSFULLY',
+        message: ' Class subjects fetched successfully',
         data: existingClass.subjects,
       }
     } catch (error) {
       console.log(error)
 
-      return { success: false, message: 'FETCH_CLASS_SUBJECTS_FAILED' }
+      return { success: false, message: 'Failed to fetch class subjects.' }
     }
   },
 
   removeSubjectsFromClass: async (classId, subjectIds, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(classId)) {
-        return { success: false, message: 'INVALID_CLASS_ID' }
+        return { success: false, message: 'Invalid class id.' }
       }
 
       if (!Array.isArray(subjectIds) || subjectIds.length === 0) {
-        return { success: false, message: 'SUBJECT_IDS_REQUIRED' }
+        return { success: false, message: 'Invalid subject ids.' }
       }
 
       const existingClass = await Class.findOne({ _id: classId, schoolId })
 
       if (!existingClass) {
-        return { success: false, message: 'CLASS_NOT_FOUND' }
+        return { success: false, message: 'Class not found.' }
       }
 
       const validSubjectIds = subjectIds.filter((id) => mongoose.Types.ObjectId.isValid(id))
 
       if (validSubjectIds.length === 0) {
-        return { success: false, message: 'INVALID_SUBJECT_IDS' }
+        return { success: false, message: 'Invalid subject ids.' }
       }
 
       const updatedClass = await Class.findByIdAndUpdate(
@@ -768,7 +770,7 @@ const adminClassService = {
 
       return {
         success: true,
-        message: 'SUBJECTS_REMOVED_FROM_CLASS_SUCCESSFULLY',
+        message: 'Subjects removed from class successfully',
         data: updatedClass,
       }
     } catch (error) {
@@ -776,14 +778,14 @@ const adminClassService = {
 
       return {
         success: false,
-        message: 'REMOVE_SUBJECTS_FROM_CLASS_FAILED',
+        message: 'Failed to remove subjects from class',
       }
     }
   },
   toggleSubjectStatus: async (subjectId, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(subjectId)) {
-        return { success: false, message: 'SUBJECT_ID_NOT_VALID' }
+        return { success: false, message: 'Subject id is not valid' }
       }
 
       const subject = await Subject.findOne({
@@ -792,7 +794,7 @@ const adminClassService = {
       })
 
       if (!subject) {
-        return { success: false, message: 'SUBJECT_NOT_FOUND' }
+        return { success: false, message: 'Subject not found' }
       }
 
       // ✅ TOGGLE STRING STATUS
@@ -802,7 +804,7 @@ const adminClassService = {
 
       return {
         success: true,
-        message: `SUBJECT_${subject.status.toUpperCase()}`,
+        message: `Subject ${subject.status.toLowerCase()}`,
         data: subject,
       }
     } catch (error) {
@@ -810,7 +812,7 @@ const adminClassService = {
 
       return {
         success: false,
-        message: 'TOGGLE_SUBJECT_STATUS_FAILED',
+        message: 'Failed to toggle subject status',
       }
     }
   },
@@ -818,15 +820,15 @@ const adminClassService = {
   assignClassTeacher: async (userId, classId, sectionId, schoolId) => {
     try {
       if (!mongoose.Types.ObjectId.isValid(userId)) {
-        return { success: false, message: 'INVALID_USER_ID' }
+        return { success: false, message: 'Invalid user id.' }
       }
 
       if (!mongoose.Types.ObjectId.isValid(classId)) {
-        return { success: false, message: 'INVALID_CLASS_ID' }
+        return { success: false, message: 'Invalid class id.' }
       }
 
       if (!mongoose.Types.ObjectId.isValid(sectionId)) {
-        return { success: false, message: 'INVALID_SECTION_ID' }
+        return { success: false, message: 'Invalid section id.' }
       }
 
       const section = await Section.findOne({
@@ -836,12 +838,12 @@ const adminClassService = {
       })
 
       if (!section) {
-        return { success: false, message: 'SECTION_NOT_FOUND_IN_THIS_CLASS' }
+        return { success: false, message: 'Section not found in this class.' }
       }
 
       const user = await User.findById(userId)
       if (!user) {
-        return { success: false, message: 'USER_NOT_FOUND' }
+        return { success: false, message: 'User not found' }
       }
 
       const existing = await Section.findOne({
@@ -851,7 +853,7 @@ const adminClassService = {
       if (existing) {
         return {
           success: false,
-          message: 'TEACHER_ALREADY_ASSIGNED_TO_ANOTHER_SECTION',
+          message: 'Teacher already assigned to another section',
         }
       }
 
@@ -860,7 +862,7 @@ const adminClassService = {
 
       return {
         success: true,
-        message: 'CLASS_TEACHER_ASSIGNED_SUCCESSFULLY',
+        message: 'Class teacher assigned successfully',
         data: section,
       }
     } catch (error) {
@@ -868,7 +870,7 @@ const adminClassService = {
 
       return {
         success: false,
-        message: 'ASSIGN_CLASS_TEACHER_FAILED',
+        message: 'Failed to assign class teacher',
       }
     }
   },
@@ -1032,7 +1034,7 @@ const adminClassService = {
         return {
           data: [],
           pagination: {},
-          message: 'TEACHER_ROLE_NOT_FOUND',
+          message: 'Teacher role not found',
         }
       }
 
@@ -1223,6 +1225,96 @@ const adminClassService = {
         success: false,
         message: error.message || 'ASSIGNMENT_FAILED',
       }
+    }
+  },
+
+  getStudents: async (schoolId, className, section) => {
+    try {
+      const filter = { schoolId }
+
+      const [classData, sectionData] = await Promise.all([
+        className ? Class.findOne({ name: className, schoolId }).select('_id') : null,
+        section ? Section.findOne({ name: section, schoolId }).select('_id') : null,
+      ])
+
+      if (className) {
+        if (!classData) return []
+        filter.classId = classData._id
+      }
+
+      if (section) {
+        if (!sectionData) return []
+        filter.sectionId = sectionData._id
+      }
+
+      const studentData = await Enrollment.find(filter)
+        .populate('classId', 'name')
+        .populate('sectionId', 'name')
+        .populate('studentId', 'firstName lastName')
+        .lean()
+
+      return studentData
+    } catch (error) {
+      throw error
+    }
+  },
+
+  getStudentDetails: async (id) => {
+    try {
+      const data = await Enrollment.aggregate([
+        {
+          $match: {
+            _id: new mongoose.Types.ObjectId(id),
+          },
+        },
+        {
+          $lookup: {
+            from: 'studentdetails',
+            localField: 'studentId',
+            foreignField: '_id',
+            as: 'studentId',
+          },
+        },
+        {
+          $unwind: '$studentId',
+        },
+        {
+          $lookup: {
+            from: 'feestructures',
+            localField: 'classId',
+            foreignField: 'classId',
+            as: 'feestructure',
+          },
+        },
+        {
+          $unwind: '$feestructure',
+        },
+        {
+          $lookup: {
+            from: 'classes',
+            localField: 'classId',
+            foreignField: '_id',
+            as: 'classId',
+          },
+        },
+        {
+          $unwind: '$classId',
+        },
+        {
+          $lookup: {
+            from: 'sections',
+            localField: 'sectionId',
+            foreignField: '_id',
+            as: 'sectionId',
+          },
+        },
+        {
+          $unwind: '$sectionId',
+        },
+      ])
+      return data
+    } catch (error) {
+      throw error
     }
   },
 }

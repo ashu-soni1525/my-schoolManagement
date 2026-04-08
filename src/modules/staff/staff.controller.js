@@ -14,6 +14,8 @@ const {
   changeStaffPasswordService,
   uploadStaffDocumentService,
   getAllClasses,
+  getTeacherByIdService,
+  getTeacherSubmission,
 } = require('./staff.service')
 
 // Create Staff
@@ -111,7 +113,28 @@ const getStaffById = async (req, res) => {
     })
   }
 }
+const getTeacherById = async (req, res) => {
+  try {
+    // console.log(req.user, 'req.user in getTeacherById controller')
+    const teacherId = req.user.id
+    const schoolId = req.user.school_id
 
+    const result = await getTeacherByIdService(teacherId, schoolId)
+    if (!result.success) {
+      return res.status(404).send({
+        success: false,
+        message: 'Staff not found',
+      })
+    }
+
+    return res.status(200).send(result)
+  } catch (error) {
+    return res.status(404).send({
+      success: false,
+      message: error.message || 'Staff not found',
+    })
+  }
+}
 // // Update Staff
 const updateStaff = async (req, res) => {
   try {
@@ -227,10 +250,7 @@ const uploadStaffDocument = async (req, res) => {
   }
 }
 const getAllClassesController = asyncHandler(async (req, res) => {
-  console.log('schoolId')
-
   const schoolId = req.user.school_id
-  console.log(schoolId, 'schoolId')
   const page = parseInt(req.query.page) || 1
   const limit = parseInt(req.query.limit) || 10
   const name = req.query.name || ''
@@ -308,7 +328,23 @@ const getAllClassesController = asyncHandler(async (req, res) => {
 //       message: error.message,
 //     })
 //   }}
+const getTeacherSubmissions = asyncHandler(async (req, res) => {
+  const teacherId = req.user.id
+  console.log('Teacher ID from token:', teacherId)
+  const schoolId = req.user.school_id
 
+  const { assignmentId, classId, sectionId } = req.query
+
+  const result = await getTeacherSubmission({
+    teacherId,
+    schoolId,
+    assignmentId,
+    classId,
+    sectionId,
+  })
+
+  res.status(200).json(result)
+})
 module.exports = {
   createStaff,
   getAllStaff,
@@ -317,4 +353,6 @@ module.exports = {
   deleteStaff,
   uploadStaffDocument,
   getAllClassesController,
+  getTeacherById,
+  getTeacherSubmissions,
 }

@@ -33,7 +33,7 @@ const assignmentSchema = new mongoose.Schema(
 
     uploadedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Teacher',
+      ref: 'User',
       required: true,
     },
 
