@@ -6,6 +6,7 @@ const {
   getAllStudents,
   submitAssignment,
   getAssignmentsForStudent,
+  getStudentSubjects,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -142,4 +143,37 @@ module.exports = {
 
     res.status(200).json(result)
   }),
+   getStudentSubjects: async (req, res) => {
+    try {
+
+      const { studentId } = req.query
+      const schoolId = req.user.school_id
+
+      if (!studentId) {
+        return res.status(400).json({
+          success: false,
+          message: 'studentId are required'
+        })
+      }
+
+      const subjects = await getStudentSubjects({
+        studentId,
+        schoolId,
+        // sessionId
+      })
+
+      return res.status(200).json({
+        success: true,
+        data: subjects
+      })
+
+    } catch (error) {
+      console.error(error)
+
+      return res.status(error.statusCode || 500).json({
+        success: false,
+        message: error.message
+      })
+    }
+  }
 }

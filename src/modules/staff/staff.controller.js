@@ -14,6 +14,7 @@ const {
   changeStaffPasswordService,
   uploadStaffDocumentService,
   getAllClasses,
+  getTeacherByIdService,
 } = require('./staff.service')
 
 // Create Staff
@@ -111,7 +112,28 @@ const getStaffById = async (req, res) => {
     })
   }
 }
+const getTeacherById = async (req, res) => {
+  try {
+    // console.log(req.user, 'req.user in getTeacherById controller')
+    const teacherId = req.user.id
+    const schoolId = req.user.school_id
 
+    const result = await getTeacherByIdService(teacherId, schoolId)
+    if (!result.success) {
+      return res.status(404).send({
+        success: false,
+        message: 'Staff not found',
+      })
+    }
+
+    return res.status(200).send(result)
+  } catch (error) {
+    return res.status(404).send({
+      success: false,
+      message: error.message || 'Staff not found',
+    })
+  }
+}
 // // Update Staff
 const updateStaff = async (req, res) => {
   try {
@@ -317,4 +339,5 @@ module.exports = {
   deleteStaff,
   uploadStaffDocument,
   getAllClassesController,
+  getTeacherById
 }
