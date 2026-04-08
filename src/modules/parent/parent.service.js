@@ -158,136 +158,128 @@ module.exports = {
       throw new AppError(500, `Error fetching parent details: ${error.message}`)
     }
   },
-   getMyChildrenService:  async ({
-  schoolId,
-  userId,
-  page,
-  limit,
-  search,
-  classId,
-  sectionId,
-}) => {
-  const skip = (page - 1) * limit
+  getMyChildrenService: async ({ schoolId, userId, page, limit, search, classId, sectionId }) => {
+    const skip = (page - 1) * limit
 
-  const parent = await parentModel.findOne({ userId, schoolId }).lean()
-  if (!parent) {
-    throw new AppError(404, 'Parent not found')
-  }
+    const parent = await parentModel.findOne({ userId, schoolId }).lean()
+    if (!parent) {
+      throw new AppError(404, 'Parent not found')
+    }
 
-  const studentIds = parent.children.map((c) => c.studentId)
+    const studentIds = parent.children.map((c) => c.studentId)
 
-  const matchStage = {
-    schoolId: new mongoose.Types.ObjectId(schoolId),
-    userId: { $in: studentIds },
-  }
+    const matchStage = {
+      schoolId: new mongoose.Types.ObjectId(schoolId),
+      userId: { $in: studentIds },
+    }
 
-  if (search) {
-    matchStage.$or = [
-      { firstName: { $regex: search, $options: 'i' } },
-      { lastName: { $regex: search, $options: 'i' } },
-      { admissionNumber: { $regex: search, $options: 'i' } },
-    ]
-  }
+    if (search) {
+      matchStage.$or = [
+        { firstName: { $regex: search, $options: 'i' } },
+        { lastName: { $regex: search, $options: 'i' } },
+        { admissionNumber: { $regex: search, $options: 'i' } },
+      ]
+    }
 
-  const pipeline = [
-    { $match: matchStage },
+    const pipeline = [
+      { $match: matchStage },
 
-    {
-      $lookup: {
-        from: 'users',
-        localField: 'userId',
-        foreignField: '_id',
-        as: 'user',
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'userId',
+          foreignField: '_id',
+          as: 'user',
+        },
       },
-    },
-    { $unwind: '$user' },
+      { $unwind: '$user' },
 
-    {
-      $lookup: {
-        from: 'enrollments',
-        let: { studentId: '$_id' },
-        pipeline: [
-          {
-            $match: {
-              $expr: { $eq: ['$studentId', '$$studentId'] },
+      {
+        $lookup: {
+          from: 'enrollments',
+          let: { studentId: '$_id' },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ['$studentId', '$$studentId'] },
+              },
             },
-          },
-          {
-            $lookup: {
-              from: 'classes',
-              localField: 'classId',
-              foreignField: '_id',
-              as: 'class',
+            {
+              $lookup: {
+                from: 'classes',
+                localField: 'classId',
+                foreignField: '_id',
+                as: 'class',
+              },
             },
-          },
-          { $unwind: { path: '$class', preserveNullAndEmptyArrays: true } },
+            { $unwind: { path: '$class', preserveNullAndEmptyArrays: true } },
 
-          {
-            $lookup: {
-              from: 'sections',
-              localField: 'sectionId',
-              foreignField: '_id',
-              as: 'section',
+            {
+              $lookup: {
+                from: 'sections',
+                localField: 'sectionId',
+                foreignField: '_id',
+                as: 'section',
+              },
             },
-          },
-          { $unwind: { path: '$section', preserveNullAndEmptyArrays: true } },
-        ],
-        as: 'enrollment',
+            { $unwind: { path: '$section', preserveNullAndEmptyArrays: true } },
+          ],
+          as: 'enrollment',
+        },
       },
-    },
-    { $unwind: { path: '$enrollment', preserveNullAndEmptyArrays: true } },
-    ...(classId
-      ? [
-          {
-            $match: {
-              'enrollment.classId': new mongoose.Types.ObjectId(classId),
+      { $unwind: { path: '$enrollment', preserveNullAndEmptyArrays: true } },
+      ...(classId
+        ? [
+            {
+              $match: {
+                'enrollment.classId': new mongoose.Types.ObjectId(classId),
+              },
             },
-          },
-        ]
-      : []),
+          ]
+        : []),
 
-    ...(sectionId
-      ? [
-          {
-            $match: {
-              'enrollment.sectionId': new mongoose.Types.ObjectId(sectionId),
+      ...(sectionId
+        ? [
+            {
+              $match: {
+                'enrollment.sectionId': new mongoose.Types.ObjectId(sectionId),
+              },
             },
-          },
-        ]
-      : []),
-    {
-      $project: {
-        _id: 1,
-        firstName: 1,
-        lastName: 1,
-        admissionNumber: 1,
-        gender: 1,
-        user: {
+          ]
+        : []),
+      {
+        $project: {
+          _id: 1,
           firstName: 1,
           lastName: 1,
-          email: 1,
-          phone: 1,
+          admissionNumber: 1,
+          gender: 1,
+          user: {
+            firstName: 1,
+            lastName: 1,
+            email: 1,
+            phone: 1,
+          },
+          class: '$enrollment.class',
+          section: '$enrollment.section',
+          rollNumber: '$enrollment.rollNumber',
         },
-        class: '$enrollment.class',
-        section: '$enrollment.section',
-        rollNumber: '$enrollment.rollNumber',
       },
-    },
-    {
-      $facet: {
-        data: [{ $skip: skip }, { $limit: limit }],
-        total: [{ $count: 'count' }],
+      {
+        $facet: {
+          data: [{ $skip: skip }, { $limit: limit }],
+          total: [{ $count: 'count' }],
+        },
       },
-    },
-  ]
+    ]
 
-  const result = await StudentDetails.aggregate(pipeline)
+    const result = await StudentDetails.aggregate(pipeline)
 
-  return {
-    data: result[0].data,
-    total: result[0].total[0]?.count || 0,
-    page,
-    limit,
-  }
-}
+    return {
+      data: result[0].data,
+      total: result[0].total[0]?.count || 0,
+      page,
+      limit,
+    }
+  },
 }
