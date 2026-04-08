@@ -1,12 +1,23 @@
 const asyncHandler = require('../../utils/asyncHandler')
 const attendanceService = require('./attendance.service')
 const { AppError } = require('../../utils/AppError')
+const { canMarkStudentAttendance } = require('../../acf/attendance')
 
 module.exports = {
-  // Student attendance
   markStudentAttendance: asyncHandler(async (req, res) => {
     const schoolId = req.user.school_id
-    const result = await attendanceService.markStudentAttendance(req.body, schoolId, req.user._id)
+    const userId = req.user.id
+
+    const allowed = await canMarkStudentAttendance(req.user, schoolId)
+    if (!allowed) {
+      throw new AppError(
+        403,
+        'You are not authorized to mark attendance. Teachers must check in first.'
+      )
+    }
+
+    const result = await attendanceService.markStudentAttendance(req.body, schoolId, userId)
+
     res.status(200).json({ status: 200, message: 'Attendance marked', data: result })
   }),
 
