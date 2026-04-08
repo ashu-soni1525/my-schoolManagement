@@ -24,7 +24,7 @@ const enrollmentSchema = new mongoose.Schema(
     // ── Core References ───────────────────────────────────────────────────────
     studentId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Student',
+      ref: 'StudentDetails',
       required: true,
     },
     classId: {

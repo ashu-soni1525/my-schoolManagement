@@ -9,6 +9,8 @@ const User = require('../user/user.model.js')
 const roleModel = require('../user/role.model.js')
 const Staff = require('../staff/staff.model.js')
 const classSubjectModel = require('../class/teacher.class.sub.model.js')
+const Enrollment = require('../../modules/student/enrollment.model.js');
+
 const adminClassService = {
   addClass: async (classData, schoolId) => {
     try {
@@ -1225,6 +1227,42 @@ const adminClassService = {
       }
     }
   },
+
+  getStudents: async (schoolId, className, section) => {
+    try {
+      const filter = { schoolId };
+
+      const [classData, sectionData] = await Promise.all([
+        className
+          ? Class.findOne({ name: className, schoolId }).select("_id")
+          : null,
+        section
+          ? Section.findOne({ name: section, schoolId }).select("_id")
+          : null
+      ]);
+
+      if (className) {
+        if (!classData) return [];
+        filter.classId = classData._id;
+      }
+
+      if (section) {
+        if (!sectionData) return [];
+        filter.sectionId = sectionData._id;
+      }
+
+      const studentData = await Enrollment.find(filter)
+        .populate("classId", "name")
+        .populate("sectionId", "name")
+        .populate("studentId", "firstName lastName")
+        .lean();
+
+      return studentData;
+
+    } catch (error) {
+      throw error;
+    }
+  }
 }
 
 module.exports = adminClassService
