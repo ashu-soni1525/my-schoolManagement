@@ -7,6 +7,7 @@ const Enrollment = require('../student/enrollment.model')
 const Class = require('../class/class.model')
 const Section = require('../class/section.model')
 const AcademicSession = require('../academic_session/academic_session.model')
+const Parent = require('./parent.model')
 
 module.exports = {
   /**
@@ -23,7 +24,7 @@ module.exports = {
       // Find parent by parentId or by userId
       if (parentId) {
         parent = await Parent.findOne({
-          _id: parentId,
+          userId: parentId,
           schoolId,
         }).lean()
 

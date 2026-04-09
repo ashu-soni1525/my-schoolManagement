@@ -10,13 +10,24 @@ module.exports = {
   // Get parent details with children information by parent ID
   getParentWithChildren: asyncHandler(async (req, res, next) => {
     const { parentId } = req.params
-    const schoolId = req.user?.school_id
+    const schoolId = req.user.school_id
+    const userRole = req.user.role
 
     if (!schoolId) {
       throw new AppError(400, 'School context missing')
     }
 
-    const result = await getParentWithChildren(parentId, schoolId, req.user)
+    let effectiveParentId
+    if (userRole === 'PARENT') {
+      effectiveParentId = req.user.id
+    } else {
+      if (!parentId) {
+        throw new AppError(400, 'parentId is required for this role')
+      }
+      effectiveParentId = parentId
+    }
+
+    const result = await getParentWithChildren(effectiveParentId, schoolId, req.user)
 
     res.status(200).json({
       status: 200,
@@ -27,9 +38,8 @@ module.exports = {
 
   // Get parent's own details with children (for parent role)
   getMyChildren: asyncHandler(async (req, res) => {
-    const schoolId = req.user?.school_id
-    // const userId = req.user._id
-    const userId = req.user?.id || req.user?.userId
+    const schoolId = req.user.school_id
+    const userId = req.user.id
 
     const { page = 1, limit = 10, search, classId, sectionId } = req.query
 

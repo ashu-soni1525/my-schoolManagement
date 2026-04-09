@@ -68,7 +68,7 @@ module.exports = {
     // Auto‑resolve for STUDENT role
     if (req.user.role === 'STUDENT') {
       const studentDetail = await getStudentDetailByUserId(req.user.id, schoolId)
-      studentId = studentDetail._id // use StudentDetails._id as the target identifier
+      studentId = studentDetail.userId // use StudentDetails._id as the target identifier
     }
 
     // For other roles, studentId must be provided

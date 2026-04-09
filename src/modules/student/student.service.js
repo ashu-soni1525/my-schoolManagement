@@ -487,7 +487,7 @@ module.exports = {
     if (!user) throw new AppError(404, 'User account not found for this student')
 
     const enrollment = await Enrollment.findOne({
-      studentId: studentDetail._id,
+      studentId: studentDetail.userId,
       schoolId,
       result: 'active',
     })

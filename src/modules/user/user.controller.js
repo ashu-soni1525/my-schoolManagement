@@ -1,6 +1,10 @@
 const { AppError } = require('../../utils/AppError')
 const asyncHandler = require('../../utils/asyncHandler')
-const { loginSuperAdminService, changePassword } = require('./user.service')
+const {
+  loginSuperAdminService,
+  changePassword,
+  getUsersBySchoolService,
+} = require('./user.service')
 
 module.exports = {
   login: async (req, res) => {
@@ -41,6 +45,25 @@ module.exports = {
     res.status(200).json({
       status: 200,
       message: 'Password changed successfully',
+    })
+  }),
+  getUsersBySchool: asyncHandler(async (req, res) => {
+    const schoolId = req.user.school_id
+    if (!schoolId) throw new AppError(400, 'School context missing')
+
+    const { page = 1, limit = 10, name, email, phone, status, role } = req.query
+
+    const result = await getUsersBySchoolService({
+      schoolId,
+      page: parseInt(page),
+      limit: parseInt(limit),
+      filters: { name, email, phone, status, role },
+    })
+
+    res.status(200).json({
+      status: 200,
+      message: 'Users retrieved successfully',
+      data: result,
     })
   }),
 }

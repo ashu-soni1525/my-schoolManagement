@@ -6,7 +6,7 @@ const { authenticate, authorizeRoles } = require('../../middleware/auth.middlewa
 // Get parent details with children by parent ID (Admin/SuperAdmin/Parent)
 router.get('/my-children', authenticate, authorizeRoles('PARENT'), getMyChildren)
 router.get(
-  '/:parentId',
+  '/:parentId?',
   authenticate,
   authorizeRoles('SUPER_ADMIN', 'ADMIN', 'PARENT', 'STUDENT', 'TEACHER', 'STAFF'),
   getParentWithChildren

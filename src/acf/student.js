@@ -35,10 +35,10 @@ const canAccessStudentData = async (user, schoolId, targetStudentId, operation =
     case 'TEACHER': {
       if (user.school_id?.toString() !== schoolId.toString()) return false
       // Teacher can view student if student is in a class the teacher teaches
-      const studentDetail = await StudentDetails.findOne({ _id: targetStudentId, schoolId })
+      const studentDetail = await StudentDetails.findOne({ userId: targetStudentId, schoolId })
       if (!studentDetail) return false
       const enrollment = await enrollmentModel.findOne({
-        studentId: studentDetail._id,
+        studentId: studentDetail.userId,
         schoolId,
         result: 'active',
       })
@@ -56,9 +56,10 @@ const canAccessStudentData = async (user, schoolId, targetStudentId, operation =
       const parent = await Parent.findOne({ userId: user.id, schoolId })
       if (!parent) return false
       // Check if any child matches the target student's userId
-      const studentDetail = await StudentDetails.findOne({ _id: targetStudentId, schoolId }).select(
-        'userId'
-      )
+      const studentDetail = await StudentDetails.findOne({
+        userId: targetStudentId,
+        schoolId,
+      }).select('userId')
       if (!studentDetail) return false
       return parent.children.some((c) => c.studentId.toString() === studentDetail.userId.toString())
     }
@@ -67,7 +68,7 @@ const canAccessStudentData = async (user, schoolId, targetStudentId, operation =
         '_id'
       )
       if (!studentDetail) return false
-      return studentDetail._id.toString() === targetStudentId.toString()
+      return studentDetail.userId.toString() === targetStudentId.toString()
     }
     default:
       return false
