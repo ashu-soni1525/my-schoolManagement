@@ -1,6 +1,6 @@
 const mongoose = require('mongoose')
 const { AppError } = require('../../utils/AppError')
-const parentModel = require('./parent.model')
+const Parent = require('./parent.model')
 const User = require('../user/user.model')
 const StudentDetails = require('../student/studentDetails.model')
 const Enrollment = require('../student/enrollment.model')
@@ -169,7 +169,7 @@ module.exports = {
 }) => {
   const skip = (page - 1) * limit
 
-  const parent = await parentModel.findOne({ userId, schoolId }).lean()
+  const parent = await Parent.findOne({ userId, schoolId }).lean()
   if (!parent) {
     throw new AppError(404, 'Parent not found')
   }
@@ -255,24 +255,29 @@ module.exports = {
           },
         ]
       : []),
-    {
-      $project: {
-        _id: 1,
-        firstName: 1,
-        lastName: 1,
-        admissionNumber: 1,
-        gender: 1,
-        user: {
-          firstName: 1,
-          lastName: 1,
-          email: 1,
-          phone: 1,
-        },
-        class: '$enrollment.class',
-        section: '$enrollment.section',
-        rollNumber: '$enrollment.rollNumber',
-      },
+ {
+  $project: {
+    _id: 0, // remove default _id
+
+    admissionNumber: 1,
+    firstName: 1,
+    lastName: 1,
+    gender: 1,
+
+    // ✅ user object with userId inside
+    user: {
+      userId: '$userId',   // 🔥 moved here
+      firstName: '$user.firstName',
+      lastName: '$user.lastName',
+      email: '$user.email',
+      phone: '$user.phone',
     },
+
+    class: '$enrollment.class',
+    section: '$enrollment.section',
+    rollNumber: '$enrollment.rollNumber',
+  },
+},
     {
       $facet: {
         data: [{ $skip: skip }, { $limit: limit }],
@@ -280,6 +285,154 @@ module.exports = {
       },
     },
   ]
+
+  const result = await StudentDetails.aggregate(pipeline)
+
+  return {
+    data: result[0].data,
+    total: result[0].total[0]?.count || 0,
+    page,
+    limit,
+  }
+},
+ getMyChildrenAssignmentsService : async ({
+  userId,
+  schoolId,
+  page,
+  limit,
+}) => {
+  const skip = (page - 1) * limit
+
+  const parent = await Parent.findOne({ userId, schoolId }).lean()
+
+  if (!parent) throw new AppError(404, 'Parent not found')
+
+  const studentIds = parent.children.map(c => c.studentId)
+
+ const pipeline = [
+  {
+    $match: {
+      userId: { $in: studentIds },
+      schoolId: new mongoose.Types.ObjectId(schoolId),
+    },
+  },
+  {
+    $lookup: {
+      from: 'users',
+      localField: 'userId',
+      foreignField: '_id',
+      as: 'user',
+    },
+  },
+  { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
+  {
+    $lookup: {
+      from: 'enrollments',
+      localField: 'userId',
+      foreignField: 'studentId',
+      as: 'enrollment',
+    },
+  },
+  { $unwind: '$enrollment' },
+  {
+    $lookup: {
+      from: 'assignments',
+      let: {
+        classId: '$enrollment.classId',
+        sectionId: '$enrollment.sectionId',
+      },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ['$classId', '$$classId'] },
+                { $eq: ['$sectionId', '$$sectionId'] },
+              ],
+            },
+          },
+        },
+      ],
+      as: 'assignment',
+    },
+  },
+  { $unwind: { path: '$assignment', preserveNullAndEmptyArrays: true } },
+
+  {
+    $lookup: {
+      from: 'submissions',
+      let: {
+        studentId: '$userId',  
+        assignmentId: '$assignment._id',
+      },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ['$studentId', '$$studentId'] },
+                { $eq: ['$assignmentId', '$$assignmentId'] },
+              ],
+            },
+          },
+        },
+      ],
+      as: 'submission',
+    },
+  },
+  { $unwind: { path: '$submission', preserveNullAndEmptyArrays: true } },
+{
+  $lookup: {
+    from: 'subjects',   // ⚠️ check your actual collection name
+    localField: 'assignment.subjectId',
+    foreignField: '_id',
+    as: 'subject',
+  },
+},
+{ $unwind: { path: '$subject', preserveNullAndEmptyArrays: true } },
+  // 📦 Final Response
+{
+  $project: {
+    studentId: '$userId',
+
+    studentName: {
+      $cond: {
+        if: { $ne: ['$user.name', null] },
+        then: '$user.name',
+        else: {
+          $concat: [
+            { $ifNull: ['$user.firstName', ''] },
+            ' ',
+            { $ifNull: ['$user.lastName', '' ] },
+          ],
+        },
+      },
+    },
+
+    assignmentId: '$assignment._id',
+    title: '$assignment.title',
+
+    // ✅ FIXED SUBJECT (REAL FIX)
+    subject: {
+      $ifNull: ['$subject.name', 'N/A']
+    },
+
+    dueDate: '$assignment.dueDate',
+
+    submissionStatus: {
+      $ifNull: ['$submission.status', 'Pending'],
+    },
+
+    submittedAt: '$submission.submittedAt',
+  },
+},
+  {
+    $facet: {
+      data: [{ $skip: skip }, { $limit: limit }],
+      total: [{ $count: 'count' }],
+    },
+  },
+]
 
   const result = await StudentDetails.aggregate(pipeline)
 
