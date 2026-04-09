@@ -10,7 +10,7 @@ const getStudentActiveClassSection = async (userId, schoolId) => {
 
   const activeEnrollment = await enrollmentModel
     .findOne({
-      studentId: studentDetail._id,
+      studentId: studentDetail.userId,
       schoolId,
       result: 'active',
     })

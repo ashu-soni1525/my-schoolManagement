@@ -27,7 +27,7 @@ const parentRoute = require('../modules/parent/parent.routes')
 // )
 
 //  FIX HERE
-router.use('/user/login', loginRoute)
+router.use('/user', loginRoute)
 
 router.use('/attendance', attendanceRoute)
 //super admin

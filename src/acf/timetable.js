@@ -59,7 +59,7 @@ const canAccessTimetable = async (user, schoolId, classId, sectionId) => {
         schoolId,
         classId,
         sectionId,
-        studentId: studentDetail._id,
+        studentId: studentDetail.userId,
       })
       return !!enrollment
     }
