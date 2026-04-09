@@ -25,6 +25,8 @@ const roleModel = require('../user/role.model')
 const { canAccessStudentProfile } = require('../../acf/student')
 const Documents = require('../commonDocumentModel/commonDocumentModel')
 const { ExamSubject } = require('../exam/exam.model')
+const Attendance = require('../attendance/attendance.model')
+const ExamResult = require('../exam/result.model')
 
 // Helper: generate random password
 const generateRandomPassword = () => crypto.randomBytes(6).toString('hex')
@@ -46,6 +48,73 @@ const generateAdmissionNumber = async (schoolId, prefix = 'STU', session = null)
   }
   const padded = String(nextNumber).padStart(4, '0')
   return `${prefix}-${year}-${padded}`
+}
+
+const monthLabels = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+
+const resolveActiveEnrollment = async ({
+  schoolObjectId,
+  userObjectId,
+  studentDetailId,
+  sessionId,
+}) => {
+  const match = {
+    schoolId: schoolObjectId,
+    result: 'active',
+    studentId: { $in: [studentDetailId, userObjectId] },
+  }
+
+  if (sessionId) {
+    match.sessionId = sessionId
+  }
+
+  const rows = await Enrollment.aggregate([
+    { $match: match },
+    { $sort: { createdAt: -1 } },
+    { $limit: 1 },
+    {
+      $lookup: {
+        from: 'classes',
+        localField: 'classId',
+        foreignField: '_id',
+        as: 'classDoc',
+      },
+    },
+    {
+      $lookup: {
+        from: 'sections',
+        localField: 'sectionId',
+        foreignField: '_id',
+        as: 'sectionDoc',
+      },
+    },
+    {
+      $project: {
+        _id: 1,
+        studentId: 1,
+        classId: 1,
+        sectionId: 1,
+        rollNumber: 1,
+        className: { $arrayElemAt: ['$classDoc.name', 0] },
+        sectionName: { $arrayElemAt: ['$sectionDoc.name', 0] },
+      },
+    },
+  ])
+
+  return rows[0] || null
 }
 
 module.exports = {
@@ -1054,6 +1123,218 @@ module.exports = {
       classId: classData._id,
       className: classData.name,
       subjects: classData.subjects,
+    }
+  },
+  getStudentProfileDashboardService: async ({ userId, schoolId }) => {
+    if (!userId || !schoolId) {
+      throw new AppError(400, 'User and school context are required')
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(userId) || !mongoose.Types.ObjectId.isValid(schoolId)) {
+      throw new AppError(422, 'Invalid user or school id')
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(userId)
+    const schoolObjectId = new mongoose.Types.ObjectId(schoolId)
+
+    const [user, studentDetail, activeSession] = await Promise.all([
+      User.findOne({ _id: userObjectId, school_id: schoolObjectId, status: 'active' })
+        .select('_id name email phone')
+        .lean(),
+      StudentDetails.findOne({
+        userId: userObjectId,
+        schoolId: schoolObjectId,
+        isActive: true,
+      }).lean(),
+      AcademicSession.findOne({ schoolId: schoolObjectId, status: 'active' })
+        .select('_id academicSession startDate endDate')
+        .lean(),
+    ])
+
+    if (!user) {
+      throw new AppError(404, 'Active student user not found')
+    }
+
+    if (!studentDetail) {
+      throw new AppError(404, 'Student profile not found')
+    }
+
+    const enrollment =
+      (await resolveActiveEnrollment({
+        schoolObjectId,
+        userObjectId,
+        studentDetailId: studentDetail._id,
+        sessionId: activeSession?._id,
+      })) ||
+      (await resolveActiveEnrollment({
+        schoolObjectId,
+        userObjectId,
+        studentDetailId: studentDetail._id,
+      }))
+
+    if (!enrollment) {
+      throw new AppError(404, 'Active enrollment not found for student')
+    }
+
+    const [classDoc, examResults] = await Promise.all([
+      Class.findOne({ _id: enrollment.classId, schoolId: schoolObjectId })
+        .populate('subjects', '_id name')
+        .select('_id name subjects')
+        .lean(),
+      ExamResult.find({
+        schoolId: schoolObjectId,
+        studentId: studentDetail._id,
+      })
+        .populate('examId', 'name startDate endDate status')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+    ])
+
+    const attendanceMatch = {
+      schoolId: schoolObjectId,
+      type: 'student',
+      classId: enrollment.classId,
+      sectionId: enrollment.sectionId,
+    }
+
+    if (activeSession?.startDate && activeSession?.endDate) {
+      attendanceMatch.date = {
+        $gte: new Date(activeSession.startDate),
+        $lte: new Date(activeSession.endDate),
+      }
+    }
+
+    const attendanceRows = await Attendance.aggregate([
+      { $match: attendanceMatch },
+      { $unwind: '$studentEntries' },
+      {
+        $match: {
+          'studentEntries.studentId': { $in: [userObjectId, studentDetail._id] },
+        },
+      },
+      {
+        $project: {
+          date: 1,
+          status: '$studentEntries.status',
+        },
+      },
+      { $sort: { date: 1 } },
+    ])
+
+    let totalWorkingDays = 0
+    let daysPresent = 0
+    let daysAbsent = 0
+    const attendanceGraphMap = new Map()
+    const attendanceTrend = []
+
+    for (const row of attendanceRows) {
+      const dateObj = new Date(row.date)
+      const dateIso = dateObj.toISOString().split('T')[0]
+      const monthKey = `${dateObj.getUTCFullYear()}-${dateObj.getUTCMonth()}`
+      const monthLabel = monthLabels[dateObj.getUTCMonth()]
+
+      if (!attendanceGraphMap.has(monthKey)) {
+        attendanceGraphMap.set(monthKey, {
+          label: monthLabel,
+          present: 0,
+          absent: 0,
+          year: dateObj.getUTCFullYear(),
+          monthIndex: dateObj.getUTCMonth(),
+        })
+      }
+
+      const monthBucket = attendanceGraphMap.get(monthKey)
+
+      if (row.status === 'absent') {
+        daysAbsent += 1
+        totalWorkingDays += 1
+        monthBucket.absent += 1
+      } else if (['present', 'late', 'half-day'].includes(row.status)) {
+        daysPresent += 1
+        totalWorkingDays += 1
+        monthBucket.present += 1
+      }
+
+      attendanceTrend.push({
+        date: dateIso,
+        status: row.status,
+      })
+    }
+
+    const attendancePercentage =
+      totalWorkingDays > 0 ? Number(((daysPresent / totalWorkingDays) * 100).toFixed(2)) : 0
+
+    const monthlyBuckets = [...attendanceGraphMap.values()].sort((a, b) => {
+      if (a.year === b.year) return a.monthIndex - b.monthIndex
+      return a.year - b.year
+    })
+
+    // Chart guidance:
+    // - attendance_summary.percentage => Donut chart
+    // - attendance_graph => Bar chart
+    // - attendance_trend => Line chart
+    // - recent_results (future subject-wise expansion) => Radar chart
+    return {
+      student: {
+        id: studentDetail._id,
+        userId: user._id,
+        name: user.name || `${studentDetail.firstName} ${studentDetail.lastName}`.trim(),
+        firstName: studentDetail.firstName,
+        lastName: studentDetail.lastName,
+        admissionNumber: studentDetail.admissionNumber,
+        dob: studentDetail.dob,
+        gender: studentDetail.gender,
+        class: {
+          id: enrollment.classId,
+          name: enrollment.className || classDoc?.name || null,
+        },
+        section: {
+          id: enrollment.sectionId,
+          name: enrollment.sectionName || null,
+        },
+        rollNumber: enrollment.rollNumber || null,
+        contact: {
+          email: user.email || null,
+          phone: user.phone || null,
+          address: studentDetail.address || null,
+        },
+      },
+      academic: {
+        activeSession: activeSession
+          ? {
+              id: activeSession._id,
+              name: activeSession.academicSession,
+              startDate: activeSession.startDate,
+              endDate: activeSession.endDate,
+            }
+          : null,
+        subjects: (classDoc?.subjects || []).map((subject) => ({
+          id: subject._id,
+          name: subject.name,
+        })),
+      },
+      attendance_summary: {
+        total_days: totalWorkingDays,
+        present: daysPresent,
+        absent: daysAbsent,
+        percentage: attendancePercentage,
+      },
+      attendance_graph: {
+        labels: monthlyBuckets.map((bucket) => bucket.label),
+        present: monthlyBuckets.map((bucket) => bucket.present),
+        absent: monthlyBuckets.map((bucket) => bucket.absent),
+      },
+      attendance_trend: attendanceTrend,
+      recent_results: examResults.map((item) => ({
+        examId: item.examId?._id || null,
+        examName: item.examId?.name || null,
+        examStatus: item.examId?.status || null,
+        totalMarks: item.totalMarks,
+        percentage: item.percentage,
+        grade: item.grade,
+        resultStatus: item.resultStatus,
+      })),
     }
   },
   getStudentExamTimetableService: async ({ userId, schoolId }) => {

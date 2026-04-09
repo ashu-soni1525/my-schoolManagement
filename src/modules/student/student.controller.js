@@ -10,6 +10,7 @@ const {
   getAssignmentsForStudentService,
   getStudentSubmissionsService,
   getStudentExamTimetableService,
+  getStudentProfileDashboardService,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -212,6 +213,18 @@ module.exports = {
       status: 200,
       message: 'Student exam timetable fetched successfully',
       data: timetableData,
+    })
+  }),
+  getMyProfileController: asyncHandler(async (req, res) => {
+    const schoolId = req.schoolId || req.user.school_id
+    const userId = req.user.id
+
+    const profileData = await getStudentProfileDashboardService({ userId, schoolId })
+
+    res.status(200).json({
+      status: 200,
+      message: 'Student profile fetched successfully',
+      data: profileData,
     })
   }),
 }
