@@ -1311,6 +1311,54 @@ const adminClassService = {
         {
           $unwind: '$sectionId',
         },
+        {
+          $lookup: {
+            from: 'studentpayments',
+            let: {
+              studentId: '$studentId._id',
+              classId: '$classId._id',
+              academicSession: '$sessionId',
+            },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ['$studentId', '$$studentId'] },
+                      { $eq: ['$classId', '$$classId'] },
+                      { $eq: ['$academicSession', '$$academicSession'] },
+                      { $eq: ['$status', 'SUCCESS'] },
+                    ],
+                  },
+                },
+              },
+              {
+                $group: {
+                  _id: null,
+                  totalPaid: { $sum: '$amount' },
+                },
+              },
+            ],
+            as: 'paymentData',
+          },
+        },
+        {
+          $addFields: {
+            totalPaid: {
+              $ifNull: [{ $arrayElemAt: ['$paymentData.totalPaid', 0] }, 0],
+            },
+          },
+        },
+        {
+          $addFields: {
+            dueAmount: {
+              $subtract: [
+                { $ifNull: ['$feestructure.totalAmount', 0] },
+                '$totalPaid',
+              ],
+            },
+          },
+        }
       ])
       return data
     } catch (error) {
