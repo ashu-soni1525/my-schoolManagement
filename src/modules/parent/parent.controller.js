@@ -4,7 +4,11 @@
 
 const { AppError } = require('../../utils/AppError')
 const asyncHandler = require('../../utils/asyncHandler')
-const { getParentWithChildren,getMyChildrenService,getMyChildrenAssignmentsService } = require('./parent.service')
+const {
+  getParentWithChildren,
+  getMyChildrenService,
+  getMyChildrenAssignmentsService,
+} = require('./parent.service')
 
 module.exports = {
   // Get parent details with children information by parent ID
@@ -43,40 +47,40 @@ module.exports = {
 
     const { page = 1, limit = 10, search, classId, sectionId } = req.query
 
-  const result = await getMyChildrenService({
-    schoolId,
-    userId,
-    page: Number(page),
-    limit: Number(limit),
-    search,
-    classId,
-    sectionId,
-  })
-  res.status(200).json({
-    status: 200,
-    message: 'My children fetched successfully',
-    data: result,
-  })
-}),
-getMyChildrenAssignments: asyncHandler(async (req, res) => {
-  const userId = req.user.id
-  const schoolId = req.user.school_id
+    const result = await getMyChildrenService({
+      schoolId,
+      userId,
+      page: Number(page),
+      limit: Number(limit),
+      search,
+      classId,
+      sectionId,
+    })
+    res.status(200).json({
+      status: 200,
+      message: 'My children fetched successfully',
+      data: result,
+    })
+  }),
+  getMyChildrenAssignments: asyncHandler(async (req, res) => {
+    const userId = req.user.id
+    const schoolId = req.user.school_id
 
-  const { page = 1, limit = 10, subject, classId } = req.query
+    const { page = 1, limit = 10, subject, classId } = req.query
 
-  const result = await getMyChildrenAssignmentsService({
-    userId,
-    schoolId,
-    page: Number(page),
-    limit: Number(limit),
-    subject,
-    classId,
-  })
+    const result = await getMyChildrenAssignmentsService({
+      userId,
+      schoolId,
+      page: Number(page),
+      limit: Number(limit),
+      subject,
+      classId,
+    })
 
-  res.status(200).json({
-    status: 200,
-    message: 'Children assignments fetched successfully',
-    data: result,
-  })
-})
+    res.status(200).json({
+      status: 200,
+      message: 'Children assignments fetched successfully',
+      data: result,
+    })
+  }),
 }
