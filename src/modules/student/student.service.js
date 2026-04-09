@@ -24,6 +24,7 @@ const { sendMail } = require('../../utils/mailer')
 const roleModel = require('../user/role.model')
 const { canAccessStudentProfile } = require('../../acf/student')
 const Documents = require('../commonDocumentModel/commonDocumentModel')
+const { ExamSubject } = require('../exam/exam.model')
 
 // Helper: generate random password
 const generateRandomPassword = () => crypto.randomBytes(6).toString('hex')
@@ -1053,6 +1054,144 @@ module.exports = {
       classId: classData._id,
       className: classData.name,
       subjects: classData.subjects,
+    }
+  },
+  getStudentExamTimetableService: async ({ userId, schoolId }) => {
+    if (!userId || !schoolId) {
+      throw new AppError(400, 'User and school context are required')
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(userId) || !mongoose.Types.ObjectId.isValid(schoolId)) {
+      throw new AppError(422, 'Invalid user or school id')
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(userId)
+    const schoolObjectId = new mongoose.Types.ObjectId(schoolId)
+
+    const studentDetail = await StudentDetails.findOne({
+      userId: userObjectId,
+      schoolId: schoolObjectId,
+    }).lean()
+
+    if (!studentDetail) {
+      throw new AppError(404, 'Student profile not found')
+    }
+
+    const enrollmentRows = await Enrollment.aggregate([
+      {
+        $match: {
+          schoolId: schoolObjectId,
+          result: 'active',
+          studentId: { $in: [studentDetail._id, userObjectId] },
+        },
+      },
+      { $sort: { createdAt: -1 } },
+      { $limit: 1 },
+      {
+        $lookup: {
+          from: 'classes',
+          localField: 'classId',
+          foreignField: '_id',
+          as: 'classDoc',
+        },
+      },
+      {
+        $lookup: {
+          from: 'sections',
+          localField: 'sectionId',
+          foreignField: '_id',
+          as: 'sectionDoc',
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          studentId: 1,
+          classId: 1,
+          sectionId: 1,
+          className: { $arrayElemAt: ['$classDoc.name', 0] },
+          sectionName: { $arrayElemAt: ['$sectionDoc.name', 0] },
+        },
+      },
+    ])
+
+    const enrollment = enrollmentRows[0]
+    if (!enrollment) {
+      throw new AppError(404, 'Active enrollment not found for student')
+    }
+
+    const timetable = await ExamSubject.aggregate([
+      {
+        $match: {
+          schoolId: schoolObjectId,
+        },
+      },
+      {
+        $lookup: {
+          from: 'exams',
+          localField: 'examId',
+          foreignField: '_id',
+          as: 'exam',
+          pipeline: [
+            {
+              $match: {
+                schoolId: schoolObjectId,
+                classId: enrollment.classId,
+                isDeleted: false,
+                status: 'published',
+              },
+            },
+          ],
+        },
+      },
+      { $unwind: '$exam' },
+      {
+        $lookup: {
+          from: 'subjects',
+          localField: 'subjectId',
+          foreignField: '_id',
+          as: 'subject',
+          pipeline: [
+            {
+              $match: {
+                schoolId: schoolObjectId,
+              },
+            },
+          ],
+        },
+      },
+      { $unwind: '$subject' },
+      {
+        $project: {
+          _id: 0,
+          examId: '$exam._id',
+          examName: '$exam.name',
+          examStatus: '$exam.status',
+          subjectId: '$subject._id',
+          subject: '$subject.name',
+          examDate: '$examDate',
+          examTime: {
+            $dateToString: { format: '%H:%M', date: '$examDate', timezone: 'Asia/Kolkata' },
+          },
+          examType: null,
+          maxMarks: 1,
+          passMarks: 1,
+        },
+      },
+      { $sort: { examDate: 1 } },
+    ])
+
+    return {
+      studentId: studentDetail._id,
+      class: {
+        id: enrollment.classId,
+        name: enrollment.className || null,
+      },
+      section: {
+        id: enrollment.sectionId,
+        name: enrollment.sectionName || null,
+      },
+      timetable,
     }
   },
   getStudentSubmissionsService: async ({ studentId, schoolId, page = 1, limit = 10 }) => {

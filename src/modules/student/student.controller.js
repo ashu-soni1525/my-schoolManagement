@@ -9,6 +9,7 @@ const {
   getStudentSubjects,
   getAssignmentsForStudentService,
   getStudentSubmissionsService,
+  getStudentExamTimetableService,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -201,4 +202,16 @@ module.exports = {
       })
     }
   },
+  getStudentExamTimetableController: asyncHandler(async (req, res) => {
+    const schoolId = req.schoolId || req.user.school_id
+    const userId = req.user.id
+
+    const timetableData = await getStudentExamTimetableService({ userId, schoolId })
+
+    res.status(200).json({
+      status: 200,
+      message: 'Student exam timetable fetched successfully',
+      data: timetableData,
+    })
+  }),
 }

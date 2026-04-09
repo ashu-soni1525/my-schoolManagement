@@ -10,9 +10,11 @@ const {
   getAssignmentsForStudentController,
   getStudentSubjects,
   getStudentSubmissionsController,
+  getStudentExamTimetableController,
 } = require('./student.controller')
 const { parseMultipartJSONFields } = require('../../utils/helpers.js')
 const { uploadSubmission, attachTempFilePath } = require('../../utils/cloudinary/docUpload.js')
+const tenantMiddleware = require('../../middleware/tenant.middleware')
 
 const { protectAdmin, authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
 
@@ -25,6 +27,13 @@ router.post('/enroll', protectAdmin, enrollStudent)
 //   getProfile
 // )
 router.get('/subjects', authenticate, getStudentSubjects)
+router.get(
+  '/exam-timetable',
+  authenticate,
+  tenantMiddleware,
+  authorizeRoles('STUDENT'),
+  getStudentExamTimetableController
+)
 router.get('/', authenticate, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAllStudents)
 router.get(
   '/profile/:studentId?',
