@@ -16,7 +16,6 @@ const startServer = async () => {
     // 3. Start server
     app.listen(PORT, () => {
       console.log(`🚀 SMS Server running on port ${PORT}`)
-      console.log(`📡 Central DB: Connected`)
     })
   } catch (error) {
     console.error('❌ Server start failed:', error.message)
