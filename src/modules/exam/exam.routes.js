@@ -19,7 +19,7 @@ router.get(
   '/',
   authenticate,
   tenantMiddleware,
-  authorizeRoles('ADMIN',  'TEACHER', 'STUDENT'),
+  authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('listExams'),
   examController.listExams
 )
@@ -28,7 +28,7 @@ router.get(
   '/:id',
   authenticate,
   tenantMiddleware,
-  authorizeRoles('ADMIN',  'TEACHER', 'STUDENT'),
+  authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('examIdParam'),
   examController.getExamById
 )
@@ -64,7 +64,7 @@ router.get(
   '/:id/subjects',
   authenticate,
   tenantMiddleware,
-  authorizeRoles('ADMIN',  'TEACHER', 'STUDENT'),
+  authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('examIdParam'),
   examController.getExamSubjects
 )
@@ -82,7 +82,7 @@ router.get(
   '/:id/marks',
   authenticate,
   tenantMiddleware,
-  authorizeRoles('ADMIN',  'TEACHER'),
+  authorizeRoles('ADMIN', 'TEACHER'),
   examValidation.validate('getExamMarks'),
   examController.getExamMarks
 )
@@ -100,7 +100,7 @@ router.get(
   '/:id/results',
   authenticate,
   tenantMiddleware,
-  authorizeRoles('ADMIN',  'TEACHER', 'STUDENT'),
+  authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('getExamResults'),
   examController.getExamResults
 )
@@ -109,7 +109,7 @@ router.get(
   '/student/:id/results',
   authenticate,
   tenantMiddleware,
-  authorizeRoles('ADMIN',  'TEACHER', 'STUDENT'),
+  authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('getStudentResults'),
   examController.getStudentResults
 )
