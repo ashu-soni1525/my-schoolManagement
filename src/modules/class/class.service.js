@@ -10,6 +10,7 @@ const roleModel = require('../user/role.model.js')
 const Staff = require('../staff/staff.model.js')
 const classSubjectModel = require('../class/teacher.class.sub.model.js')
 const Enrollment = require('../../modules/student/enrollment.model.js')
+const StudentPayment = require('../../models/studentPayments.model.js');
 
 const adminClassService = {
   addClass: async (classData, schoolId) => {
@@ -1360,7 +1361,15 @@ const adminClassService = {
           },
         }
       ])
-      return data
+
+      const paymentData = await StudentPayment.find({
+        schoolId: data[0].schoolId,
+        studentId: data[0].studentId._id,
+        classId: data[0].classId._id,
+        academicSession: data[0].sessionId
+      });
+
+      return { data, paymentData };
     } catch (error) {
       throw error
     }
