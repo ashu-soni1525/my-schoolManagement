@@ -6,6 +6,7 @@ const Section = require('../class/section.model.js')
 const { uploadToCloudinary } = require('../../utils/cloudinary/upload.js')
 const { default: mongoose } = require('mongoose')
 const Submission = require('../assignment/submission.model.js')
+const Enrollment = require('../student/enrollment.model.js')
 const studentDetailsModel = require('../student/studentDetails.model.js')
 // const { uploadToCloudinary } = require('../../../middleware/uploadToCloudinary.middleware.js')
 
@@ -372,141 +373,142 @@ module.exports = {
       }
     }
   },
-  getTeacherSubmissions: async ({ teacherId, schoolId, assignmentId, classId, sectionId }) => {
-    try {
-      // =========================
-      // OBJECT ID CONVERSION
-      // =========================
-      const teacherObjId = new mongoose.Types.ObjectId(teacherId)
-      const schoolObjId = new mongoose.Types.ObjectId(schoolId)
+getTeacherSubmissions: async ({ teacherId, schoolId, assignmentId, classId, sectionId, submissionId }) => {
+  try {
+    // =========================
+    // OBJECT ID CONVERSION
+    // =========================
+    const teacherObjId = new mongoose.Types.ObjectId(teacherId)
+    const schoolObjId = new mongoose.Types.ObjectId(schoolId)
 
-      // =========================
-      // STEP 1: Assignment filter
-      // =========================
-      const assignmentFilter = {
-        schoolId: schoolObjId,
-        uploadedBy: teacherObjId,
-      }
+    // =========================
+    // STEP 1: Assignment filter
+    // =========================
+    const assignmentFilter = {
+      schoolId: schoolObjId,
+      uploadedBy: teacherObjId,
+    }
 
-      if (assignmentId) {
-        assignmentFilter._id = new mongoose.Types.ObjectId(assignmentId)
-      }
+    if (assignmentId) {
+      assignmentFilter._id = new mongoose.Types.ObjectId(assignmentId)
+    }
 
-      if (classId) {
-        assignmentFilter.classId = new mongoose.Types.ObjectId(classId)
-      }
+    if (classId) {
+      assignmentFilter.classId = new mongoose.Types.ObjectId(classId)
+    }
 
-      if (sectionId) {
-        assignmentFilter.sectionId = new mongoose.Types.ObjectId(sectionId)
-      }
+    if (sectionId) {
+      assignmentFilter.sectionId = new mongoose.Types.ObjectId(sectionId)
+    }
 
-      // =========================
-      // STEP 2: Get assignments
-      // =========================
-      const assignments = await Assignment.find(assignmentFilter).select('_id')
+    // =========================
+    // STEP 2: Get assignments
+    // =========================
+    const assignments = await Assignment.find(assignmentFilter).select('_id')
 
-      const assignmentIds = assignments.map((a) => a._id)
+    const assignmentIds = assignments.map((a) => a._id)
 
-      if (!assignmentIds.length) {
-        return {
-          success: true,
-          message: 'No assignments found',
-          data: [],
-        }
-      }
-
-      // =========================
-      // STEP 3: Submission filter
-      // =========================
-      const submissionFilter = {
-        assignmentId: { $in: assignmentIds },
-        schoolId: schoolObjId,
-      }
-
-      if (classId) {
-        submissionFilter.classId = new mongoose.Types.ObjectId(classId)
-      }
-
-      if (sectionId) {
-        submissionFilter.sectionId = new mongoose.Types.ObjectId(sectionId)
-      }
-
-      // =========================
-      // STEP 4: FETCH SUBMISSIONS
-      // =========================
-      const submissions = await Submission.find(submissionFilter)
-        .populate({
-          path: 'studentId', // User
-          select: 'name email',
-        })
-        .populate({
-          path: 'assignmentId',
-          select: 'title dueDate',
-        })
-        .sort({ createdAt: -1 })
-        .lean()
-
-      if (!submissions.length) {
-        return {
-          success: true,
-          message: 'No submissions found',
-          data: [],
-        }
-      }
-
-      // =========================
-      // STEP 5: FETCH StudentDetails
-      // =========================
-      const userIds = submissions.map((s) => s.studentId?._id).filter(Boolean)
-
-      const studentDetails = await studentDetailsModel
-        .find({
-          userId: { $in: userIds },
-        })
-        .lean()
-
-      const studentMap = {}
-      studentDetails.forEach((sd) => {
-        studentMap[sd.userId.toString()] = sd
-      })
-
-      // =========================
-      // STEP 6: MERGE DATA
-      // =========================
-      const finalData = submissions.map((s) => {
-        const sd = s.studentId ? studentMap[s.studentId._id.toString()] : null
-
-        return {
-          ...s,
-
-          studentDetails: sd
-            ? {
-                name: `${sd.firstName} ${sd.lastName}`,
-                rollNumber: sd.admissionNumber,
-                gender: sd.gender,
-              }
-            : null,
-        }
-      })
-
-      // =========================
-      // FINAL RESPONSE
-      // =========================
+    if (!assignmentIds.length) {
       return {
         success: true,
-        message: 'Teacher submissions fetched successfully',
-        data: finalData,
-      }
-    } catch (error) {
-      console.error('❌ getTeacherSubmissions Error:', error)
-
-      return {
-        success: false,
-        message: 'Failed to fetch submissions',
-        data: { error: error.message },
+        message: 'No assignments found',
+        data: [],
       }
     }
-  },
+
+    // =========================
+    // STEP 3: Submission filter
+    // =========================
+    const submissionFilter = {
+      assignmentId: { $in: assignmentIds },
+      schoolId: schoolObjId,
+    }
+
+    if (classId) {
+      submissionFilter.classId = new mongoose.Types.ObjectId(classId)
+    }
+
+    if (sectionId) {
+      submissionFilter.sectionId = new mongoose.Types.ObjectId(sectionId)
+    }
+
+    // ✅ NEW: filter by submissionId
+    if (submissionId) {
+      submissionFilter._id = new mongoose.Types.ObjectId(submissionId)
+    }
+
+    // =========================
+    // STEP 4: FETCH SUBMISSIONS
+    // =========================
+    const submissions = await Submission.find(submissionFilter)
+      .populate({
+        path: 'studentId',
+        select: 'name email',
+      })
+      .populate({
+        path: 'assignmentId',
+        select: 'title dueDate',
+      })
+      .sort({ createdAt: -1 })
+      .lean()
+
+    if (!submissions.length) {
+      return {
+        success: true,
+        message: 'No submissions found',
+        data: [],
+      }
+    }
+
+    // =========================
+    // STEP 5: FETCH StudentDetails
+    // =========================
+    const userIds = submissions.map((s) => s.studentId?._id).filter(Boolean)
+
+    const studentDetails = await studentDetailsModel
+      .find({
+        userId: { $in: userIds },
+      })
+      .lean()
+
+    const studentMap = {}
+    studentDetails.forEach((sd) => {
+      studentMap[sd.userId.toString()] = sd
+    })
+
+    // =========================
+    // STEP 6: MERGE DATA
+    // =========================
+    const finalData = submissions.map((s) => {
+      const sd = s.studentId ? studentMap[s.studentId._id.toString()] : null
+
+      return {
+        ...s,
+        studentDetails: sd
+          ? {
+              name: `${sd.firstName} ${sd.lastName}`,
+              rollNumber: sd.admissionNumber,
+              gender: sd.gender,
+            }
+          : null,
+      }
+    })
+
+    return {
+      success: true,
+      message: 'Teacher submissions fetched successfully',
+      data: finalData,
+    }
+  } catch (error) {
+    console.error('❌ getTeacherSubmissions Error:', error)
+
+    return {
+      success: false,
+      message: 'Failed to fetch submissions',
+      data: { error: error.message },
+    }
+  }
+},
   giveSubmissionFeedback: async ({ teacherId, schoolId, submissionId, feedback }) => {
     try {
       const teacherObjId = new mongoose.Types.ObjectId(teacherId)
@@ -568,4 +570,140 @@ module.exports = {
       }
     }
   },
+
+getSubmissionReportService : async ({
+  schoolId,
+  teacherId,
+  assignmentId,
+  classId,
+  sectionId,
+}) => {
+  try {
+    // ✅ 1. Assignment Filter
+    const assignmentFilter = { schoolId }
+
+    if (assignmentId) assignmentFilter._id = assignmentId
+    if (classId) assignmentFilter.classId = classId
+    if (sectionId) assignmentFilter.sectionId = sectionId
+
+    // ✅ Only required fields populated
+    const assignments = await Assignment.find(assignmentFilter)
+      .populate({ path: 'classId', select: '_id name' })
+      .populate({ path: 'sectionId', select: '_id name' })
+      .populate({ path: 'subjectId', select: '_id name' })
+      .lean()
+
+    if (!assignments.length) {
+      return {
+        success: true,
+        message: 'NO_ASSIGNMENTS_FOUND',
+        data: [],
+      }
+    }
+
+    let finalData = []
+
+    // ✅ 2. Loop each assignment
+    for (const assignment of assignments) {
+      // ✅ 3. Get students from enrollment
+      const enrollments = await Enrollment.find({
+        schoolId,
+        classId: assignment.classId._id,
+        sectionId: assignment.sectionId._id,
+        result: 'active',
+      }).lean()
+
+      const studentIds = enrollments.map((e) => e.studentId)
+
+      // ✅ 4. Get submissions
+      const submissions = await Submission.find({
+        schoolId,
+        assignmentId: assignment._id,
+      }).lean()
+
+      // ✅ Fast lookup map
+      const submissionMap = new Map()
+      submissions.forEach((sub) => {
+        submissionMap.set(sub.studentId.toString(), sub)
+      })
+
+      // ✅ 5. Get student basic data only
+      const students = await User.find({
+        _id: { $in: studentIds },
+      })
+        .select('_id name')
+        .lean()
+
+      // ✅ 6. Merge
+      for (const student of students) {
+        const submission = submissionMap.get(student._id.toString())
+
+        finalData.push({
+          student: {
+            _id: student._id,
+            name: student.name,
+          },
+
+          assignment: {
+            _id: assignment._id,
+            title: assignment.title,
+            dueDate: assignment.dueDate,
+
+            // ✅ CLEAN STRUCTURE (ONLY REQUIRED DATA)
+            class: assignment.classId
+              ? {
+                  _id: assignment.classId._id,
+                  name: assignment.classId.name,
+                }
+              : null,
+
+            section: assignment.sectionId
+              ? {
+                  _id: assignment.sectionId._id,
+                  name: assignment.sectionId.name,
+                }
+              : null,
+
+            subject: assignment.subjectId
+              ? {
+                  _id: assignment.subjectId._id,
+                  name: assignment.subjectId.name,
+                }
+              : null,
+          },
+
+          submission: submission
+            ? {
+                _id: submission._id,
+                status: submission.status,
+                reviewStatus: submission.reviewStatus,
+                submittedAt: submission.submittedAt,
+                feedback: submission.feedback || null,
+                files: submission.files || [],
+              }
+            : {
+                _id: null,
+                status: 'Pending',
+                reviewStatus: 'Pending',
+                submittedAt: null,
+                feedback: null,
+                files: [],
+              },
+        })
+      }
+    }
+
+    return {
+      success: true,
+      message: 'SUBMISSION_REPORT_FETCHED',
+      data: finalData,
+    }
+  } catch (error) {
+    return {
+      success: false,
+      message: 'FAILED_TO_FETCH_REPORT',
+      data: { error: error.message },
+    }
+  }
+}
 }

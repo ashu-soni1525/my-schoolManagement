@@ -4,7 +4,7 @@
 
 const { AppError } = require('../../utils/AppError')
 const asyncHandler = require('../../utils/asyncHandler')
-const { getParentWithChildren, getMyChildrenService } = require('./parent.service')
+const { getParentWithChildren, getMyChildrenService ,getParentPayments} = require('./parent.service')
 
 module.exports = {
   // Get parent details with children information by parent ID
@@ -49,4 +49,15 @@ module.exports = {
       data: result,
     })
   }),
+  getParentPayments : asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const schoolId = req.user.school_id;
+
+  const result = await getParentPayments({
+    userId,
+    schoolId,
+  });
+
+  res.status(200).json(result);
+})
 }
