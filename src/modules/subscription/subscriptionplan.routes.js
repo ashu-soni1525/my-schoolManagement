@@ -8,9 +8,9 @@ const router = express.Router()
 
 router.post('/', protectSuperAdmin, validationRule.validate('addPlan'), controller.create)
 
-router.get('/', protectSuperAdmin, controller.getAll)
+router.get('/', controller.getAll)
 
-router.get('/:id', protectSuperAdmin, controller.getById)
+router.get('/:id', controller.getById)
 
 router.put('/:id', protectSuperAdmin, validationRule.validate('updatePlan'), controller.update)
 
