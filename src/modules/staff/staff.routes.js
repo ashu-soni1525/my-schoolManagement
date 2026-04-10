@@ -8,11 +8,10 @@ const {
   getStaffById,
   updateStaff,
   deleteStaff,
-  updateSalary,
+  generateStaffSalary,
+  getStaffSalaries,
   uploadStaffDocument,
-  getStaffByEmployeeId,
   getAllClassesController,
-  changePassword,
   getTeacherById,
 } = require('./staff.controller.js')
 const { protectAdmin, authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
@@ -21,11 +20,21 @@ const validationRuleStaff = require('../../validations/staff/staff.js')
 // Create Staff
 router.get('/teacher', authenticate, getTeacherById)
 
-router.get('/:staffId', authenticate, getStaffById)
 router.get('/class/get', authenticate, authorizeRoles('TEACHER'), getAllClassesController)
+router.get('/:staffId', authenticate, getStaffById)
 
 router.use(protectAdmin)
 router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
+router.get(
+  '/:staffId/salary',
+  validationRuleStaff.validate('getStaffSalaryHistory'),
+  getStaffSalaries
+)
+router.post(
+  '/:staffId/salary/generate',
+  validationRuleStaff.validate('generateStaffSalary'),
+  generateStaffSalary
+)
 
 // // Get all Staff
 router.get('/', getAllStaff)
