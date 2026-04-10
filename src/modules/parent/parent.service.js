@@ -1,11 +1,13 @@
 const mongoose = require('mongoose')
 const { AppError } = require('../../utils/AppError')
-const parentModel = require('./parent.model')
+const Parent = require('./parent.model')
 const User = require('../user/user.model')
 const StudentDetails = require('../student/studentDetails.model')
 const Enrollment = require('../student/enrollment.model')
 const Class = require('../class/class.model')
 const Section = require('../class/section.model')
+const StudentPayment = require('../../models/studentPayments.model')
+
 const AcademicSession = require('../academic_session/academic_session.model')
 
 module.exports = {
@@ -23,7 +25,7 @@ module.exports = {
       // Find parent by parentId or by userId
       if (parentId) {
         parent = await Parent.findOne({
-          _id: parentId,
+          userId: parentId,
           schoolId,
         }).lean()
 
@@ -161,7 +163,7 @@ module.exports = {
   getMyChildrenService: async ({ schoolId, userId, page, limit, search, classId, sectionId }) => {
     const skip = (page - 1) * limit
 
-    const parent = await parentModel.findOne({ userId, schoolId }).lean()
+    const parent = await Parent.findOne({ userId, schoolId }).lean()
     if (!parent) {
       throw new AppError(404, 'Parent not found')
     }
@@ -249,17 +251,22 @@ module.exports = {
         : []),
       {
         $project: {
-          _id: 1,
+          _id: 0, // remove default _id
+
+          admissionNumber: 1,
           firstName: 1,
           lastName: 1,
-          admissionNumber: 1,
           gender: 1,
+
+          // ✅ user object with userId inside
           user: {
-            firstName: 1,
-            lastName: 1,
-            email: 1,
-            phone: 1,
+            userId: '$userId', // 🔥 moved here
+            firstName: '$user.firstName',
+            lastName: '$user.lastName',
+            email: '$user.email',
+            phone: '$user.phone',
           },
+
           class: '$enrollment.class',
           section: '$enrollment.section',
           rollNumber: '$enrollment.rollNumber',
@@ -280,6 +287,241 @@ module.exports = {
       total: result[0].total[0]?.count || 0,
       page,
       limit,
+    }
+  },
+  getMyChildrenAssignmentsService: async ({ userId, schoolId, page, limit }) => {
+    const skip = (page - 1) * limit
+
+    const parent = await Parent.findOne({ userId, schoolId }).lean()
+
+    if (!parent) throw new AppError(404, 'Parent not found')
+
+    const studentIds = parent.children.map((c) => c.studentId)
+
+    const pipeline = [
+      {
+        $match: {
+          userId: { $in: studentIds },
+          schoolId: new mongoose.Types.ObjectId(schoolId),
+        },
+      },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'userId',
+          foreignField: '_id',
+          as: 'user',
+        },
+      },
+      { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'enrollments',
+          localField: 'userId',
+          foreignField: 'studentId',
+          as: 'enrollment',
+        },
+      },
+      { $unwind: '$enrollment' },
+      {
+        $lookup: {
+          from: 'assignments',
+          let: {
+            classId: '$enrollment.classId',
+            sectionId: '$enrollment.sectionId',
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ['$classId', '$$classId'] },
+                    { $eq: ['$sectionId', '$$sectionId'] },
+                  ],
+                },
+              },
+            },
+          ],
+          as: 'assignment',
+        },
+      },
+      { $unwind: { path: '$assignment', preserveNullAndEmptyArrays: true } },
+
+      {
+        $lookup: {
+          from: 'submissions',
+          let: {
+            studentId: '$userId',
+            assignmentId: '$assignment._id',
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ['$studentId', '$$studentId'] },
+                    { $eq: ['$assignmentId', '$$assignmentId'] },
+                  ],
+                },
+              },
+            },
+          ],
+          as: 'submission',
+        },
+      },
+      { $unwind: { path: '$submission', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'subjects', // ⚠️ check your actual collection name
+          localField: 'assignment.subjectId',
+          foreignField: '_id',
+          as: 'subject',
+        },
+      },
+      { $unwind: { path: '$subject', preserveNullAndEmptyArrays: true } },
+      // 📦 Final Response
+      {
+        $project: {
+          studentId: '$userId',
+
+          studentName: {
+            $cond: {
+              if: { $ne: ['$user.name', null] },
+              then: '$user.name',
+              else: {
+                $concat: [
+                  { $ifNull: ['$user.firstName', ''] },
+                  ' ',
+                  { $ifNull: ['$user.lastName', ''] },
+                ],
+              },
+            },
+          },
+
+          assignmentId: '$assignment._id',
+          title: '$assignment.title',
+
+          // ✅ FIXED SUBJECT (REAL FIX)
+          subject: {
+            $ifNull: ['$subject.name', 'N/A'],
+          },
+
+          dueDate: '$assignment.dueDate',
+
+          submissionStatus: {
+            $ifNull: ['$submission.status', 'Pending'],
+          },
+
+          submittedAt: '$submission.submittedAt',
+        },
+      },
+      {
+        $facet: {
+          data: [{ $skip: skip }, { $limit: limit }],
+          total: [{ $count: 'count' }],
+        },
+      },
+    ]
+
+    const result = await StudentDetails.aggregate(pipeline)
+
+    return {
+      data: result[0].data,
+      total: result[0].total[0]?.count || 0,
+      page,
+      limit,
+    }
+  },
+  getParentPayments: async ({ userId, schoolId }) => {
+    try {
+      // =========================
+      // STEP 1: GET PARENT
+      // =========================
+      const parent = await Parent.findOne({
+        userId: new mongoose.Types.ObjectId(userId),
+        schoolId: new mongoose.Types.ObjectId(schoolId),
+      }).lean()
+
+      if (!parent) {
+        return { success: false, message: 'PARENT_NOT_FOUND' }
+      }
+
+      const userStudentIds = parent.children.map((c) => c.studentId)
+
+      if (!userStudentIds.length) {
+        return { success: true, data: [] }
+      }
+
+      // =========================
+      // STEP 2: GET USER DETAILS
+      // =========================
+      const users = await User.find({
+        _id: { $in: userStudentIds },
+      })
+        .select('_id name')
+        .lean()
+
+      const userMap = new Map()
+      users.forEach((u) => {
+        userMap.set(u._id.toString(), u)
+      })
+
+      // =========================
+      // STEP 3: FETCH PAYMENTS (DIRECT MATCH TRY)
+      // =========================
+      const payments = await StudentPayment.find({
+        schoolId: new mongoose.Types.ObjectId(schoolId),
+      })
+        .populate('classId', '_id name')
+        .sort({ paymentDate: -1 })
+        .lean()
+
+      // =========================
+      // STEP 4: MATCH MANUALLY
+      // =========================
+      const resultMap = new Map()
+
+      payments.forEach((pay) => {
+        const user = userMap.get(pay.studentId.toString())
+
+        if (!user) return // skip unmatched
+
+        const key = user._id.toString()
+
+        if (!resultMap.has(key)) {
+          resultMap.set(key, {
+            student: user,
+            payments: [],
+          })
+        }
+
+        resultMap.get(key).payments.push({
+          _id: pay._id,
+          class: pay.classId
+            ? {
+                _id: pay.classId._id,
+                name: pay.classId.name,
+              }
+            : null,
+          amount: pay.amount,
+          paymentMode: pay.paymentMode,
+          status: pay.status,
+          paymentDate: pay.paymentDate,
+          remark: pay.remark || null,
+        })
+      })
+
+      return {
+        success: true,
+        message: 'PARENT_PAYMENTS_FETCHED',
+        data: Array.from(resultMap.values()),
+      }
+    } catch (error) {
+      return {
+        success: false,
+        message: 'FAILED_TO_FETCH_PAYMENTS',
+        data: { error: error.message },
+      }
     }
   },
 }

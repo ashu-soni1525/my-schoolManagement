@@ -101,7 +101,7 @@ module.exports.assignTimetable = async (data, schoolId) => {
   return timetable
 }
 
-module.exports.getTimetable = async (user, schoolId, classId, sectionId) => {
+module.exports.getStudentTimetable = async (user, schoolId, classId, sectionId) => {
   const hasAccess = await canAccessTimetable(user, schoolId, classId, sectionId)
   if (!hasAccess) {
     throw new AppError(403, 'You do not have permission to view this timetable')
@@ -113,6 +113,107 @@ module.exports.getTimetable = async (user, schoolId, classId, sectionId) => {
     .populate('entries.teacherId', 'name')
   if (!timetable) throw new AppError(404, 'Timetable not found')
   return timetable
+}
+
+exports.getTeacherTimetableService = async (teacherId, schoolId, academicSessionId = null) => {
+  if (!academicSessionId) {
+    const latestSession = await AcademicSession.findOne({ schoolId, isActive: true })
+    if (!latestSession) {
+      throw new AppError(400, 'No active academic session found. Please provide academicSessionId.')
+    }
+    academicSessionId = latestSession._id
+  }
+
+  const allPeriods = await Period.find({ schoolId, academicSessionId })
+    .select('name startTime endTime order')
+    .sort({ order: 1 })
+    .lean()
+
+  if (!allPeriods.length) {
+    throw new AppError(404, 'No periods defined for this academic session')
+  }
+
+  const timetables = await Timetable.find({
+    schoolId,
+    academicSessionId,
+    'entries.teacherId': teacherId,
+  })
+    .populate('classId', 'name')
+    .populate('sectionId', 'name')
+    .populate('entries.subjectId', 'name')
+    .populate('entries.periodId', '_id') // we only need period _id for matching
+    .lean()
+
+  // Build a map: key = `${day}_${periodId}` -> schedule info
+  const scheduleMap = new Map()
+
+  timetables.forEach((timetable) => {
+    const className = timetable.classId?.name || 'N/A'
+    const sectionName = timetable.sectionId?.name || 'N/A'
+    const classLabel = `${className} - ${sectionName}`
+
+    timetable.entries.forEach((entry) => {
+      if (entry.teacherId?.toString() !== teacherId.toString()) return
+
+      const key = `${entry.day}_${entry.periodId?._id.toString()}`
+      scheduleMap.set(key, {
+        class: classLabel,
+        classId: timetable.classId?._id,
+        sectionId: timetable.sectionId?._id,
+        subject: {
+          id: entry.subjectId?._id,
+          name: entry.subjectId?.name,
+        },
+      })
+    })
+  })
+
+  // 3. Build complete schedule array: one entry per (period, day)
+  const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const schedule = []
+
+  allPeriods.forEach((period) => {
+    daysOfWeek.forEach((day) => {
+      const key = `${day}_${period._id.toString()}`
+      const scheduleData = scheduleMap.get(key) || null
+
+      schedule.push({
+        day,
+        period: {
+          _id: period._id,
+          name: period.name,
+          startTime: period.startTime,
+          endTime: period.endTime,
+          order: period.order,
+          isBreak: period.isBreak,
+        },
+        class: scheduleData?.class || null,
+        classId: scheduleData?.classId || null,
+        sectionId: scheduleData?.sectionId || null,
+        subject: scheduleData?.subject || null,
+      })
+    })
+  })
+
+  // 4. Group by day for frontend convenience
+  const groupedByDay = {}
+  schedule.forEach((entry) => {
+    if (!groupedByDay[entry.day]) groupedByDay[entry.day] = []
+    groupedByDay[entry.day].push(entry)
+  })
+
+  // Optional: sort periods inside each day by order
+  for (const day in groupedByDay) {
+    groupedByDay[day].sort((a, b) => (a.period.order || 0) - (b.period.order || 0))
+  }
+
+  return {
+    teacherId,
+    // academicSessionId,
+    allPeriods, // raw list of all periods (optional)
+    // schedule,        // full flat list (period × day)
+    groupedByDay, // days with full periods + optional schedule
+  }
 }
 
 module.exports.deleteTimetable = async (schoolId, classId, sectionId) => {

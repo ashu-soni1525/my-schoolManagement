@@ -10,6 +10,7 @@ const roleModel = require('../user/role.model.js')
 const Staff = require('../staff/staff.model.js')
 const classSubjectModel = require('../class/teacher.class.sub.model.js')
 const Enrollment = require('../../modules/student/enrollment.model.js')
+const StudentPayment = require('../../models/studentPayments.model.js')
 
 const adminClassService = {
   addClass: async (classData, schoolId) => {
@@ -1311,8 +1312,61 @@ const adminClassService = {
         {
           $unwind: '$sectionId',
         },
+        {
+          $lookup: {
+            from: 'studentpayments',
+            let: {
+              studentId: '$studentId._id',
+              classId: '$classId._id',
+              academicSession: '$sessionId',
+            },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ['$studentId', '$$studentId'] },
+                      { $eq: ['$classId', '$$classId'] },
+                      { $eq: ['$academicSession', '$$academicSession'] },
+                      { $eq: ['$status', 'SUCCESS'] },
+                    ],
+                  },
+                },
+              },
+              {
+                $group: {
+                  _id: null,
+                  totalPaid: { $sum: '$amount' },
+                },
+              },
+            ],
+            as: 'paymentData',
+          },
+        },
+        {
+          $addFields: {
+            totalPaid: {
+              $ifNull: [{ $arrayElemAt: ['$paymentData.totalPaid', 0] }, 0],
+            },
+          },
+        },
+        {
+          $addFields: {
+            dueAmount: {
+              $subtract: [{ $ifNull: ['$feestructure.totalAmount', 0] }, '$totalPaid'],
+            },
+          },
+        },
       ])
-      return data
+
+      const paymentData = await StudentPayment.find({
+        schoolId: data[0].schoolId,
+        studentId: data[0].studentId._id,
+        classId: data[0].classId._id,
+        academicSession: data[0].sessionId,
+      })
+
+      return { data, paymentData }
     } catch (error) {
       throw error
     }

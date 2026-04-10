@@ -10,7 +10,7 @@ const canAccessTeacherAttendance = async (user, schoolId, targetTeacherId) => {
     case 'TEACHER':
       return (
         user.school_id?.toString() === schoolId.toString() &&
-        user._id.toString() === targetTeacherId.toString()
+        user.id.toString() === targetTeacherId.toString()
       )
 
     default:

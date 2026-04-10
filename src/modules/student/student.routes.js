@@ -10,11 +10,16 @@ const {
   getAssignmentsForStudentController,
   getStudentSubjects,
   getStudentSubmissionsController,
+  getStudentExamTimetableController,
+  getMyProfileController,
 } = require('./student.controller')
 const { parseMultipartJSONFields } = require('../../utils/helpers.js')
 const { uploadSubmission, attachTempFilePath } = require('../../utils/cloudinary/docUpload.js')
+const tenantMiddleware = require('../../middleware/tenant.middleware')
 
 const { protectAdmin, authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
+const workflowValidation = require('../../validations/exam/exam.workflow.validation')
+const workflowController = require('../exam/exam.workflow.controller')
 
 const submissionDoc = ['assignmentId', 'classId', 'sectionId']
 router.post('/enroll', protectAdmin, enrollStudent)
@@ -25,6 +30,36 @@ router.post('/enroll', protectAdmin, enrollStudent)
 //   getProfile
 // )
 router.get('/subjects', authenticate, getStudentSubjects)
+router.get(
+  '/profile',
+  authenticate,
+  tenantMiddleware,
+  authorizeRoles('STUDENT'),
+  getMyProfileController
+)
+router.get(
+  '/exam-timetable',
+  authenticate,
+  tenantMiddleware,
+  authorizeRoles('STUDENT'),
+  getStudentExamTimetableController
+)
+router.get(
+  '/results',
+  authenticate,
+  tenantMiddleware,
+  authorizeRoles('STUDENT'),
+  workflowValidation.validate('studentResults'),
+  workflowController.getStudentOwnResults
+)
+router.get(
+  '/results/pdf',
+  authenticate,
+  tenantMiddleware,
+  authorizeRoles('STUDENT'),
+  workflowValidation.validate('studentResults'),
+  workflowController.downloadStudentResultPdf
+)
 router.get('/', authenticate, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAllStudents)
 router.get(
   '/profile/:studentId?',

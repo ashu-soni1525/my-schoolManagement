@@ -22,7 +22,7 @@ const schoolModel = require('../modules/super-admin/school.model')
 const asyncHandler = require('../utils/asyncHandler')
 
 const subscriptionGuard = asyncHandler(async (req, res, next) => {
-  const schoolId = req.user?.schoolId
+  const schoolId = req.user?.school_id
   if (!schoolId) {
     throw new AppError(401, 'School context missing.')
   }

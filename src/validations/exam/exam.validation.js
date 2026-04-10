@@ -1,5 +1,6 @@
 const { body, param, query } = require('express-validator')
 const { validatorMiddleware } = require('../../middleware/error.middleware')
+const { ORDERED_FLOW } = require('../../modules/exam/examStatus.helper')
 
 module.exports.validate = (method) => {
   switch (method) {
@@ -17,7 +18,7 @@ module.exports.validate = (method) => {
             }
             return true
           }),
-        body('status').optional().isIn(['draft', 'published']).withMessage('Invalid exam status'),
+        body('status').optional().isIn(ORDERED_FLOW).withMessage('Invalid exam status'),
         validatorMiddleware,
       ]
     }
@@ -38,7 +39,7 @@ module.exports.validate = (method) => {
             }
             return true
           }),
-        body('status').optional().isIn(['draft', 'published']).withMessage('Invalid exam status'),
+        body('status').optional().isIn(ORDERED_FLOW).withMessage('Invalid exam status'),
         validatorMiddleware,
       ]
     }
@@ -46,7 +47,7 @@ module.exports.validate = (method) => {
     case 'listExams': {
       return [
         query('classId').optional().isMongoId().withMessage('Invalid classId'),
-        query('status').optional().isIn(['draft', 'published']).withMessage('Invalid exam status'),
+        query('status').optional().isIn(ORDERED_FLOW).withMessage('Invalid exam status'),
         query('startDate').optional().isISO8601().withMessage('Invalid startDate'),
         query('endDate').optional().isISO8601().withMessage('Invalid endDate'),
         query('page').optional().isInt({ min: 1 }).withMessage('Invalid page'),

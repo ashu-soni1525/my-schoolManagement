@@ -174,6 +174,8 @@ const createSubscription = async ({
     status: { $in: ['active', 'grace', 'payment_pending'] },
   })
 
+  console.log('existing', existing)
+
   if (existing) {
     if (existing.status === 'payment_pending') {
       // Return the existing pending order so frontend can retry
@@ -434,11 +436,13 @@ const getSubscriptionBySchool = async (schoolId) => {
   const subscription = await subscriptionModel
     .findOne({ schoolId })
     .populate('schoolId', 'name email phone')
+    .populate({
+      path: 'plan',
+      select: 'name price duration_days features status',
+    })
 
   if (!subscription) {
-    const err = new Error('No subscription found for this school.')
-    err.statusCode = 404
-    throw err
+    throw new AppError(404, 'No subscription found for this school.')
   }
 
   return subscription

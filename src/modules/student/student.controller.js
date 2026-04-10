@@ -9,6 +9,8 @@ const {
   getStudentSubjects,
   getAssignmentsForStudentService,
   getStudentSubmissionsService,
+  getStudentExamTimetableService,
+  getStudentProfileDashboardService,
 } = require('./student.service')
 const { AppError } = require('../../utils/AppError')
 const { canAccessStudentData } = require('../../acf/student')
@@ -68,7 +70,7 @@ module.exports = {
     // Auto‑resolve for STUDENT role
     if (req.user.role === 'STUDENT') {
       const studentDetail = await getStudentDetailByUserId(req.user.id, schoolId)
-      studentId = studentDetail._id // use StudentDetails._id as the target identifier
+      studentId = studentDetail.userId // use StudentDetails._id as the target identifier
     }
 
     // For other roles, studentId must be provided
@@ -201,4 +203,28 @@ module.exports = {
       })
     }
   },
+  getStudentExamTimetableController: asyncHandler(async (req, res) => {
+    const schoolId = req.schoolId || req.user.school_id
+    const userId = req.user.id
+
+    const timetableData = await getStudentExamTimetableService({ userId, schoolId })
+
+    res.status(200).json({
+      status: 200,
+      message: 'Student exam timetable fetched successfully',
+      data: timetableData,
+    })
+  }),
+  getMyProfileController: asyncHandler(async (req, res) => {
+    const schoolId = req.schoolId || req.user.school_id
+    const userId = req.user.id
+
+    const profileData = await getStudentProfileDashboardService({ userId, schoolId })
+
+    res.status(200).json({
+      status: 200,
+      message: 'Student profile fetched successfully',
+      data: profileData,
+    })
+  }),
 }

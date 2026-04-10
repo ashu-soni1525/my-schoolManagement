@@ -17,7 +17,13 @@ router.get(
   '/timetable',
   authenticate,
   authorizeRoles('ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
-  timetableController.getTimetable
+  timetableController.getStudentTimetable
+)
+router.get(
+  '/timetable/teacher',
+  authenticate,
+  authorizeRoles('ADMIN', 'TEACHER'),
+  timetableController.getTeacherTimetable
 )
 router.delete(
   '/timetable',

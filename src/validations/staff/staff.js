@@ -116,6 +116,32 @@ module.exports.validate = (method) => {
       ]
     }
 
+    case 'generateStaffSalary': {
+      return [
+        param('staffId').isMongoId().withMessage('Invalid staff id'),
+
+        body('month')
+          .notEmpty()
+          .withMessage('Month is required')
+          .toInt()
+          .isInt({ min: 1, max: 12 })
+          .withMessage('Month must be between 1 and 12'),
+
+        body('year')
+          .notEmpty()
+          .withMessage('Year is required')
+          .toInt()
+          .isInt({ min: 2000, max: 2100 })
+          .withMessage('Year must be between 2000 and 2100'),
+
+        validatorMiddleware,
+      ]
+    }
+
+    case 'getStaffSalaryHistory': {
+      return [param('staffId').isMongoId().withMessage('Invalid staff id'), validatorMiddleware]
+    }
+
     /*
     ==============================
     UPLOAD DOCUMENTS

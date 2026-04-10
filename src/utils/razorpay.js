@@ -1,4 +1,5 @@
 const razorpay = require('../config/razorpay')
+const crypto = require('node:crypto')
 
 module.exports = {
   createOrder: async (amount, schoolId, plan) => {
@@ -12,7 +13,7 @@ module.exports = {
     return data
   },
 
-  verifyRazorpaySignature: () => {
+  verifyRazorpaySignature: (body) => {
     return crypto.createHmac('sha256', process.env.RAZORPAY_API_SECRET).update(body).digest('hex')
   },
 }

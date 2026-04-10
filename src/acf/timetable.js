@@ -16,7 +16,7 @@ const canAccessTimetable = async (user, schoolId, classId, sectionId) => {
         schoolId,
         classId,
         sectionId,
-        'entries.teacherId': user.id,
+        entries: { $elemMatch: { teacherId: user.id } },
       })
       return !!timetable
     }
@@ -59,7 +59,7 @@ const canAccessTimetable = async (user, schoolId, classId, sectionId) => {
         schoolId,
         classId,
         sectionId,
-        studentId: studentDetail._id,
+        studentId: studentDetail.userId,
       })
       return !!enrollment
     }

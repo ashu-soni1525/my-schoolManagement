@@ -2,7 +2,10 @@ const User = require('./user.model')
 const Role = require('./role.model')
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
-const { schoolDoc } = require('../../utils/cloudinary/docUpload')
+
+const escapeRegex = (str) => {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 module.exports = {
   loginSuperAdminService: async ({ email, password }) => {
     try {
@@ -91,5 +94,94 @@ module.exports = {
     await user.save()
 
     return { message: 'Password changed successfully' }
+  },
+
+  getUsersBySchoolService: async ({ schoolId, page, limit, filters }) => {
+    const validPage = Math.max(1, parseInt(page) || 1)
+    const validLimit = Math.min(100, Math.max(1, parseInt(limit) || 10))
+    const skip = (validPage - 1) * validLimit
+
+    const allowedStatuses = ['active', 'inactive', 'blocked']
+    if (filters.status && !allowedStatuses.includes(filters.status)) {
+      throw new AppError(400, 'Invalid status filter. Allowed: active, inactive, blocked')
+    }
+
+    const query = { school_id: schoolId }
+
+    if (filters.name) {
+      const escaped = escapeRegex(filters.name)
+      query.name = { $regex: escaped, $options: 'i' }
+    }
+    if (filters.email) {
+      const escaped = escapeRegex(filters.email)
+      query.email = { $regex: escaped, $options: 'i' }
+    }
+    if (filters.phone) {
+      const phoneNum = Number(filters.phone)
+      if (isNaN(phoneNum)) {
+        throw new AppError(400, 'Phone filter must be a number')
+      }
+      query.phone = phoneNum
+    }
+    if (filters.status) {
+      query.status = filters.status
+    }
+
+    if (filters.role) {
+      const roleRegex = new RegExp(`^${escapeRegex(filters.role)}$`, 'i')
+      const roles = await Role.find({ name: roleRegex }).select('_id').lean().maxTimeMS(1000)
+
+      const roleIds = roles.map((r) => r._id)
+      if (roleIds.length === 0) {
+        return {
+          message: 'Invalid role',
+          users: [],
+          pagination: {
+            currentPage: validPage,
+            totalPages: 0,
+            totalItems: 0,
+            itemsPerPage: validLimit,
+          },
+        }
+      }
+      query.roleId = { $in: roleIds }
+    }
+
+    const [users, totalCount] = await Promise.all([
+      User.find(query)
+        .select('_id name email phone status roleId')
+        .populate({
+          path: 'roleId',
+          model: Role,
+          select: '_id name',
+        })
+        .skip(skip)
+        .limit(validLimit)
+        .sort({ createdAt: -1 })
+        .lean()
+        .maxTimeMS(5000),
+      User.countDocuments(query).maxTimeMS(2000),
+    ])
+
+    const transformedUsers = users.map((user) => ({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      status: user.status,
+      roleId: user.roleId?._id || null,
+      role: user.roleId?.name || null,
+    }))
+
+    return {
+      message: 'Users fetched',
+      users: transformedUsers,
+      pagination: {
+        currentPage: validPage,
+        totalPages: Math.ceil(totalCount / validLimit),
+        totalItems: totalCount,
+        itemsPerPage: validLimit,
+      },
+    }
   },
 }

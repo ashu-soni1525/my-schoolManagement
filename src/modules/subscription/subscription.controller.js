@@ -23,7 +23,8 @@ const { default: mongoose } = require('mongoose')
 // Body: { schoolId, plan, amount?, paymentMethod?, transactionId?, invoiceNumber?, gracePeriodDays?, notes? }
 
 const create = asyncHandler(async (req, res, next) => {
-  const { schoolId, plan, gracePeriodDays, notes } = req.body
+  const { plan, gracePeriodDays, notes } = req.body
+  const schoolId = req.user.school_id
 
   if (!mongoose.Types.ObjectId.isValid(schoolId)) throw new AppError(409, 'Invalid School Id')
 
@@ -38,7 +39,7 @@ const create = asyncHandler(async (req, res, next) => {
     plan: planData,
     amount: planData.price,
     paymentMethod: 'razorpay',
-    transactionId,
+    // transactionId,
     gracePeriodDays,
     notes,
     superAdminId: req._id,
@@ -56,7 +57,8 @@ const create = asyncHandler(async (req, res, next) => {
 // // Renew or upgrade subscription for a school
 // // Body: { plan, amount?, paymentMethod?, transactionId?, notes? }
 const renew = asyncHandler(async (req, res) => {
-  const { schoolId, plan, paymentMethod, transactionId, gracePeriodDays, notes } = req.body
+  const { plan, paymentMethod, transactionId, gracePeriodDays, notes } = req.body
+  const schoolId = req.user.school_id
 
   if (!mongoose.Types.ObjectId.isValid(schoolId)) {
     throw new AppError(400, 'Invalid schoolId')
@@ -146,9 +148,13 @@ const getAll = async (req, res, next) => {
 // // ─── GET /api/v1/superadmin/subscriptions/:schoolId ──────────────────────────
 // // Get subscription details for a specific school (with renewal history)
 const getBySchool = asyncHandler(async (req, res) => {
-  if (!mongoose.Types.ObjectId.isValid(req.params.schoolId))
-    throw new AppError(409, 'Invalid School Id')
-  const subscription = await getSubscriptionBySchool(req.params.schoolId)
+  let schoolId
+  if (!req.params.schoolId) schoolId = req.user.school_id
+  else schoolId = req.params.schoolId
+
+  if (!mongoose.Types.ObjectId.isValid(schoolId)) throw new AppError(409, 'Invalid School Id')
+
+  const subscription = await getSubscriptionBySchool(schoolId)
   return res
     .status(200)
     .json({ status: 200, message: 'Subscription fetched successfully', subscription })
