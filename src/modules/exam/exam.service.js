@@ -7,8 +7,21 @@ const ClassModel = require('../class/class.model')
 const SubjectModel = require('../class/subject.model')
 const StudentDetails = require('../student/studentDetails.model')
 const Enrollment = require('../student/enrollment.model')
+const {
+  EXAM_STATUS,
+  normalizeExamStatus,
+  assertValidExamStatusTransition,
+  canEditMarks,
+} = require('./examStatus.helper')
 
 const toObjectId = (id) => new mongoose.Types.ObjectId(id)
+const withNormalizedExamStatus = (exam) => {
+  if (!exam) return exam
+  return {
+    ...exam,
+    status: normalizeExamStatus(exam.status),
+  }
+}
 
 const ensureExam = async (examId, schoolId, includeDeleted = false) => {
   const filter = {
@@ -42,6 +55,9 @@ const getGradeByPercentage = (percentage) => {
 module.exports = {
   createExam: async (payload, schoolId, createdBy) => {
     const { name, classId, startDate, endDate, status } = payload
+    if (status && normalizeExamStatus(status) !== EXAM_STATUS.DRAFT) {
+      throw new AppError(422, 'New exams must start in draft status')
+    }
 
     const classExists = await ClassModel.findOne({
       _id: toObjectId(classId),
@@ -58,7 +74,7 @@ module.exports = {
       classId: toObjectId(classId),
       startDate,
       endDate,
-      status: status || 'draft',
+      status: EXAM_STATUS.DRAFT,
       createdBy: toObjectId(createdBy),
     })
 
@@ -76,7 +92,12 @@ module.exports = {
     }
 
     if (query.status) {
-      filter.status = query.status
+      const normalizedQueryStatus = normalizeExamStatus(query.status)
+      if (normalizedQueryStatus === EXAM_STATUS.RESULT_PUBLISHED) {
+        filter.status = { $in: [EXAM_STATUS.RESULT_PUBLISHED, EXAM_STATUS.LEGACY_PUBLISHED] }
+      } else {
+        filter.status = normalizedQueryStatus
+      }
     }
 
     if (query.classId && mongoose.Types.ObjectId.isValid(query.classId)) {
@@ -105,7 +126,7 @@ module.exports = {
     ])
 
     return {
-      items,
+      items: items.map(withNormalizedExamStatus),
       pagination: {
         page,
         limit,
@@ -129,13 +150,15 @@ module.exports = {
       throw new AppError(404, 'Exam not found')
     }
 
-    return exam
+    return withNormalizedExamStatus(exam)
   },
 
   updateExam: async (examId, payload, schoolId) => {
     const exam = await ensureExam(examId, schoolId)
+    const currentStatus = normalizeExamStatus(exam.status)
+    const requestedStatus = payload.status || null
 
-    if (exam.status !== 'draft') {
+    if (currentStatus !== EXAM_STATUS.DRAFT && requestedStatus === null) {
       throw new AppError(422, 'Only draft exam can be updated')
     }
 
@@ -159,6 +182,13 @@ module.exports = {
       throw new AppError(422, 'endDate must be greater than or equal to startDate')
     }
 
+    if (requestedStatus) {
+      payload.status = assertValidExamStatusTransition({
+        fromStatus: currentStatus,
+        toStatus: requestedStatus,
+      })
+    }
+
     const updated = await Exam.findOneAndUpdate(
       {
         _id: exam._id,
@@ -177,7 +207,7 @@ module.exports = {
       { new: true }
     )
 
-    return updated
+    return withNormalizedExamStatus(updated?.toObject ? updated.toObject() : updated)
   },
 
   deleteExam: async (examId, schoolId) => {
@@ -194,7 +224,7 @@ module.exports = {
   addSubjectsToExam: async (examId, payload, schoolId) => {
     const exam = await ensureExam(examId, schoolId)
 
-    if (exam.status !== 'draft') {
+    if (normalizeExamStatus(exam.status) !== EXAM_STATUS.DRAFT) {
       throw new AppError(422, 'Subjects can be added only when exam is in draft status')
     }
 
@@ -272,10 +302,21 @@ module.exports = {
 
   upsertMarks: async (examId, payload, schoolId, teacherId) => {
     const exam = await ensureExam(examId, schoolId)
+    const examStatus = normalizeExamStatus(exam.status)
     const marksList = payload.marks || []
 
     if (marksList.length === 0) {
       throw new AppError(422, 'marks payload is required')
+    }
+
+    if (!canEditMarks(examStatus)) {
+      if (examStatus === EXAM_STATUS.RESULT_PUBLISHED) {
+        throw new AppError(422, 'Marks are locked')
+      }
+      if (examStatus === EXAM_STATUS.SCHEDULED) {
+        throw new AppError(422, 'Marks entry is allowed only after exam is completed')
+      }
+      throw new AppError(422, 'Marks entry is not allowed in draft status')
     }
 
     const subjectIds = [...new Set(marksList.map((item) => String(item.subjectId)))].map(toObjectId)
@@ -416,6 +457,14 @@ module.exports = {
         throw new AppError(404, 'Exam not found')
       }
 
+      const examStatus = normalizeExamStatus(exam.status)
+      if (examStatus !== EXAM_STATUS.COMPLETED) {
+        if (examStatus === EXAM_STATUS.RESULT_PUBLISHED) {
+          throw new AppError(422, 'Results are already published (result_published) for this exam')
+        }
+        throw new AppError(422, 'Results can be generated only when exam status is completed')
+      }
+
       const examSubjects = await ExamSubject.find({
         examId: exam._id,
         schoolId: toObjectId(schoolId),
@@ -527,8 +576,8 @@ module.exports = {
         })
       }
 
-      if (exam.status !== 'published') {
-        exam.status = 'published'
+      if (normalizeExamStatus(exam.status) !== EXAM_STATUS.RESULT_PUBLISHED) {
+        exam.status = EXAM_STATUS.RESULT_PUBLISHED
         await exam.save({ session })
       }
 
@@ -576,7 +625,15 @@ module.exports = {
     ])
 
     return {
-      items,
+      items: items.map((row) => ({
+        ...row,
+        examId: row.examId
+          ? {
+              ...row.examId,
+              status: normalizeExamStatus(row.examId.status),
+            }
+          : row.examId,
+      })),
       pagination: {
         page,
         limit,
@@ -631,7 +688,7 @@ module.exports = {
       },
     }
   },
-  getExamTimetableService: async (examId, schoolId) => {
+  getExamTimetableService: async (examId, schoolId, requesterRole = 'ADMIN') => {
     try {
       const examObjectId = new mongoose.Types.ObjectId(examId)
       console.log(examId, schoolId, 'examObjectId in service')
@@ -641,12 +698,27 @@ module.exports = {
         isDeleted: false,
       }).lean()
       console.log(exami, 'exam in service')
+      const statusMatchForRole =
+        requesterRole === 'ADMIN' || requesterRole === 'SCHOOL_ADMIN'
+          ? {}
+          : {
+              status: {
+                $in: [
+                  EXAM_STATUS.SCHEDULED,
+                  EXAM_STATUS.COMPLETED,
+                  EXAM_STATUS.RESULT_PUBLISHED,
+                  EXAM_STATUS.LEGACY_PUBLISHED,
+                ],
+              },
+            }
+
       const exam = await Exam.aggregate([
         {
           $match: {
             _id: new mongoose.Types.ObjectId(examId),
             schoolId: new mongoose.Types.ObjectId(schoolId),
             isDeleted: false,
+            ...statusMatchForRole,
           },
         },
         {
@@ -702,7 +774,10 @@ module.exports = {
 
       return {
         success: true,
-        data: exam[0],
+        data: {
+          ...exam[0],
+          status: normalizeExamStatus(exam[0].status),
+        },
       }
     } catch (error) {
       return {

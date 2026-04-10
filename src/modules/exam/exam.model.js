@@ -1,4 +1,5 @@
 const mongoose = require('mongoose')
+const { EXAM_STATUS } = require('./examStatus.helper')
 
 const examSchema = new mongoose.Schema(
   {
@@ -29,8 +30,15 @@ const examSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['draft', 'published'],
-      default: 'draft',
+      // `published` is kept temporarily for backward compatibility with legacy records.
+      enum: [
+        EXAM_STATUS.DRAFT,
+        EXAM_STATUS.SCHEDULED,
+        EXAM_STATUS.COMPLETED,
+        EXAM_STATUS.RESULT_PUBLISHED,
+        EXAM_STATUS.LEGACY_PUBLISHED,
+      ],
+      default: EXAM_STATUS.DRAFT,
       index: true,
     },
     createdBy: {

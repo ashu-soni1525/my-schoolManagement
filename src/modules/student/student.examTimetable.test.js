@@ -38,7 +38,7 @@ test('Valid student should get own exam timetable only', async () => {
     {
       examId: new mongoose.Types.ObjectId(),
       examName: 'Mid Term',
-      examStatus: 'published',
+      examStatus: 'scheduled',
       subjectId: new mongoose.Types.ObjectId(),
       subject: 'Mathematics',
       examDate: new Date('2026-10-10T09:00:00.000Z'),

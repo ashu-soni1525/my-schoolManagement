@@ -27,6 +27,11 @@ const Documents = require('../commonDocumentModel/commonDocumentModel')
 const { ExamSubject } = require('../exam/exam.model')
 const Attendance = require('../attendance/attendance.model')
 const ExamResult = require('../exam/result.model')
+const {
+  EXAM_STATUS,
+  PUBLIC_TIMETABLE_STATUSES,
+  normalizeExamStatus,
+} = require('../exam/examStatus.helper')
 
 // Helper: generate random password
 const generateRandomPassword = () => crypto.randomBytes(6).toString('hex')
@@ -1329,7 +1334,7 @@ module.exports = {
       recent_results: examResults.map((item) => ({
         examId: item.examId?._id || null,
         examName: item.examId?.name || null,
-        examStatus: item.examId?.status || null,
+        examStatus: item.examId?.status ? normalizeExamStatus(item.examId.status) : null,
         totalMarks: item.totalMarks,
         percentage: item.percentage,
         grade: item.grade,
@@ -1419,7 +1424,7 @@ module.exports = {
                 schoolId: schoolObjectId,
                 classId: enrollment.classId,
                 isDeleted: false,
-                status: 'published',
+                status: { $in: [...PUBLIC_TIMETABLE_STATUSES, EXAM_STATUS.LEGACY_PUBLISHED] },
               },
             },
           ],
@@ -1472,7 +1477,10 @@ module.exports = {
         id: enrollment.sectionId,
         name: enrollment.sectionName || null,
       },
-      timetable,
+      timetable: timetable.map((row) => ({
+        ...row,
+        examStatus: row.examStatus ? normalizeExamStatus(row.examStatus) : row.examStatus,
+      })),
     }
   },
   getStudentSubmissionsService: async ({ studentId, schoolId, page = 1, limit = 10 }) => {

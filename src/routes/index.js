@@ -14,6 +14,8 @@ const timetableRoute = require('../modules/timetable/timetable.routes')
 const periodRoute = require('../modules/timetable/period.routes')
 const holidayRoute = require('../modules/holidays/holiday.routes')
 const examRoute = require('../modules/exam/exam.routes')
+const teacherExamRoute = require('../modules/exam/teacher.exam.routes')
+const adminExamRoute = require('../modules/exam/admin.exam.routes')
 const attendanceRoute = require('../modules/attendance/attendance.routes')
 const teacherAssignmentRoute = require('../modules/assignment/assignment.routes')
 const parentRoute = require('../modules/parent/parent.routes')
@@ -46,6 +48,8 @@ router.use('/holiday', holidayRoute)
 // student
 router.use('/student', studentRoute)
 router.use('/exam', examRoute)
+router.use('/teacher/exams', teacherExamRoute)
+router.use('/admin/exam', adminExamRoute)
 
 ///////------------TEACHER ROUTES------------------///////
 router.use('/teacher/assignment&notes', teacherAssignmentRoute)

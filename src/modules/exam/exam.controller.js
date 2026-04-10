@@ -165,7 +165,7 @@ module.exports = {
       const { examId } = req.params
       const schoolId = req.user.school_id
 
-      const result = await examService.getExamTimetableService(examId, schoolId)
+      const result = await examService.getExamTimetableService(examId, schoolId, req.user.role)
 
       if (!result.success) {
         return res.status(400).send(result)
