@@ -8,6 +8,7 @@ const {
   getParentWithChildren,
   getMyChildrenService,
   getMyChildrenAssignmentsService,
+  getParentPayments,
 } = require('./parent.service')
 
 module.exports = {
@@ -82,5 +83,16 @@ module.exports = {
       message: 'Children assignments fetched successfully',
       data: result,
     })
+  }),
+  getParentPayments: asyncHandler(async (req, res) => {
+    const userId = req.user.id
+    const schoolId = req.user.school_id
+
+    const result = await getParentPayments({
+      userId,
+      schoolId,
+    })
+
+    res.status(200).json(result)
   }),
 }

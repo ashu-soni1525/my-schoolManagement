@@ -4,6 +4,7 @@ const {
   getParentWithChildren,
   getMyChildren,
   getMyChildrenAssignments,
+  getParentPayments,
 } = require('./parent.controller')
 const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
 
@@ -17,8 +18,10 @@ router.get(
   getMyChildrenAssignments
 )
 
+router.get('/payments', authenticate, authorizeRoles('PARENT'), getParentPayments)
+
 router.get(
-  '/:parentId?',
+  '/:parentId',
   authenticate,
   authorizeRoles('SUPER_ADMIN', 'ADMIN', 'PARENT', 'STUDENT', 'TEACHER', 'STAFF'),
   getParentWithChildren

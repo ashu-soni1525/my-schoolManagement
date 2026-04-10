@@ -6,6 +6,8 @@ const StudentDetails = require('../student/studentDetails.model')
 const Enrollment = require('../student/enrollment.model')
 const Class = require('../class/class.model')
 const Section = require('../class/section.model')
+const StudentPayment = require('../../models/studentPayments.model')
+
 const AcademicSession = require('../academic_session/academic_session.model')
 
 module.exports = {
@@ -428,6 +430,98 @@ module.exports = {
       total: result[0].total[0]?.count || 0,
       page,
       limit,
+    }
+  },
+  getParentPayments: async ({ userId, schoolId }) => {
+    try {
+      // =========================
+      // STEP 1: GET PARENT
+      // =========================
+      const parent = await Parent.findOne({
+        userId: new mongoose.Types.ObjectId(userId),
+        schoolId: new mongoose.Types.ObjectId(schoolId),
+      }).lean()
+
+      if (!parent) {
+        return { success: false, message: 'PARENT_NOT_FOUND' }
+      }
+
+      const userStudentIds = parent.children.map((c) => c.studentId)
+
+      if (!userStudentIds.length) {
+        return { success: true, data: [] }
+      }
+
+      // =========================
+      // STEP 2: GET USER DETAILS
+      // =========================
+      const users = await User.find({
+        _id: { $in: userStudentIds },
+      })
+        .select('_id name')
+        .lean()
+
+      const userMap = new Map()
+      users.forEach((u) => {
+        userMap.set(u._id.toString(), u)
+      })
+
+      // =========================
+      // STEP 3: FETCH PAYMENTS (DIRECT MATCH TRY)
+      // =========================
+      const payments = await StudentPayment.find({
+        schoolId: new mongoose.Types.ObjectId(schoolId),
+      })
+        .populate('classId', '_id name')
+        .sort({ paymentDate: -1 })
+        .lean()
+
+      // =========================
+      // STEP 4: MATCH MANUALLY
+      // =========================
+      const resultMap = new Map()
+
+      payments.forEach((pay) => {
+        const user = userMap.get(pay.studentId.toString())
+
+        if (!user) return // skip unmatched
+
+        const key = user._id.toString()
+
+        if (!resultMap.has(key)) {
+          resultMap.set(key, {
+            student: user,
+            payments: [],
+          })
+        }
+
+        resultMap.get(key).payments.push({
+          _id: pay._id,
+          class: pay.classId
+            ? {
+                _id: pay.classId._id,
+                name: pay.classId.name,
+              }
+            : null,
+          amount: pay.amount,
+          paymentMode: pay.paymentMode,
+          status: pay.status,
+          paymentDate: pay.paymentDate,
+          remark: pay.remark || null,
+        })
+      })
+
+      return {
+        success: true,
+        message: 'PARENT_PAYMENTS_FETCHED',
+        data: Array.from(resultMap.values()),
+      }
+    } catch (error) {
+      return {
+        success: false,
+        message: 'FAILED_TO_FETCH_PAYMENTS',
+        data: { error: error.message },
+      }
     }
   },
 }

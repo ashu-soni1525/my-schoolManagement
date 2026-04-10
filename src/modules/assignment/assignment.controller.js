@@ -109,7 +109,7 @@ module.exports = {
     const teacherId = req.user.id
     const schoolId = req.user.school_id
 
-    const { assignmentId, classId, sectionId } = req.query
+    const { assignmentId, classId, sectionId, submissionId } = req.query
 
     const result = await assignmentService.getTeacherSubmissions({
       teacherId,
@@ -117,6 +117,7 @@ module.exports = {
       assignmentId,
       classId,
       sectionId,
+      submissionId,
     })
 
     res.status(200).json(result)
@@ -148,6 +149,24 @@ module.exports = {
     if (!result.success) {
       throw new AppError(400, result.message)
     }
+
+    res.status(200).json(result)
+  }),
+  getSubmissionReport: asyncHandler(async (req, res) => {
+    const teacherId = req.user.id
+    console.log(teacherId, 'teacherId')
+    const schoolId = req.user.school_id
+    console.log(schoolId, 'schoolId')
+    const { assignmentId, classId, sectionId, studentId } = req.query
+
+    const result = await assignmentService.getSubmissionReportService({
+      teacherId,
+      schoolId,
+      assignmentId,
+      classId,
+      sectionId,
+      studentId,
+    })
 
     res.status(200).json(result)
   }),

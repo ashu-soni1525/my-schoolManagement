@@ -58,4 +58,10 @@ router.put(
   authorizeRoles('TEACHER'),
   assignmentController.giveSubmissionFeedbackController
 )
+router.get(
+  '/submission-report',
+  authenticate,
+  authorizeRoles('TEACHER'),
+  assignmentController.getSubmissionReport
+)
 module.exports = router
