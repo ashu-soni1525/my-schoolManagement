@@ -138,6 +138,10 @@ module.exports.validate = (method) => {
       ]
     }
 
+    case 'getStaffSalaryHistory': {
+      return [param('staffId').isMongoId().withMessage('Invalid staff id'), validatorMiddleware]
+    }
+
     /*
     ==============================
     UPLOAD DOCUMENTS

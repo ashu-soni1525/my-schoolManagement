@@ -264,6 +264,44 @@ const generateTeacherSalaryService = async ({ schoolId, staffId, month, year, ge
   }
 }
 
+const getStaffSalaryHistoryService = async ({ schoolId, staffId }) => {
+  const staff = await Staff.findOne({
+    _id: staffId,
+    school_id: schoolId,
+    is_deleted: false,
+  })
+    .populate('user_id', 'name email phone')
+    .populate('roleId', 'name')
+    .lean()
+
+  if (!staff) {
+    throw new AppError(404, 'Staff not found')
+  }
+
+  const salaries = await Salary.find({
+    schoolId,
+    staffId,
+  })
+    .populate('generatedBy', 'name email')
+    .sort({ year: -1, month: -1, createdAt: -1 })
+    .lean()
+
+  return {
+    staff: {
+      _id: staff._id,
+      employee_id: staff.employee_id,
+      designation: staff.designation,
+      department: staff.department,
+      salary: staff.salary,
+      role: staff.roleId,
+      user: staff.user_id,
+    },
+    totalSalaries: salaries.length,
+    salaries,
+  }
+}
+
 module.exports = {
   generateTeacherSalaryService,
+  getStaffSalaryHistoryService,
 }

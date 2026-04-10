@@ -9,6 +9,7 @@ const {
   updateStaff,
   deleteStaff,
   generateStaffSalary,
+  getStaffSalaries,
   uploadStaffDocument,
   getAllClassesController,
   getTeacherById,
@@ -24,6 +25,11 @@ router.get('/:staffId', authenticate, getStaffById)
 
 router.use(protectAdmin)
 router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
+router.get(
+  '/:staffId/salary',
+  validationRuleStaff.validate('getStaffSalaryHistory'),
+  getStaffSalaries
+)
 router.post(
   '/:staffId/salary/generate',
   validationRuleStaff.validate('generateStaffSalary'),

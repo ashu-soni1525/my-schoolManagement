@@ -1,7 +1,7 @@
 const { default: mongoose } = require('mongoose')
 const asyncHandler = require('../../utils/asyncHandler')
 const { AppError } = require('../../utils/AppError')
-const { generateTeacherSalaryService } = require('./salary.service')
+const { generateTeacherSalaryService, getStaffSalaryHistoryService } = require('./salary.service')
 
 const {
   createStaffService,
@@ -287,6 +287,19 @@ const generateStaffSalary = asyncHandler(async (req, res) => {
     data: result.salary,
   })
 })
+
+const getStaffSalaries = asyncHandler(async (req, res) => {
+  const result = await getStaffSalaryHistoryService({
+    schoolId: req.user.school_id,
+    staffId: req.params.staffId,
+  })
+
+  res.status(200).json({
+    status: 200,
+    message: 'Staff salaries fetched successfully',
+    data: result,
+  })
+})
 // // Get Staff by Employee ID
 // const getStaffByEmployeeId = async (req, res) => {
 //   try {
@@ -376,5 +389,6 @@ module.exports = {
   getAllClassesController,
   getTeacherById,
   generateStaffSalary,
+  getStaffSalaries,
   getTeacherSubmissions,
 }
