@@ -10,6 +10,7 @@ const {
   deleteStaff,
   generateStaffSalary,
   getStaffSalaries,
+  getStaffSalaryInvoice,
   uploadStaffDocument,
   getAllClassesController,
   getTeacherById,
@@ -29,6 +30,11 @@ router.get(
   '/:staffId/salary',
   validationRuleStaff.validate('getStaffSalaryHistory'),
   getStaffSalaries
+)
+router.get(
+  '/:staffId/salary/:salaryId/invoice',
+  validationRuleStaff.validate('getStaffSalaryInvoice'),
+  getStaffSalaryInvoice
 )
 router.post(
   '/:staffId/salary/generate',
