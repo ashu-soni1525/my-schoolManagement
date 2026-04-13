@@ -5,7 +5,7 @@ const { AppError } = require('../../utils/AppError')
 
 const academicSessionController = {
   createSession: asyncHandler(async (req, res) => {
-    const adminId = req.user?._id
+    const adminId = req.user?.id
     const schoolId = req.user?.school_id
     const { startDate, endDate } = req.body
 
