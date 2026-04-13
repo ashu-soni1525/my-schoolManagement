@@ -142,6 +142,14 @@ module.exports.validate = (method) => {
       return [param('staffId').isMongoId().withMessage('Invalid staff id'), validatorMiddleware]
     }
 
+    case 'getStaffSalaryInvoice': {
+      return [
+        param('staffId').isMongoId().withMessage('Invalid staff id'),
+        param('salaryId').isMongoId().withMessage('Invalid salary id'),
+        validatorMiddleware,
+      ]
+    }
+
     /*
     ==============================
     UPLOAD DOCUMENTS

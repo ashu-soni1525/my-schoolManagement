@@ -7,6 +7,9 @@ const schoolSchema = new mongoose.Schema(
     address: { type: String },
 
     isActive: { type: Boolean, default: true },
+    subscriptionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subscription', default: null },
+    subscriptionStatus: { type: String, default: null },
+    subscriptionEndDate: { type: Date, default: null },
     registeredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'SuperAdmin' },
   },
   { timestamps: true }
