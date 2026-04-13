@@ -1,10 +1,17 @@
 const express = require('express')
 const router = express.Router()
-const { getParentWithChildren, getMyChildren ,getMyChildrenAssignments} = require('./parent.controller')
+const { getParentWithChildren, getMyChildren ,getMyChildrenAssignments,getMyChildrenFees} = require('./parent.controller')
 const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware')
+
+router.use(authenticate, subscriptionGuard)
 
 // Get parent details with children by parent ID (Admin/SuperAdmin/Parent)
-
+router.get(
+  '/my-children-fees',
+  authorizeRoles('PARENT'),
+  getMyChildrenFees
+)
 router.get(
   '/my-children-assignments',
   authenticate,
