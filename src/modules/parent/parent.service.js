@@ -524,4 +524,107 @@ module.exports = {
       }
     }
   },
+  getMyChildrenFeesService: async ({ userId, schoolId, page, limit }) => {
+    const skip = (page - 1) * limit
+
+    // ✅ Find parent
+    const parent = await Parent.findOne({ userId, schoolId }).lean()
+    if (!parent) throw new AppError(404, 'Parent not found')
+
+    const studentIds = parent.children.map((c) => c.studentId)
+
+    const pipeline = [
+      // 🎯 Students
+      {
+        $match: {
+          userId: { $in: studentIds },
+          schoolId: new mongoose.Types.ObjectId(schoolId),
+        },
+      },
+
+      // 👤 User (name)
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'userId',
+          foreignField: '_id',
+          as: 'user',
+        },
+      },
+      { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
+
+      // 💳 Payments (IMPORTANT FIX)
+      {
+        $lookup: {
+          from: 'studentpayments', // ✅ your actual collection
+          localField: '_id',
+          foreignField: 'studentId',
+          as: 'payments',
+        },
+      },
+
+      // 📊 Calculate totals
+      {
+        $addFields: {
+          totalPaid: {
+            $sum: {
+              $map: {
+                input: '$payments',
+                as: 'p',
+                in: {
+                  $cond: [{ $eq: ['$$p.status', 'SUCCESS'] }, '$$p.amount', 0],
+                },
+              },
+            },
+          },
+        },
+      },
+
+      // 📦 Final Response
+      {
+        $project: {
+          _id: 0,
+
+          student: {
+            userId: '$userId',
+            name: '$user.name',
+            email: '$user.email',
+            phone: '$user.phone',
+          },
+
+          totalPaid: 1,
+
+          payments: {
+            $map: {
+              input: '$payments',
+              as: 'p',
+              in: {
+                amount: '$$p.amount',
+                paymentMode: '$$p.paymentMode',
+                status: '$$p.status',
+                paymentDate: '$$p.paymentDate',
+              },
+            },
+          },
+        },
+      },
+
+      // 📊 Pagination
+      {
+        $facet: {
+          data: [{ $skip: skip }, { $limit: limit }],
+          total: [{ $count: 'count' }],
+        },
+      },
+    ]
+
+    const result = await StudentDetails.aggregate(pipeline)
+
+    return {
+      data: result[0].data,
+      total: result[0].total[0]?.count || 0,
+      page,
+      limit,
+    }
+  },
 }
