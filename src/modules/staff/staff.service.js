@@ -2,7 +2,7 @@ const { default: mongoose } = require('mongoose')
 const roleModel = require('../user/role.model')
 const userModel = require('../user/user.model')
 const Staff = require('./staff.model')
-
+const Timetable = require('../timetable/timetable.model.js')
 const bcrypt = require('bcrypt')
 const { getAllClassesPipeline } = require('../../utils/pipeline.js')
 
@@ -878,9 +878,170 @@ const uploadStaffDocumentService = async (userId, schoolId, files, body) => {
 //   }
 // }
 
-const getAllClasses = async (schoolId, { page, limit, name }) => {
+// const getAllClasses = async (schoolId, { page, limit, name }) => {
+//   const match = {
+//     schoolId: new mongoose.Types.ObjectId(schoolId),
+//   }
+
+//   if (name) {
+//     match.name = { $regex: name, $options: 'i' }
+//   }
+
+//   const skip = (page - 1) * limit
+
+//   const pipeline = getAllClassesPipeline(match, skip, limit)
+
+//   const classes = await classModel.aggregate(pipeline)
+
+//   const total = await classModel.countDocuments(match)
+
+//   return {
+//     data: classes,
+//     pagination: {
+//       page,
+//       limit,
+//       totalPages: Math.ceil(total / limit),
+//       totalItems: total,
+//     },
+//   }
+// }
+
+
+// const getAssignedClass = async ({ teacherId, schoolId }) => {
+//   try {
+//     const teacherObjectId = new mongoose.Types.ObjectId(teacherId);
+
+//     const timetables = await Timetable.find({
+//       schoolId: new mongoose.Types.ObjectId(schoolId),
+//       $or: [
+//         { 'entries.teacherId': teacherObjectId },
+//         { 'entries.teacherId': teacherId }, // handle string case
+//       ],
+//     })
+//       .populate('classId', '_id name')
+//       .populate('sectionId', '_id name')
+//       .lean();
+
+//           console.log('Timetables found:', timetables) 
+
+
+//     if (!timetables.length) {
+//       return {
+//         success: true,
+//         message: 'No class assigned',
+//         data: [],
+//       };
+//     }
+
+//     const resultMap = new Map();
+
+//     timetables.forEach((tt) => {
+//       // ✅ prevent crash
+//       if (!tt.classId || !tt.sectionId) return;
+
+//       const classId = tt.classId._id?.toString();
+//       const sectionId = tt.sectionId._id?.toString();
+
+//       if (!classId || !sectionId) return;
+
+//       // check if teacher exists in entries
+//       const hasTeacher = (tt.entries || []).some(
+//         (e) => e.teacherId?.toString() === teacherId.toString()
+//       );
+
+//       if (!hasTeacher) return;
+
+//       const key = `${classId}-${sectionId}`;
+
+//       // avoid duplicates
+//       if (!resultMap.has(key)) {
+//         resultMap.set(key, {
+//           class: {
+//             _id: tt.classId._id,
+//             name: tt.classId.name,
+//           },
+//           section: {
+//             _id: tt.sectionId._id,
+//             name: tt.sectionId.name,
+//           },
+//         });
+//       }
+//     });
+
+//     return {
+//       success: true,
+//       message: 'Assigned classes fetched successfully',
+//       data: Array.from(resultMap.values()),
+//     };
+//   } catch (error) {
+//     return {
+//       success: false,
+//       message: 'Failed to fetch assigned classes',
+//       data: { error: error.message },
+//     };
+//   }
+// };
+
+
+// const getAllClasses = async (schoolId, { page, limit, name }, teacherId = null) => {
+//   const match = {
+//     schoolId: new mongoose.Types.ObjectId(schoolId),
+//   }
+
+//   if (name) {
+//     match.name = { $regex: name, $options: 'i' }
+//   }
+
+//   const skip = (page - 1) * limit
+
+//   const pipeline = getAllClassesPipeline(match, skip, limit, teacherId)
+
+//   const classes = await classModel.aggregate(pipeline)
+
+//   const total = classes.length // filtered count
+
+//   return {
+//     data: classes,
+//     pagination: {
+//       page,
+//       limit,
+//       totalPages: Math.ceil(total / limit),
+//       totalItems: total,
+//     },
+//   }
+// }
+
+const getAllClasses = async (schoolId, teacherId, { page, limit, name }) => {
+  const teacherObjectId = new mongoose.Types.ObjectId(teacherId)
+
+  // ===============================
+  // 🔥 STEP 1: GET CLASS IDS FROM TIMETABLE
+  // ===============================
+  const timetables = await Timetable.find({
+    schoolId: new mongoose.Types.ObjectId(schoolId),
+    'entries.teacherId': teacherObjectId,
+  }).select('classId')
+
+  const classIds = [...new Set(timetables.map(t => t.classId.toString()))]
+
+  if (!classIds.length) {
+    return {
+      data: [],
+      pagination: {
+        page,
+        limit,
+        totalPages: 0,
+        totalItems: 0,
+      },
+    }
+  }
+
+  // ===============================
+  // 🔥 STEP 2: MATCH FILTER
+  // ===============================
   const match = {
     schoolId: new mongoose.Types.ObjectId(schoolId),
+    _id: { $in: classIds.map(id => new mongoose.Types.ObjectId(id)) },
   }
 
   if (name) {
@@ -889,14 +1050,41 @@ const getAllClasses = async (schoolId, { page, limit, name }) => {
 
   const skip = (page - 1) * limit
 
-  const pipeline = getAllClassesPipeline(match, skip, limit)
+  const pipeline = getAllClassesPipeline(match, skip, limit, teacherId)
 
   const classes = await classModel.aggregate(pipeline)
 
   const total = await classModel.countDocuments(match)
 
+  // ===============================
+  // 🔥 STEP 3: GET TEACHER SUBJECTS (FROM STAFF)
+  // ===============================
+  const staff = await Staff.findOne({
+    user_id: teacherObjectId,
+    school_id: new mongoose.Types.ObjectId(schoolId),
+    is_deleted: false,
+  }).select('subjects')
+
+  const teacherSubjectIds = new Set(
+    (staff?.subjects || []).map(id => id.toString())
+  )
+
+  // ===============================
+  // 🔥 STEP 4: FILTER SUBJECTS
+  // ===============================
+  const filteredClasses = classes.map(cls => {
+    const filteredSubjects = cls.subjects.filter(sub =>
+      teacherSubjectIds.has(sub._id.toString())
+    )
+
+    return {
+      ...cls,
+      subjects: filteredSubjects, // ✅ ONLY TEACHER SUBJECTS
+    }
+  })
+
   return {
-    data: classes,
+    data: filteredClasses,
     pagination: {
       page,
       limit,
@@ -905,6 +1093,87 @@ const getAllClasses = async (schoolId, { page, limit, name }) => {
     },
   }
 }
+const getAssignedClass = async ({ teacherId, schoolId }) => {
+  try {
+    const teacherObjectId = new mongoose.Types.ObjectId(teacherId);
+
+    const timetables = await Timetable.find({
+      schoolId: new mongoose.Types.ObjectId(schoolId),
+      $or: [
+        { 'entries.teacherId': teacherObjectId },
+        { 'entries.teacherId': teacherId },
+      ],
+    })
+      .populate('classId', '_id name')
+      .populate('sectionId', '_id name')
+      .lean();
+
+    if (!timetables.length) {
+      return {
+        success: true,
+        message: 'NO_CLASSES_ASSIGNED',
+        data: [],
+      };
+    }
+
+    const classMap = new Map();
+
+    timetables.forEach((tt) => {
+      if (!tt.classId) return;
+
+      // check teacher exists
+      const hasTeacher = (tt.entries || []).some(
+        (e) => e.teacherId?.toString() === teacherId.toString()
+      );
+
+      if (!hasTeacher) return;
+
+      const classId = tt.classId._id.toString();
+
+      // create class if not exists
+      if (!classMap.has(classId)) {
+        classMap.set(classId, {
+          class: {
+            _id: tt.classId._id,
+            name: tt.classId.name,
+          },
+          sections: [],
+        });
+      }
+
+      // handle section
+      if (tt.sectionId && tt.sectionId._id) {
+        const sectionId = tt.sectionId._id.toString();
+
+        const classData = classMap.get(classId);
+
+        // strict duplicate check
+        const alreadyExists = classData.sections.find(
+          (s) => s._id.toString() === sectionId
+        );
+
+        if (!alreadyExists) {
+          classData.sections.push({
+            _id: tt.sectionId._id,
+            name: tt.sectionId.name,
+          });
+        }
+      }
+    });
+
+    return {
+      success: true,
+      message: 'ASSIGNED_CLASSES_FETCHED',
+      data: Array.from(classMap.values()),
+    };
+  } catch (error) {
+    return {
+      success: false,
+      message: 'FAILED_TO_FETCH_CLASSES',
+      data: { error: error.message },
+    };
+  }
+};
 
 module.exports = {
   createStaffService,
@@ -915,6 +1184,7 @@ module.exports = {
   uploadStaffDocumentService,
   getAllClasses,
   getTeacherByIdService,
+  getAssignedClass
   //   updateSalaryService,
   //   uploadDocumentsService,
   //   getStaffByEmployeeIdService,
