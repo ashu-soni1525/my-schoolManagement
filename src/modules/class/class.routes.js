@@ -91,4 +91,5 @@ router.post('/assign-subject', adminClassController.assignSubjectTeacherControll
 router.get('/student-list', adminClassController.getStudentData)
 router.get('/student-detail/:id', adminClassController.getStudentDetails)
 router.get('/sections/by-class/:classId', adminClassController.getSectionsByClass)
+
 module.exports = router
