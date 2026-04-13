@@ -1,42 +1,43 @@
 const router = require('express').Router()
 const validationRule = require('../../validations/admin/admin.validation.js')
 const adminClassController = require('../class/class.controller.js')
-const { protectAdmin } = require('../../middleware/auth.middleware.js')
+const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware.js')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware.js')
 
 //////////////----------class routes------------------////////////////
 
+router.use(authenticate, subscriptionGuard, authorizeRoles('ADMIN'))
+
 router.post(
   '/class',
-  protectAdmin,
   validationRule.validate('registerClass'),
   adminClassController.addClassController
 )
 router.put(
   '/class/:classId',
-  protectAdmin,
   validationRule.validate('updateClass'),
   adminClassController.updateClassController
 )
-router.get('/class/get/all', protectAdmin, adminClassController.getAllClassesController)
-router.delete('/class/:id', protectAdmin, adminClassController.deleteClassController)
-router.get('/class/get/:id', protectAdmin, adminClassController.getClassByIdController)
+router.get('/class/get/all', adminClassController.getAllClassesController)
+router.delete('/class/:id', adminClassController.deleteClassController)
+router.get('/class/get/:id', adminClassController.getClassByIdController)
 
 //////////////----------section routes------------------////////////////
 
-router.post('/create-section', protectAdmin, adminClassController.createSectionController)
-router.get('/get-sections', protectAdmin, adminClassController.getSectionsController)
-router.put('/update-section/:id', protectAdmin, adminClassController.updateSectionController)
-router.delete('/delete-section/:id', protectAdmin, adminClassController.deleteSectionController)
-router.get('/get-section/:id', protectAdmin, adminClassController.getSectionByIdController)
+router.post('/create-section', adminClassController.createSectionController)
+router.get('/get-sections', adminClassController.getSectionsController)
+router.put('/update-section/:id', adminClassController.updateSectionController)
+router.delete('/delete-section/:id', adminClassController.deleteSectionController)
+router.get('/get-section/:id', adminClassController.getSectionByIdController)
 
 //////////////----------subjects routes------------------////////////////
 
-router.post('/subject/reg', protectAdmin, adminClassController.addSubjectsController)
-router.put('/subject/:subjectId', protectAdmin, adminClassController.updateSubjectController)
-router.get('/get/subjects', protectAdmin, adminClassController.getAllSubjectsController)
+router.post('/subject/reg', adminClassController.addSubjectsController)
+router.put('/subject/:subjectId', adminClassController.updateSubjectController)
+router.get('/get/subjects', adminClassController.getAllSubjectsController)
 router.delete(
   '/delete/subject/:subjectId',
-  protectAdmin,
+
   adminClassController.deleteSubjectController
 )
 
@@ -44,19 +45,19 @@ router.delete(
 
 router.put(
   '/update-subjects/:classId',
-  protectAdmin,
+
   adminClassController.updateSubjectsOfClassController
 )
-router.get('/subjects/:classId', protectAdmin, adminClassController.getSubjectsOfClassController)
+router.get('/subjects/:classId', adminClassController.getSubjectsOfClassController)
 
 router.delete(
   '/remove-subjects/:classId',
-  protectAdmin,
+
   adminClassController.removeSubjectsFromClassController
 )
 router.patch(
   '/subject/toggle/:subjectId',
-  protectAdmin,
+
   adminClassController.toggleSubjectStatusController
 )
 
@@ -64,30 +65,30 @@ router.patch(
 
 router.post(
   '/class-teacher/:sectionId',
-  protectAdmin,
+
   adminClassController.assignClassTeacherController
 )
 
 router.get(
   '/class-teacher/:sectionId',
-  protectAdmin,
+
   adminClassController.getSectionsWithClassTeacherController
 )
 
 router.delete(
   '/class-teacher/:sectionId',
-  protectAdmin,
+
   adminClassController.deleteClassTeacherController
 )
-router.get('/teachers', protectAdmin, adminClassController.getAllTeachersController)
+router.get('/teachers', adminClassController.getAllTeachersController)
 
 //////////////----------ASSIGN SUBJECT AND CLASS TO TEACHER  ------------------////////////////
 
-router.post('/assign-subject', protectAdmin, adminClassController.assignSubjectTeacherController)
+router.post('/assign-subject', adminClassController.assignSubjectTeacherController)
 
 // STUDENT DATA
 
-router.get('/student-list', protectAdmin, adminClassController.getStudentData)
-router.get('/student-detail/:id', protectAdmin, adminClassController.getStudentDetails)
+router.get('/student-list', adminClassController.getStudentData)
+router.get('/student-detail/:id', adminClassController.getStudentDetails)
 
 module.exports = router
