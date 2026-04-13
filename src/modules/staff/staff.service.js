@@ -906,7 +906,6 @@ const uploadStaffDocumentService = async (userId, schoolId, files, body) => {
 //   }
 // }
 
-
 // const getAssignedClass = async ({ teacherId, schoolId }) => {
 //   try {
 //     const teacherObjectId = new mongoose.Types.ObjectId(teacherId);
@@ -922,8 +921,7 @@ const uploadStaffDocumentService = async (userId, schoolId, files, body) => {
 //       .populate('sectionId', '_id name')
 //       .lean();
 
-//           console.log('Timetables found:', timetables) 
-
+//           console.log('Timetables found:', timetables)
 
 //     if (!timetables.length) {
 //       return {
@@ -982,7 +980,6 @@ const uploadStaffDocumentService = async (userId, schoolId, files, body) => {
 //   }
 // };
 
-
 // const getAllClasses = async (schoolId, { page, limit, name }, teacherId = null) => {
 //   const match = {
 //     schoolId: new mongoose.Types.ObjectId(schoolId),
@@ -1022,7 +1019,7 @@ const getAllClasses = async (schoolId, teacherId, { page, limit, name }) => {
     'entries.teacherId': teacherObjectId,
   }).select('classId')
 
-  const classIds = [...new Set(timetables.map(t => t.classId.toString()))]
+  const classIds = [...new Set(timetables.map((t) => t.classId.toString()))]
 
   if (!classIds.length) {
     return {
@@ -1041,7 +1038,7 @@ const getAllClasses = async (schoolId, teacherId, { page, limit, name }) => {
   // ===============================
   const match = {
     schoolId: new mongoose.Types.ObjectId(schoolId),
-    _id: { $in: classIds.map(id => new mongoose.Types.ObjectId(id)) },
+    _id: { $in: classIds.map((id) => new mongoose.Types.ObjectId(id)) },
   }
 
   if (name) {
@@ -1065,17 +1062,13 @@ const getAllClasses = async (schoolId, teacherId, { page, limit, name }) => {
     is_deleted: false,
   }).select('subjects')
 
-  const teacherSubjectIds = new Set(
-    (staff?.subjects || []).map(id => id.toString())
-  )
+  const teacherSubjectIds = new Set((staff?.subjects || []).map((id) => id.toString()))
 
   // ===============================
   // 🔥 STEP 4: FILTER SUBJECTS
   // ===============================
-  const filteredClasses = classes.map(cls => {
-    const filteredSubjects = cls.subjects.filter(sub =>
-      teacherSubjectIds.has(sub._id.toString())
-    )
+  const filteredClasses = classes.map((cls) => {
+    const filteredSubjects = cls.subjects.filter((sub) => teacherSubjectIds.has(sub._id.toString()))
 
     return {
       ...cls,
@@ -1095,40 +1088,37 @@ const getAllClasses = async (schoolId, teacherId, { page, limit, name }) => {
 }
 const getAssignedClass = async ({ teacherId, schoolId }) => {
   try {
-    const teacherObjectId = new mongoose.Types.ObjectId(teacherId);
+    const teacherObjectId = new mongoose.Types.ObjectId(teacherId)
 
     const timetables = await Timetable.find({
       schoolId: new mongoose.Types.ObjectId(schoolId),
-      $or: [
-        { 'entries.teacherId': teacherObjectId },
-        { 'entries.teacherId': teacherId },
-      ],
+      $or: [{ 'entries.teacherId': teacherObjectId }, { 'entries.teacherId': teacherId }],
     })
       .populate('classId', '_id name')
       .populate('sectionId', '_id name')
-      .lean();
+      .lean()
 
     if (!timetables.length) {
       return {
         success: true,
         message: 'NO_CLASSES_ASSIGNED',
         data: [],
-      };
+      }
     }
 
-    const classMap = new Map();
+    const classMap = new Map()
 
     timetables.forEach((tt) => {
-      if (!tt.classId) return;
+      if (!tt.classId) return
 
       // check teacher exists
       const hasTeacher = (tt.entries || []).some(
         (e) => e.teacherId?.toString() === teacherId.toString()
-      );
+      )
 
-      if (!hasTeacher) return;
+      if (!hasTeacher) return
 
-      const classId = tt.classId._id.toString();
+      const classId = tt.classId._id.toString()
 
       // create class if not exists
       if (!classMap.has(classId)) {
@@ -1138,42 +1128,40 @@ const getAssignedClass = async ({ teacherId, schoolId }) => {
             name: tt.classId.name,
           },
           sections: [],
-        });
+        })
       }
 
       // handle section
       if (tt.sectionId && tt.sectionId._id) {
-        const sectionId = tt.sectionId._id.toString();
+        const sectionId = tt.sectionId._id.toString()
 
-        const classData = classMap.get(classId);
+        const classData = classMap.get(classId)
 
         // strict duplicate check
-        const alreadyExists = classData.sections.find(
-          (s) => s._id.toString() === sectionId
-        );
+        const alreadyExists = classData.sections.find((s) => s._id.toString() === sectionId)
 
         if (!alreadyExists) {
           classData.sections.push({
             _id: tt.sectionId._id,
             name: tt.sectionId.name,
-          });
+          })
         }
       }
-    });
+    })
 
     return {
       success: true,
       message: 'ASSIGNED_CLASSES_FETCHED',
       data: Array.from(classMap.values()),
-    };
+    }
   } catch (error) {
     return {
       success: false,
       message: 'FAILED_TO_FETCH_CLASSES',
       data: { error: error.message },
-    };
+    }
   }
-};
+}
 
 module.exports = {
   createStaffService,
@@ -1184,7 +1172,7 @@ module.exports = {
   uploadStaffDocumentService,
   getAllClasses,
   getTeacherByIdService,
-  getAssignedClass
+  getAssignedClass,
   //   updateSalaryService,
   //   uploadDocumentsService,
   //   getStaffByEmployeeIdService,

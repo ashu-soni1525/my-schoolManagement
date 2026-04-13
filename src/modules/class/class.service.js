@@ -848,7 +848,7 @@ const adminClassService = {
       }
 
       const existing = await Section.findOne({
-        classTeacher: userId,
+        classTeacherId: userId,
       })
 
       if (existing) {

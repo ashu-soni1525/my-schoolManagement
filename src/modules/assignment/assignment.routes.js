@@ -5,7 +5,8 @@ const { uploadAssignmanet, attachTempFilePath } = require('../../utils/cloudinar
 
 const { parseMultipartJSONFields } = require('../../utils/helpers.js')
 
-const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware.js')
+const { authorizeRoles, authenticate } = require('../../middleware/auth.middleware.js')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware.js')
 
 const assignmentDoc = [
   'title',
@@ -17,9 +18,10 @@ const assignmentDoc = [
   'academicSessionId',
 ]
 
+router.use(authenticate, subscriptionGuard)
+
 router.post(
   '/upload-assignment',
-  authenticate,
   authorizeRoles('TEACHER'),
   uploadAssignmanet.single('file'),
   attachTempFilePath,
@@ -28,19 +30,16 @@ router.post(
 )
 router.get(
   '/get-assignment',
-  authenticate,
   authorizeRoles('TEACHER'),
   assignmentController.getAssignmentsController
 )
 router.delete(
   '/delete-assignment/:assignmentId',
-  authenticate,
   authorizeRoles('TEACHER'),
   assignmentController.deleteAssignmentController
 )
 router.put(
   '/update-assignment/:assignmentId',
-  authenticate,
   authorizeRoles('TEACHER'),
   uploadAssignmanet.single('file'),
   attachTempFilePath,
@@ -48,19 +47,16 @@ router.put(
 )
 router.get(
   '/teacher/submissions',
-  authenticate,
   authorizeRoles('TEACHER'),
   assignmentController.getTeacherSubmissions
 )
 router.put(
   '/feedback/:submissionId',
-  authenticate,
   authorizeRoles('TEACHER'),
   assignmentController.giveSubmissionFeedbackController
 )
 router.get(
   '/submission-report',
-  authenticate,
   authorizeRoles('TEACHER'),
   assignmentController.getSubmissionReport
 )

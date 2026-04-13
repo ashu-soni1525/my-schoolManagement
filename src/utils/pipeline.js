@@ -137,10 +137,7 @@ const getAllClassesPipeline = (match, skip = 0, limit = 10, teacherId = null) =>
               from: 'sections',
               let: {
                 sectionIds: {
-                  $ifNull: [
-                    { $arrayElemAt: ['$filteredSections.sectionIds', 0] },
-                    [],
-                  ],
+                  $ifNull: [{ $arrayElemAt: ['$filteredSections.sectionIds', 0] }, []],
                 },
               },
               pipeline: [

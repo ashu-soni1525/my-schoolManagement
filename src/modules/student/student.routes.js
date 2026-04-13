@@ -17,75 +17,51 @@ const { parseMultipartJSONFields } = require('../../utils/helpers.js')
 const { uploadSubmission, attachTempFilePath } = require('../../utils/cloudinary/docUpload.js')
 const tenantMiddleware = require('../../middleware/tenant.middleware')
 
-const { protectAdmin, authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
+const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
 const workflowValidation = require('../../validations/exam/exam.workflow.validation')
 const workflowController = require('../exam/exam.workflow.controller')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware.js')
 
 const submissionDoc = ['assignmentId', 'classId', 'sectionId']
-router.post('/enroll', protectAdmin, enrollStudent)
+
+router.use(authenticate, subscriptionGuard)
+
+router.post('/enroll', authorizeRoles('ADMIN'), enrollStudent)
 // router.get(
 //   '/profile/:studentId?',
-//   authenticate,
+//
 //   authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
 //   getProfile
 // )
-router.get('/subjects', authenticate, getStudentSubjects)
-router.get(
-  '/profile',
-  authenticate,
-  tenantMiddleware,
-  authorizeRoles('STUDENT'),
-  getMyProfileController
-)
-router.get(
-  '/exam-timetable',
-  authenticate,
-  tenantMiddleware,
-  authorizeRoles('STUDENT'),
-  getStudentExamTimetableController
-)
+router.get('/subjects', getStudentSubjects)
+router.get('/profile', authorizeRoles('STUDENT'), getMyProfileController)
+router.get('/exam-timetable', authorizeRoles('STUDENT'), getStudentExamTimetableController)
 router.get(
   '/results',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('STUDENT'),
   workflowValidation.validate('studentResults'),
   workflowController.getStudentOwnResults
 )
 router.get(
   '/results/pdf',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('STUDENT'),
   workflowValidation.validate('studentResults'),
   workflowController.downloadStudentResultPdf
 )
-router.get('/', authenticate, authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAllStudents)
+router.get('/', authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getAllStudents)
 router.get(
   '/profile/:studentId?',
-  authenticate,
   authorizeRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
   getProfile
 )
 
-router.get(
-  '/assignments',
-  authenticate,
-  authorizeRoles('STUDENT'),
-  getAssignmentsForStudentController
-)
-router.get(
-  '/my-submission',
-  authenticate,
-  authorizeRoles('STUDENT'),
-  getStudentSubmissionsController
-)
-// router.get('/:studentId', authenticate, getStudentById)
+router.get('/assignments', authorizeRoles('STUDENT'), getAssignmentsForStudentController)
+router.get('/my-submission', authorizeRoles('STUDENT'), getStudentSubmissionsController)
+// router.get('/:studentId',  getStudentById)
 
 //////////////------------ SUBMISSION------------------////////////////
 router.post(
   '/submit',
-  authenticate,
   authorizeRoles('STUDENT'),
   uploadSubmission.array('file'),
   attachTempFilePath,
@@ -95,14 +71,14 @@ router.post(
 
 // router.get(
 //   '/assignments',
-//   authenticate,
+//
 //   authorizeRoles('STUDENT'),
 //   getAssignmentsForStudentController
 // )
 
-router.get('/:studentId?', authenticate, getStudentById)
-router.get('profile/:studentId?', authenticate, getStudentById)
-// router.get('/subjects',authenticate, getStudentSubjects)
+router.get('/:studentId?', getStudentById)
+router.get('profile/:studentId?', getStudentById)
+// router.get('/subjects', getStudentSubjects)
 // router.get(
 //   "/assignments/download/:assignmentId",
 //   studentController.downloadAssignment,

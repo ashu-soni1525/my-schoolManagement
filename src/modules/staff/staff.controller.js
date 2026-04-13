@@ -17,7 +17,7 @@ const {
   getAllClasses,
   getTeacherByIdService,
   getTeacherSubmission,
-  getAssignedClass
+  getAssignedClass,
 } = require('./staff.service')
 
 // Create Staff
@@ -253,7 +253,7 @@ const uploadStaffDocument = async (req, res) => {
 }
 // const getAllClassesController = asyncHandler(async (req, res) => {
 //   const schoolId = req.user.school_id
-//    const teacherId = req.user.id 
+//    const teacherId = req.user.id
 //    console.log('Teacher ID from token in getAllClassesController:', teacherId)
 //   const page = parseInt(req.query.page) || 1
 //   const limit = parseInt(req.query.limit) || 10
@@ -272,8 +272,8 @@ const uploadStaffDocument = async (req, res) => {
 // })
 const getAllClassesController = asyncHandler(async (req, res) => {
   const schoolId = req.user.school_id
-  const teacherId = req.user.id   // ✅ ADD THIS
-console.log('Teacher ID from token in getAllClassesController:', teacherId) // ✅ DEBUG LOG
+  const teacherId = req.user.id // ✅ ADD THIS
+  console.log('Teacher ID from token in getAllClassesController:', teacherId) // ✅ DEBUG LOG
   const page = parseInt(req.query.page) || 1
   const limit = parseInt(req.query.limit) || 10
   const name = req.query.name || ''
@@ -404,18 +404,18 @@ const getTeacherSubmissions = asyncHandler(async (req, res) => {
 })
 
 const getAssignedClasses = asyncHandler(async (req, res) => {
-  const teacherId = req.user.id;
-  console.log('Teacher ID from token:', teacherId);
-  const schoolId = req.user.school_id;
-  console.log('School ID from token:', schoolId);
+  const teacherId = req.user.id
+  console.log('Teacher ID from token:', teacherId)
+  const schoolId = req.user.school_id
+  console.log('School ID from token:', schoolId)
 
-  const result = await  getAssignedClass({
+  const result = await getAssignedClass({
     teacherId,
     schoolId,
-  });
+  })
 
-  res.status(200).json(result);
-});
+  res.status(200).json(result)
+})
 module.exports = {
   createStaff,
   getAllStaff,
@@ -428,6 +428,5 @@ module.exports = {
   generateStaffSalary,
   getStaffSalaries,
   getTeacherSubmissions,
-  getAssignedClasses
-
+  getAssignedClasses,
 }

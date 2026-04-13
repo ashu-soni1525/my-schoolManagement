@@ -8,6 +8,7 @@ const {
   getParentWithChildren,
   getMyChildrenService,
   getMyChildrenAssignmentsService,
+  getMyChildrenFeesService,
   getParentPayments,
 } = require('./parent.service')
 
@@ -94,5 +95,24 @@ module.exports = {
     })
 
     res.status(200).json(result)
+  }),
+  getMyChildrenFees: asyncHandler(async (req, res) => {
+    const userId = req.user.id
+    const schoolId = req.user.school_id
+
+    const { page = 1, limit = 10 } = req.query
+
+    const result = await getMyChildrenFeesService({
+      userId,
+      schoolId,
+      page: Number(page),
+      limit: Number(limit),
+    })
+
+    res.status(200).json({
+      status: 200,
+      message: 'Children fees fetched successfully',
+      data: result,
+    })
   }),
 }
