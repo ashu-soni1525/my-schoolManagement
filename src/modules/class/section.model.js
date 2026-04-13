@@ -24,13 +24,13 @@ const sectionSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
-    teachers: [
-      // all teachers assigned to this section (optional)
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-      },
-    ],
+    // teachers: [
+    //   // all teachers assigned to this section (optional)
+    //   {
+    //     type: mongoose.Schema.Types.ObjectId,
+    //     ref: 'User',
+    //   },
+    // ],
     studentCount: {
       type: Number,
       default: 0,

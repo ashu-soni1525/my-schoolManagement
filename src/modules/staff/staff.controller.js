@@ -17,6 +17,7 @@ const {
   getAllClasses,
   getTeacherByIdService,
   getTeacherSubmission,
+  getAssignedClass
 } = require('./staff.service')
 
 // Create Staff
@@ -250,15 +251,38 @@ const uploadStaffDocument = async (req, res) => {
     })
   }
 }
+// const getAllClassesController = asyncHandler(async (req, res) => {
+//   const schoolId = req.user.school_id
+//    const teacherId = req.user.id 
+//    console.log('Teacher ID from token in getAllClassesController:', teacherId)
+//   const page = parseInt(req.query.page) || 1
+//   const limit = parseInt(req.query.limit) || 10
+//   const name = req.query.name || ''
+//   if (!mongoose.Types.ObjectId.isValid(schoolId)) {
+//     throw new AppError(422, 'Invalid school Id')
+//   }
+//   const response = await getAllClasses(schoolId, { page, limit, name,teacherId })
+
+//   res.status(200).json({
+//     success: true,
+//     message: 'Classes fetched successfully',
+//     results: response.data,
+//     pagination: response.pagination,
+//   })
+// })
 const getAllClassesController = asyncHandler(async (req, res) => {
   const schoolId = req.user.school_id
+  const teacherId = req.user.id   // ✅ ADD THIS
+console.log('Teacher ID from token in getAllClassesController:', teacherId) // ✅ DEBUG LOG
   const page = parseInt(req.query.page) || 1
   const limit = parseInt(req.query.limit) || 10
   const name = req.query.name || ''
+
   if (!mongoose.Types.ObjectId.isValid(schoolId)) {
     throw new AppError(422, 'Invalid school Id')
   }
-  const response = await getAllClasses(schoolId, { page, limit, name })
+
+  const response = await getAllClasses(schoolId, teacherId, { page, limit, name })
 
   res.status(200).json({
     success: true,
@@ -267,7 +291,6 @@ const getAllClassesController = asyncHandler(async (req, res) => {
     pagination: response.pagination,
   })
 })
-
 const generateStaffSalary = asyncHandler(async (req, res) => {
   const result = await generateTeacherSalaryService({
     schoolId: req.user.school_id,
@@ -379,6 +402,20 @@ const getTeacherSubmissions = asyncHandler(async (req, res) => {
 
   res.status(200).json(result)
 })
+
+const getAssignedClasses = asyncHandler(async (req, res) => {
+  const teacherId = req.user.id;
+  console.log('Teacher ID from token:', teacherId);
+  const schoolId = req.user.school_id;
+  console.log('School ID from token:', schoolId);
+
+  const result = await  getAssignedClass({
+    teacherId,
+    schoolId,
+  });
+
+  res.status(200).json(result);
+});
 module.exports = {
   createStaff,
   getAllStaff,
@@ -391,4 +428,6 @@ module.exports = {
   generateStaffSalary,
   getStaffSalaries,
   getTeacherSubmissions,
+  getAssignedClasses
+
 }
