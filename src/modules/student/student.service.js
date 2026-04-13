@@ -943,7 +943,7 @@ module.exports = {
     limit = 10,
   }) => {
     try {
-      console.log('Input Params:', { studentId, schoolId, title, subjectId, page, limit })
+
       // =========================
       // VALIDATION
       // =========================
@@ -964,7 +964,7 @@ module.exports = {
         studentId: studentObjId,
         schoolId: schoolObjId,
       }).select('classId sectionId')
-      console.log('Enrollment found:', enrollment)
+
       if (!enrollment) {
         return { success: false, message: 'ENROLLMENT_NOT_FOUND' }
       }
@@ -989,8 +989,6 @@ module.exports = {
         filter.subjectId = new mongoose.Types.ObjectId(subjectId)
       }
 
-      console.log('FINAL FILTER:', filter)
-
       const skip = (page - 1) * limit
 
       // =========================
@@ -1007,8 +1005,6 @@ module.exports = {
 
         Assignment.countDocuments(filter),
       ])
-
-      console.log('Assignments found:', assignments.length)
 
       // =========================
       // HANDLE EMPTY DATA (🔥 IMPORTANT)
@@ -1036,7 +1032,7 @@ module.exports = {
         studentId: studentObjId,
         assignmentId: { $in: assignments.map((a) => a._id) },
       }).select('assignmentId status')
-      console.log('Submissions found:', submissions.length)
+
       const submissionMap = {}
       submissions.forEach((s) => {
         submissionMap[s.assignmentId.toString()] = s.status
@@ -1094,9 +1090,7 @@ module.exports = {
       schoolId,
       sessionId: session._id,
     })
-    // console.log('Enrollment found:', enrollment)
-    // console.log('Session found:', session)
-    // console.log('Student found:', student)
+
     if (!session) {
       return {
         success: false,
