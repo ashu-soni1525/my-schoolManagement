@@ -10,6 +10,7 @@ const {
   deleteStaff,
   generateStaffSalary,
   getStaffSalaries,
+  getStaffSalaryInvoice,
   uploadStaffDocument,
   getAllClassesController,
   getTeacherById,
@@ -24,7 +25,6 @@ const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware
 router.use(authenticate, subscriptionGuard)
 
 router.get('/teacher', getTeacherById)
-
 router.get('/class/get', authorizeRoles('TEACHER'), getAllClassesController)
 router.get('/:staffId', getStaffById)
 
@@ -32,10 +32,16 @@ router.get('/teacher/classes', authenticate, authorizeRoles('TEACHER'), getAssig
 
 router.use(authorizeRoles('ADMIN'))
 router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
+router.use(authorizeRoles('ADMIN'))
 router.get(
   '/:staffId/salary',
   validationRuleStaff.validate('getStaffSalaryHistory'),
   getStaffSalaries
+)
+router.get(
+  '/:staffId/salary/:salaryId/invoice',
+  validationRuleStaff.validate('getStaffSalaryInvoice'),
+  getStaffSalaryInvoice
 )
 router.post(
   '/:staffId/salary/generate',

@@ -1,7 +1,17 @@
+const fs = require('fs/promises')
+const os = require('os')
+const path = require('path')
 const { default: mongoose } = require('mongoose')
 const asyncHandler = require('../../utils/asyncHandler')
 const { AppError } = require('../../utils/AppError')
-const { generateTeacherSalaryService, getStaffSalaryHistoryService } = require('./salary.service')
+const {
+  generateTeacherSalaryService,
+  getStaffSalaryHistoryService,
+  getStaffSalaryInvoiceDataService,
+  saveStaffSalaryInvoiceService,
+} = require('./salary.service')
+const { buildStaffSalaryInvoicePdf } = require('./salary.invoice')
+const { uploadToCloudinary } = require('../../utils/cloudinary/upload')
 
 const {
   createStaffService,
@@ -323,6 +333,60 @@ const getStaffSalaries = asyncHandler(async (req, res) => {
     data: result,
   })
 })
+
+const sanitizeFilePart = (value) =>
+  String(value || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '') || 'invoice'
+
+const getStaffSalaryInvoice = asyncHandler(async (req, res) => {
+  const invoiceData = await getStaffSalaryInvoiceDataService({
+    schoolId: req.user.school_id,
+    staffId: req.params.staffId,
+    salaryId: req.params.salaryId,
+  })
+
+  const pdfBuffer = await buildStaffSalaryInvoicePdf(invoiceData)
+  const monthValue = String(invoiceData.salary.month).padStart(2, '0')
+  const fileName = `salary-invoice-${sanitizeFilePart(
+    invoiceData.staff.employee_id || invoiceData.staff.user?.name || req.params.staffId
+  )}-${invoiceData.salary.year}-${monthValue}.pdf`
+  const tempFilePath = path.join(os.tmpdir(), `${Date.now()}-${fileName}`)
+
+  let uploadedInvoice
+  try {
+    await fs.writeFile(tempFilePath, pdfBuffer)
+    uploadedInvoice = await uploadToCloudinary(
+      tempFilePath,
+      `school_management/staff_salary_invoices/${req.user.school_id}`
+    )
+  } finally {
+    await fs.unlink(tempFilePath).catch(() => {})
+  }
+
+  const updatedSalary = await saveStaffSalaryInvoiceService({
+    schoolId: req.user.school_id,
+    staffId: req.params.staffId,
+    salaryId: req.params.salaryId,
+    invoice: {
+      file_url: uploadedInvoice.secure_url,
+      public_id: uploadedInvoice.public_id,
+      file_name: fileName,
+      uploaded_at: new Date(),
+    },
+  })
+
+  return res.status(200).json({
+    status: 200,
+    message: 'Salary invoice uploaded successfully',
+    data: {
+      invoice: updatedSalary.invoice,
+      salary: updatedSalary,
+    },
+  })
+})
 // // Get Staff by Employee ID
 // const getStaffByEmployeeId = async (req, res) => {
 //   try {
@@ -427,6 +491,7 @@ module.exports = {
   getTeacherById,
   generateStaffSalary,
   getStaffSalaries,
+  getStaffSalaryInvoice,
   getTeacherSubmissions,
   getAssignedClasses,
 }

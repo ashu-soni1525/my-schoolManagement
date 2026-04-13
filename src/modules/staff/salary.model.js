@@ -1,5 +1,26 @@
 const mongoose = require('mongoose')
 
+const salaryInvoiceSchema = new mongoose.Schema(
+  {
+    file_url: {
+      type: String,
+      trim: true,
+    },
+    public_id: {
+      type: String,
+      trim: true,
+    },
+    file_name: {
+      type: String,
+      trim: true,
+    },
+    uploaded_at: {
+      type: Date,
+    },
+  },
+  { _id: false }
+)
+
 const salarySchema = new mongoose.Schema(
   {
     schoolId: {
@@ -79,6 +100,10 @@ const salarySchema = new mongoose.Schema(
     generatedAt: {
       type: Date,
       default: Date.now,
+    },
+    invoice: {
+      type: salaryInvoiceSchema,
+      default: null,
     },
   },
   {
