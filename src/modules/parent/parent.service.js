@@ -524,107 +524,165 @@ module.exports = {
       }
     }
   },
-  getMyChildrenFeesService: async ({ userId, schoolId, page, limit }) => {
-    const skip = (page - 1) * limit
+getMyChildrenFeesService: async ({ userId, schoolId, page, limit }) => {
+  const skip = (page - 1) * limit
 
-    // ✅ Find parent
-    const parent = await Parent.findOne({ userId, schoolId }).lean()
-    if (!parent) throw new AppError(404, 'Parent not found')
+  const parent = await Parent.findOne({ userId, schoolId }).lean()
+  if (!parent) throw new AppError(404, 'Parent not found')
 
-    const studentIds = parent.children.map((c) => c.studentId)
+  const studentIds = parent.children.map((c) => c.studentId)
 
-    const pipeline = [
-      // 🎯 Students
-      {
-        $match: {
-          userId: { $in: studentIds },
-          schoolId: new mongoose.Types.ObjectId(schoolId),
-        },
+  const pipeline = [
+    // 🎯 Students
+    {
+      $match: {
+        userId: { $in: studentIds },
+        schoolId: new mongoose.Types.ObjectId(schoolId),
       },
+    },
 
-      // 👤 User (name)
-      {
-        $lookup: {
-          from: 'users',
-          localField: 'userId',
-          foreignField: '_id',
-          as: 'user',
-        },
+    // 👤 User
+    {
+      $lookup: {
+        from: 'users',
+        localField: 'userId',
+        foreignField: '_id',
+        as: 'user',
       },
-      { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
+    },
+    { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
 
-      // 💳 Payments (IMPORTANT FIX)
-      {
-        $lookup: {
-          from: 'studentpayments', // ✅ your actual collection
-          localField: '_id',
-          foreignField: 'studentId',
-          as: 'payments',
-        },
+    // 🎓 Enrollment (for class)
+    {
+      $lookup: {
+        from: 'enrollments',
+        localField: '_id',
+        foreignField: 'studentId',
+        as: 'enrollment',
       },
+    },
+    { $unwind: { path: '$enrollment', preserveNullAndEmptyArrays: true } },
 
-      // 📊 Calculate totals
-      {
-        $addFields: {
-          totalPaid: {
-            $sum: {
-              $map: {
-                input: '$payments',
-                as: 'p',
-                in: {
-                  $cond: [{ $eq: ['$$p.status', 'SUCCESS'] }, '$$p.amount', 0],
-                },
-              },
-            },
-          },
-        },
+    // 🏫 Class
+    {
+      $lookup: {
+        from: 'classes',
+        localField: 'enrollment.classId',
+        foreignField: '_id',
+        as: 'class',
       },
+    },
+    { $unwind: { path: '$class', preserveNullAndEmptyArrays: true } },
 
-      // 📦 Final Response
-      {
-        $project: {
-          _id: 0,
+    // 💳 Payments
+    {
+      $lookup: {
+        from: 'studentpayments',
+        localField: '_id',   // ✅ correct
+        foreignField: 'studentId',
+        as: 'payments',
+      },
+    },
 
-          student: {
-            userId: '$userId',
-            name: '$user.name',
-            email: '$user.email',
-            phone: '$user.phone',
-          },
-
-          totalPaid: 1,
-
-          payments: {
+    // 📊 Calculations
+    {
+      $addFields: {
+        totalPaid: {
+          $sum: {
             $map: {
               input: '$payments',
               as: 'p',
               in: {
-                amount: '$$p.amount',
-                paymentMode: '$$p.paymentMode',
-                status: '$$p.status',
-                paymentDate: '$$p.paymentDate',
+                $cond: [
+                  { $eq: ['$$p.status', 'SUCCESS'] },
+                  '$$p.amount',
+                  0,
+                ],
               },
             },
           },
         },
-      },
 
-      // 📊 Pagination
-      {
-        $facet: {
-          data: [{ $skip: skip }, { $limit: limit }],
-          total: [{ $count: 'count' }],
+        // 👉 assume total fee (you can replace with DB value)
+        totalFee: 50000,
+      },
+    },
+
+    // ➕ Pending + Status
+    {
+      $addFields: {
+        pendingAmount: {
+          $subtract: ['$totalFee', '$totalPaid'],
+        },
+
+        paymentStatus: {
+          $cond: [
+            { $eq: ['$totalPaid', 0] },
+            'Pending',
+            {
+              $cond: [
+                { $gte: ['$totalPaid', '$totalFee'] },
+                'Paid',
+                'Partial',
+              ],
+            },
+          ],
         },
       },
-    ]
+    },
 
-    const result = await StudentDetails.aggregate(pipeline)
+    // 📦 Final Response
+   {
+  $project: {
+    _id: 0,
 
-    return {
-      data: result[0].data,
-      total: result[0].total[0]?.count || 0,
-      page,
-      limit,
-    }
+    student: {
+      userId: '$userId',
+      name: '$user.name',
+      email: '$user.email',
+      phone: '$user.phone',
+
+      // ✅ MOVE CLASS HERE
+      className: '$class.name',
+      classId: '$class._id',
+    },
+
+    totalFee: 1,
+    totalPaid: 1,
+    pendingAmount: 1,
+    paymentStatus: 1,
+
+    payments: {
+      $map: {
+        input: '$payments',
+        as: 'p',
+        in: {
+          amount: '$$p.amount',
+          paymentMode: '$$p.paymentMode',
+          status: '$$p.status',
+          paymentDate: '$$p.paymentDate',
+        },
+      },
+    },
   },
+},
+
+    // 📊 Pagination
+    {
+      $facet: {
+        data: [{ $skip: skip }, { $limit: limit }],
+        total: [{ $count: 'count' }],
+      },
+    },
+  ]
+
+  const result = await StudentDetails.aggregate(pipeline)
+
+  return {
+    data: result[0].data,
+    total: result[0].total[0]?.count || 0,
+    page,
+    limit,
+  }
+}
 }

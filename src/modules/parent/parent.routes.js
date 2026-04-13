@@ -12,7 +12,7 @@ const {
 } = require('./parent.controller')
 const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware')
 
-router.use(authenticate, subscriptionGuard)
+router.use(authenticate)
 
 // Get parent details with children by parent ID (Admin/SuperAdmin/Parent)
 router.get('/my-children', authorizeRoles('PARENT'), getMyChildren)
