@@ -562,5 +562,32 @@ const adminClassController = {
       throw new Error('Error coming in Controller')
     }
   }),
+
+  getSectionsByClass: asyncHandler(async (req, res) => {
+    const schoolId = req.user.school_id
+    const { classId } = req.params // ✅ FROM PARAMS
+
+    // ✅ VALIDATION
+    if (!classId) {
+      return res.status(400).json({
+        success: false,
+        message: 'classId is required',
+      })
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(classId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid classId',
+      })
+    }
+
+    const result = await adminClassService.getSectionsByClassService({
+      schoolId,
+      classId,
+    })
+
+    res.status(200).json(result)
+  }),
 }
 module.exports = adminClassController

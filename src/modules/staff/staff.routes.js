@@ -13,6 +13,7 @@ const {
   uploadStaffDocument,
   getAllClassesController,
   getTeacherById,
+  getAssignedClasses,
 } = require('./staff.controller.js')
 const { protectAdmin, authorizeRoles, authenticate } = require('../../middleware/auth.middleware')
 const { staffDocuments } = require('../../utils/cloudinary/docUpload')
@@ -23,12 +24,11 @@ const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware
 router.use(authenticate, subscriptionGuard)
 
 router.get('/teacher', getTeacherById)
-
 router.get('/class/get', authorizeRoles('TEACHER'), getAllClassesController)
 router.get('/:staffId', getStaffById)
-
-router.use(protectAdmin)
+router.get('/teacher/classes', authorizeRoles('TEACHER'), getAssignedClasses)
 router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
+router.use(authorizeRoles('ADMIN'))
 router.get(
   '/:staffId/salary',
   validationRuleStaff.validate('getStaffSalaryHistory'),

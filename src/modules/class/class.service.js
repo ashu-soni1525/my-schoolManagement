@@ -1371,6 +1371,68 @@ const adminClassService = {
       throw error
     }
   },
+  getSectionsByClassService: async ({ schoolId, classId }) => {
+    try {
+      const schoolObjId = new mongoose.Types.ObjectId(schoolId)
+      const classObjId = new mongoose.Types.ObjectId(classId)
+
+      // =========================
+      // ✅ CHECK CLASS EXISTS
+      // =========================
+      const classData = await Class.findOne({
+        _id: classObjId,
+        schoolId: schoolObjId,
+      }).select('_id name')
+
+      if (!classData) {
+        return {
+          success: false,
+          message: 'Class not found',
+          data: [],
+        }
+      }
+
+      // =========================
+      // ✅ FETCH SECTIONS
+      // =========================
+      const sections = await Section.find({
+        schoolId: schoolObjId,
+        classId: classObjId,
+      })
+        .select('_id name classId studentCount')
+        .sort({ name: 1 }) // A, B, C, D order
+        .lean()
+
+      // =========================
+      // ✅ RESPONSE FORMAT
+      // =========================
+      const formatted = sections.map((sec) => ({
+        _id: sec._id,
+        name: sec.name,
+        studentCount: sec.studentCount,
+      }))
+
+      return {
+        success: true,
+        message: 'Sections fetched successfully',
+        data: {
+          class: {
+            _id: classData._id,
+            name: classData.name,
+          },
+          sections: formatted,
+        },
+      }
+    } catch (error) {
+      console.error('❌ getSectionsByClassService Error:', error)
+
+      return {
+        success: false,
+        message: 'Failed to fetch sections',
+        data: { error: error.message },
+      }
+    }
+  },
 }
 
 module.exports = adminClassService

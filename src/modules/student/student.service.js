@@ -710,19 +710,19 @@ module.exports = {
       // VALIDATION
       // =========================
       if (!studentId) {
-        return { success: false, message: 'UNAUTHORIZED' }
+        return { success: false, message: 'Unauthorized' }
       }
 
       if (!assignmentId) {
-        return { success: false, message: 'ASSIGNMENT_ID_REQUIRED' }
+        return { success: false, message: 'Assignment id is required' }
       }
 
       if (!classId) {
-        return { success: false, message: 'CLASS_ID_REQUIRED' }
+        return { success: false, message: 'Class id is required.' }
       }
 
       if (!files || !files.length) {
-        return { success: false, message: 'FILES_REQUIRED' }
+        return { success: false, message: 'Files is required.' }
       }
 
       // =========================
@@ -734,21 +734,50 @@ module.exports = {
       })
 
       if (!student) {
-        return { success: false, message: 'STUDENT_NOT_FOUND' }
+        return { success: false, message: 'Student not found.' }
       }
       console.log('Student found:', student)
       // =========================
       // ASSIGNMENT
       // =========================
-      const assignment = await Assignment.findOne({
-        _id: assignmentId,
-        classId,
-        sectionId,
-        schoolId,
-      })
+      // const assignment = await Assignment.findOne({
+      //   _id: assignmentId,
+      //   classId,
+      //   sectionId,
+      //   schoolId,
+      // })
+
+      // if (!assignment) {
+      //   return { success: false, message: 'Assignment not found.' }
+      // }
+      const assignment = await Assignment.findById(assignmentId)
 
       if (!assignment) {
-        return { success: false, message: 'ASSIGNMENT_NOT_FOUND' }
+        return { success: false, message: 'Assignment not found.' }
+      }
+
+      // check school
+      if (assignment.schoolId.toString() !== schoolId.toString()) {
+        return {
+          success: false,
+          message: 'Unauthorized access to this assignment.',
+        }
+      }
+
+      // check class
+      if (assignment.classId.toString() !== classId) {
+        return {
+          success: false,
+          message: 'Invalid class for this assignment.',
+        }
+      }
+
+      // check section
+      if (assignment.sectionId.toString() !== sectionId) {
+        return {
+          success: false,
+          message: 'This section is not assigned to this assignment.',
+        }
       }
 
       // =========================
@@ -762,7 +791,7 @@ module.exports = {
       if (alreadySubmitted) {
         return {
           success: false,
-          message: 'ASSIGNMENT_ALREADY_SUBMITTED',
+          message: 'Assignment already submitted.',
         }
       }
 
@@ -811,7 +840,7 @@ module.exports = {
 
       return {
         success: true,
-        message: 'ASSIGNMENT_SUBMITTED_SUCCESSFULLY',
+        message: 'Assignment submitted successfully.',
         data: saved,
       }
     } catch (error) {
@@ -819,7 +848,7 @@ module.exports = {
 
       return {
         success: false,
-        message: 'ASSIGNMENT_SUBMISSION_FAILED',
+        message: 'Assignment submission failed.',
         data: { error: error.message },
       }
     }
@@ -947,7 +976,7 @@ module.exports = {
       // VALIDATION
       // =========================
       if (!studentId || !schoolId) {
-        return { success: false, message: 'STUDENT_OR_SCHOOL_ID_MISSING' }
+        return { success: false, message: 'Student or school id missing' }
       }
 
       // =========================
@@ -965,7 +994,7 @@ module.exports = {
       }).select('classId sectionId')
 
       if (!enrollment) {
-        return { success: false, message: 'ENROLLMENT_NOT_FOUND' }
+        return { success: false, message: 'Enrollment not found.' }
       }
 
       const classObjId = new mongoose.Types.ObjectId(enrollment.classId)
@@ -1011,7 +1040,7 @@ module.exports = {
       if (!assignments.length) {
         return {
           success: true,
-          message: 'NO_ASSIGNMENTS_FOUND_FOR_THIS_CLASS',
+          message: 'No assignments found for this class and section.',
           data: {
             assignments: [],
             pagination: {

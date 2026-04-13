@@ -40,7 +40,7 @@ router.delete(
 
   adminClassController.deleteSubjectController
 )
-
+// "69d35d03483f280368a0458e"
 //////////////----------assign subjects in class routes------------------////////////////
 
 router.put(
@@ -90,5 +90,5 @@ router.post('/assign-subject', adminClassController.assignSubjectTeacherControll
 
 router.get('/student-list', adminClassController.getStudentData)
 router.get('/student-detail/:id', adminClassController.getStudentDetails)
-
+router.get('/sections/by-class/:classId', adminClassController.getSectionsByClass)
 module.exports = router
