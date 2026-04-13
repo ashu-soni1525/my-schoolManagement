@@ -4,6 +4,7 @@ const {
   loginSuperAdminService,
   changePassword,
   getUsersBySchoolService,
+  adminProfile,
 } = require('./user.service')
 
 module.exports = {
@@ -63,6 +64,20 @@ module.exports = {
     res.status(200).json({
       status: 200,
       message: 'Users retrieved successfully',
+      data: result,
+    })
+  }),
+
+  adminProfile: asyncHandler(async (req, res) => {
+    const schoolId = req.user.school_id
+    const userId = req.user.id
+    if (!schoolId) throw new AppError(400, 'School context missing')
+
+    const result = await adminProfile(userId, schoolId)
+
+    res.status(200).json({
+      status: 200,
+      message: 'Admin profile fetched',
       data: result,
     })
   }),

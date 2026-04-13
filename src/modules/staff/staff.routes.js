@@ -1,5 +1,5 @@
 const express = require('express')
-// const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware.js')
+// const {  authorizeRoles } = require('../../middleware/auth.middleware.js')
 
 const router = express.Router()
 const {
@@ -10,25 +10,38 @@ const {
   deleteStaff,
   generateStaffSalary,
   getStaffSalaries,
+  getStaffSalaryInvoice,
   uploadStaffDocument,
   getAllClassesController,
   getTeacherById,
+  getAssignedClasses,
 } = require('./staff.controller.js')
-const { protectAdmin, authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
+const { authorizeRoles, authenticate } = require('../../middleware/auth.middleware')
 const { staffDocuments } = require('../../utils/cloudinary/docUpload')
 const validationRuleStaff = require('../../validations/staff/staff.js')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware.js')
 // Create Staff
-router.get('/teacher', authenticate, getTeacherById)
 
-router.get('/class/get', authenticate, authorizeRoles('TEACHER'), getAllClassesController)
-router.get('/:staffId', authenticate, getStaffById)
+router.use(authenticate, subscriptionGuard)
 
-router.use(protectAdmin)
+router.get('/teacher', getTeacherById)
+router.get('/class/get', authorizeRoles('TEACHER'), getAllClassesController)
+router.get('/:staffId', getStaffById)
+
+router.get('/teacher/classes', authenticate, authorizeRoles('TEACHER'), getAssignedClasses)
+
+router.use(authorizeRoles('ADMIN'))
 router.post('/create', validationRuleStaff.validate('createStaff'), createStaff)
+router.use(authorizeRoles('ADMIN'))
 router.get(
   '/:staffId/salary',
   validationRuleStaff.validate('getStaffSalaryHistory'),
   getStaffSalaries
+)
+router.get(
+  '/:staffId/salary/:salaryId/invoice',
+  validationRuleStaff.validate('getStaffSalaryInvoice'),
+  getStaffSalaryInvoice
 )
 router.post(
   '/:staffId/salary/generate',

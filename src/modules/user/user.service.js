@@ -2,6 +2,9 @@ const User = require('./user.model')
 const Role = require('./role.model')
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
+const { adminProfile } = require('./user.controller')
+const { default: mongoose } = require('mongoose')
+const { AppError } = require('../../utils/AppError')
 
 const escapeRegex = (str) => {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -183,5 +186,21 @@ module.exports = {
         itemsPerPage: validLimit,
       },
     }
+  },
+  adminProfile: async (userId, schoolId) => {
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      throw new AppError(409, 'Invalid userId')
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(schoolId)) {
+      throw new AppError(409, 'Invalid schoolId')
+    }
+
+    const adminProfile = await User.findById(userId)
+      .populate('school_id', 'name email phone')
+      .select('school_id roleId phone name email status createdAt')
+      .lean()
+
+    return adminProfile
   },
 }

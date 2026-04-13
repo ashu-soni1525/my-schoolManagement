@@ -2,6 +2,7 @@ const Attendance = require('../attendance/attendance.model')
 const Holiday = require('../holidays/holiday.model')
 const roleModel = require('../user/role.model')
 const { AppError } = require('../../utils/AppError')
+const School = require('../super-admin/school.model')
 const Salary = require('./salary.model')
 const Staff = require('./staff.model')
 
@@ -301,7 +302,79 @@ const getStaffSalaryHistoryService = async ({ schoolId, staffId }) => {
   }
 }
 
+const getStaffSalaryInvoiceDataService = async ({ schoolId, staffId, salaryId }) => {
+  const [staff, salary, school] = await Promise.all([
+    Staff.findOne({
+      _id: staffId,
+      school_id: schoolId,
+      is_deleted: false,
+    })
+      .populate('user_id', 'name email phone')
+      .populate('roleId', 'name')
+      .lean(),
+    Salary.findOne({
+      _id: salaryId,
+      schoolId,
+      staffId,
+    })
+      .populate('generatedBy', 'name email')
+      .lean(),
+    School.findById(schoolId).select('name email phone address').lean(),
+  ])
+
+  if (!staff) {
+    throw new AppError(404, 'Staff not found')
+  }
+
+  if (!salary) {
+    throw new AppError(404, 'Salary record not found')
+  }
+
+  return {
+    school: school || null,
+    staff: {
+      _id: staff._id,
+      employee_id: staff.employee_id,
+      designation: staff.designation,
+      department: staff.department,
+      salary: staff.salary,
+      role: staff.roleId,
+      user: staff.user_id,
+    },
+    salary,
+  }
+}
+
+const saveStaffSalaryInvoiceService = async ({ schoolId, staffId, salaryId, invoice }) => {
+  const salary = await Salary.findOneAndUpdate(
+    {
+      _id: salaryId,
+      schoolId,
+      staffId,
+    },
+    {
+      $set: {
+        invoice,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  )
+    .populate('generatedBy', 'name email')
+    .lean()
+
+  if (!salary) {
+    throw new AppError(404, 'Salary record not found')
+  }
+
+  return salary
+}
+
 module.exports = {
   generateTeacherSalaryService,
   getStaffSalaryHistoryService,
+  getStaffSalaryInvoiceDataService,
+  saveStaffSalaryInvoiceService,
 }

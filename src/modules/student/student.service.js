@@ -710,19 +710,19 @@ module.exports = {
       // VALIDATION
       // =========================
       if (!studentId) {
-        return { success: false, message: 'UNAUTHORIZED' }
+        return { success: false, message: 'Unauthorized' }
       }
 
       if (!assignmentId) {
-        return { success: false, message: 'ASSIGNMENT_ID_REQUIRED' }
+        return { success: false, message: 'Assignment id is required' }
       }
 
       if (!classId) {
-        return { success: false, message: 'CLASS_ID_REQUIRED' }
+        return { success: false, message: 'Class id is required.' }
       }
 
       if (!files || !files.length) {
-        return { success: false, message: 'FILES_REQUIRED' }
+        return { success: false, message: 'Files is required.' }
       }
 
       // =========================
@@ -734,21 +734,50 @@ module.exports = {
       })
 
       if (!student) {
-        return { success: false, message: 'STUDENT_NOT_FOUND' }
+        return { success: false, message: 'Student not found.' }
       }
       console.log('Student found:', student)
       // =========================
       // ASSIGNMENT
       // =========================
-      const assignment = await Assignment.findOne({
-        _id: assignmentId,
-        classId,
-        sectionId,
-        schoolId,
-      })
+      // const assignment = await Assignment.findOne({
+      //   _id: assignmentId,
+      //   classId,
+      //   sectionId,
+      //   schoolId,
+      // })
+
+      // if (!assignment) {
+      //   return { success: false, message: 'Assignment not found.' }
+      // }
+      const assignment = await Assignment.findById(assignmentId)
 
       if (!assignment) {
-        return { success: false, message: 'ASSIGNMENT_NOT_FOUND' }
+        return { success: false, message: 'Assignment not found.' }
+      }
+
+      // check school
+      if (assignment.schoolId.toString() !== schoolId.toString()) {
+        return {
+          success: false,
+          message: 'Unauthorized access to this assignment.',
+        }
+      }
+
+      // check class
+      if (assignment.classId.toString() !== classId) {
+        return {
+          success: false,
+          message: 'Invalid class for this assignment.',
+        }
+      }
+
+      // check section
+      if (assignment.sectionId.toString() !== sectionId) {
+        return {
+          success: false,
+          message: 'This section is not assigned to this assignment.',
+        }
       }
 
       // =========================
@@ -762,7 +791,7 @@ module.exports = {
       if (alreadySubmitted) {
         return {
           success: false,
-          message: 'ASSIGNMENT_ALREADY_SUBMITTED',
+          message: 'Assignment already submitted.',
         }
       }
 
@@ -811,7 +840,7 @@ module.exports = {
 
       return {
         success: true,
-        message: 'ASSIGNMENT_SUBMITTED_SUCCESSFULLY',
+        message: 'Assignment submitted successfully.',
         data: saved,
       }
     } catch (error) {
@@ -819,7 +848,7 @@ module.exports = {
 
       return {
         success: false,
-        message: 'ASSIGNMENT_SUBMISSION_FAILED',
+        message: 'Assignment submission failed.',
         data: { error: error.message },
       }
     }
@@ -943,12 +972,11 @@ module.exports = {
     limit = 10,
   }) => {
     try {
-      console.log('Input Params:', { studentId, schoolId, title, subjectId, page, limit })
       // =========================
       // VALIDATION
       // =========================
       if (!studentId || !schoolId) {
-        return { success: false, message: 'STUDENT_OR_SCHOOL_ID_MISSING' }
+        return { success: false, message: 'Student or school id missing' }
       }
 
       // =========================
@@ -964,9 +992,9 @@ module.exports = {
         studentId: studentObjId,
         schoolId: schoolObjId,
       }).select('classId sectionId')
-      console.log('Enrollment found:', enrollment)
+
       if (!enrollment) {
-        return { success: false, message: 'ENROLLMENT_NOT_FOUND' }
+        return { success: false, message: 'Enrollment not found.' }
       }
 
       const classObjId = new mongoose.Types.ObjectId(enrollment.classId)
@@ -989,8 +1017,6 @@ module.exports = {
         filter.subjectId = new mongoose.Types.ObjectId(subjectId)
       }
 
-      console.log('FINAL FILTER:', filter)
-
       const skip = (page - 1) * limit
 
       // =========================
@@ -1008,15 +1034,13 @@ module.exports = {
         Assignment.countDocuments(filter),
       ])
 
-      console.log('Assignments found:', assignments.length)
-
       // =========================
       // HANDLE EMPTY DATA (🔥 IMPORTANT)
       // =========================
       if (!assignments.length) {
         return {
           success: true,
-          message: 'NO_ASSIGNMENTS_FOUND_FOR_THIS_CLASS',
+          message: 'No assignments found for this class and section.',
           data: {
             assignments: [],
             pagination: {
@@ -1036,7 +1060,7 @@ module.exports = {
         studentId: studentObjId,
         assignmentId: { $in: assignments.map((a) => a._id) },
       }).select('assignmentId status')
-      console.log('Submissions found:', submissions.length)
+
       const submissionMap = {}
       submissions.forEach((s) => {
         submissionMap[s.assignmentId.toString()] = s.status
@@ -1094,9 +1118,7 @@ module.exports = {
       schoolId,
       sessionId: session._id,
     })
-    // console.log('Enrollment found:', enrollment)
-    // console.log('Session found:', session)
-    // console.log('Student found:', student)
+
     if (!session) {
       return {
         success: false,

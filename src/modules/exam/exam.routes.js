@@ -3,13 +3,13 @@ const router = express.Router()
 
 const examController = require('./exam.controller')
 const examValidation = require('../../validations/exam/exam.validation')
-const tenantMiddleware = require('../../middleware/tenant.middleware')
 const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware')
+
+router.use(authenticate, subscriptionGuard)
 
 router.post(
   '/',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'SCHOOL_ADMIN'),
   examValidation.validate('createExam'),
   examController.createExam
@@ -17,8 +17,6 @@ router.post(
 
 router.get(
   '/',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('listExams'),
   examController.listExams
@@ -26,8 +24,6 @@ router.get(
 
 router.get(
   '/:id',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('examIdParam'),
   examController.getExamById
@@ -35,8 +31,6 @@ router.get(
 
 router.put(
   '/:id',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'SCHOOL_ADMIN'),
   examValidation.validate('updateExam'),
   examController.updateExam
@@ -44,8 +38,6 @@ router.put(
 
 router.delete(
   '/:id',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'SCHOOL_ADMIN'),
   examValidation.validate('examIdParam'),
   examController.deleteExam
@@ -53,8 +45,6 @@ router.delete(
 
 router.post(
   '/:id/subjects',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'SCHOOL_ADMIN'),
   examValidation.validate('addExamSubjects'),
   examController.addExamSubjects
@@ -62,8 +52,6 @@ router.post(
 
 router.get(
   '/:id/subjects',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('examIdParam'),
   examController.getExamSubjects
@@ -71,8 +59,6 @@ router.get(
 
 router.post(
   '/:id/marks',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('TEACHER'),
   examValidation.validate('upsertMarks'),
   examController.upsertMarks
@@ -80,8 +66,6 @@ router.post(
 
 router.get(
   '/:id/marks',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'TEACHER'),
   examValidation.validate('getExamMarks'),
   examController.getExamMarks
@@ -89,8 +73,6 @@ router.get(
 
 router.post(
   '/:id/generate-result',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'SCHOOL_ADMIN'),
   examValidation.validate('generateResult'),
   examController.generateResult
@@ -98,8 +80,6 @@ router.post(
 
 router.get(
   '/:id/results',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('getExamResults'),
   examController.getExamResults
@@ -107,16 +87,12 @@ router.get(
 
 router.get(
   '/student/:id/results',
-  authenticate,
-  tenantMiddleware,
   authorizeRoles('ADMIN', 'TEACHER', 'STUDENT'),
   examValidation.validate('getStudentResults'),
   examController.getStudentResults
 )
 router.get(
   '/timetable/:examId',
-  authenticate,
-
   authorizeRoles('ADMIN', 'TEACHER', 'STUDENT', 'PARENT'),
   examController.getExamTimetable
 )

@@ -3,6 +3,8 @@ const Subject = require('../class/subject.model.js')
 const Class = require('../class/class.model.js')
 const User = require('../user/user.model.js')
 const Section = require('../class/section.model.js')
+const Staff = require('../staff/staff.model.js')
+const Timetable = require('../timetable/timetable.model.js')
 const { uploadToCloudinary } = require('../../utils/cloudinary/upload.js')
 const { default: mongoose } = require('mongoose')
 const Submission = require('../assignment/submission.model.js')
@@ -78,7 +80,50 @@ module.exports = {
       if (!subjectExists) {
         return { success: false, message: 'Subject not' }
       }
+      const staff = await Staff.findOne({
+        user_id: teacherId,
+        school_id: schoolId,
+        is_deleted: false,
+        status: 'active',
+      })
 
+      if (!staff) {
+        return { success: false, message: 'Teacher staff record not found' }
+      }
+
+      const teachesSubject = (staff.subjects || []).some(
+        (sub) => sub.toString() === subjectId.toString()
+      )
+
+      if (!teachesSubject) {
+        return {
+          success: false,
+          message: 'You are not assigned to this subject',
+        }
+      }
+
+      // =========================
+      // 8️⃣ TIMETABLE VALIDATION (MAIN LOGIC)
+      // =========================
+      const timetableExists = await Timetable.findOne({
+        schoolId,
+        classId,
+        sectionId,
+        academicSessionId,
+        entries: {
+          $elemMatch: {
+            teacherId: teacherId,
+            subjectId: subjectId,
+          },
+        },
+      })
+
+      if (!timetableExists) {
+        return {
+          success: false,
+          message: 'You are not assigned to this class/section/subject',
+        }
+      }
       // =========================
       // 7️⃣ DUPLICATE CHECK
       // =========================
@@ -288,6 +333,92 @@ module.exports = {
     }
   },
 
+  // updateAssignment: async (
+  //   teacherId,
+  //   schoolId,
+  //   assignmentId,
+  //   classId,
+  //   sectionId,
+  //   subjectId,
+  //   title,
+  //   description,
+  //   dueDate,
+  //   file
+  // ) => {
+  //   try {
+  //     if (!assignmentId) {
+  //       return { success: false, message: 'Assignment id is required' }
+  //     }
+
+  //     const assignment = await Assignment.findOne({
+  //       _id: assignmentId,
+  //       uploadedBy: teacherId,
+  //       schoolId,
+  //     })
+
+  //     if (!assignment) {
+  //       return { success: false, message: '' }
+  //     }
+
+  //     // =========================
+  //     // SUBJECT BELONGS TO CLASS (FIXED)
+  //     // =========================
+  //     if (subjectId) {
+  //       const effectiveClassId = classId || assignment.classId
+
+  //       const classExists = await Class.findOne({
+  //         _id: effectiveClassId,
+  //         schoolId,
+  //       })
+
+  //       if (!classExists) {
+  //         return { success: false, message: 'Class not found' }
+  //       }
+
+  //       const subjectInClass = classExists.subjects.some(
+  //         (id) => id.toString() === subjectId.toString()
+  //       )
+
+  //       if (!subjectInClass) {
+  //         return { success: false, message: 'Subject not in class' }
+  //       }
+  //     }
+
+  //     // =========================
+  //     // UPDATE FIELDS
+  //     // =========================
+  //     if (classId) assignment.classId = classId
+  //     if (sectionId) assignment.sectionId = sectionId
+  //     if (subjectId) assignment.subjectId = subjectId
+  //     if (title) assignment.title = title
+  //     if (description) assignment.description = description
+  //     if (dueDate) assignment.dueDate = dueDate
+
+  //     // =========================
+  //     // FILE UPDATE
+  //     // =========================
+  //     if (file) {
+  //       const cloudFile = await uploadToCloudinary(file.path, 'assignments')
+  //       assignment.fileUrl = cloudFile
+  //     }
+
+  //     const updated = await assignment.save()
+
+  //     return {
+  //       success: true,
+  //       message: 'Assignment updated successfully',
+  //       data: updated,
+  //     }
+  //   } catch (error) {
+  //     console.log(error)
+  //     return {
+  //       success: false,
+  //       message: 'Failed to update assignment',
+  //       data: {},
+  //     }
+  //   }
+  // },
+
   updateAssignment: async (
     teacherId,
     schoolId,
@@ -305,6 +436,9 @@ module.exports = {
         return { success: false, message: 'Assignment id is required' }
       }
 
+      // =========================
+      // 🔍 FIND ASSIGNMENT
+      // =========================
       const assignment = await Assignment.findOne({
         _id: assignmentId,
         uploadedBy: teacherId,
@@ -312,15 +446,38 @@ module.exports = {
       })
 
       if (!assignment) {
-        return { success: false, message: '' }
+        return { success: false, message: 'Assignment not found' }
       }
 
       // =========================
-      // SUBJECT BELONGS TO CLASS (FIXED)
+      // 🎯 EFFECTIVE VALUES (IMPORTANT)
+      // =========================
+      const effectiveClassId = classId || assignment.classId
+      const effectiveSectionId = sectionId || assignment.sectionId
+      const effectiveSubjectId = subjectId || assignment.subjectId
+
+      // =========================
+      // 🔥 VALIDATE FROM TIMETABLE (MAIN LOGIC)
+      // =========================
+      const timetable = await Timetable.findOne({
+        schoolId,
+        classId: effectiveClassId,
+        sectionId: effectiveSectionId,
+        'entries.teacherId': teacherId,
+        'entries.subjectId': effectiveSubjectId,
+      })
+
+      if (!timetable) {
+        return {
+          success: false,
+          message: 'You are not assigned to this class/section/subject',
+        }
+      }
+
+      // =========================
+      // ✅ SUBJECT BELONGS TO CLASS (KEEPED YOUR LOGIC)
       // =========================
       if (subjectId) {
-        const effectiveClassId = classId || assignment.classId
-
         const classExists = await Class.findOne({
           _id: effectiveClassId,
           schoolId,
@@ -340,7 +497,7 @@ module.exports = {
       }
 
       // =========================
-      // UPDATE FIELDS
+      // ✏️ UPDATE FIELDS
       // =========================
       if (classId) assignment.classId = classId
       if (sectionId) assignment.sectionId = sectionId
@@ -350,13 +507,16 @@ module.exports = {
       if (dueDate) assignment.dueDate = dueDate
 
       // =========================
-      // FILE UPDATE
+      // 📁 FILE UPDATE
       // =========================
       if (file) {
         const cloudFile = await uploadToCloudinary(file.path, 'assignments')
         assignment.fileUrl = cloudFile
       }
 
+      // =========================
+      // 💾 SAVE
+      // =========================
       const updated = await assignment.save()
 
       return {

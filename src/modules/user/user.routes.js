@@ -1,5 +1,5 @@
 const express = require('express')
-const { login, changePassword, getUsersBySchool } = require('./user.controller')
+const { login, changePassword, getUsersBySchool, adminProfile } = require('./user.controller')
 const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
 
 const router = express.Router()
@@ -12,5 +12,6 @@ router.put(
   changePassword
 )
 router.get('/list-users', authenticate, authorizeRoles('ADMIN'), getUsersBySchool)
+router.get('/profile', authenticate, authorizeRoles('ADMIN'), adminProfile)
 
 module.exports = router

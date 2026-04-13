@@ -3,23 +3,20 @@ const router = express.Router()
 
 const validationRule = require('../../validations/academic_session/academic_session.js')
 const academicSessionController = require('./academic_session.controller.js')
-const { protectAdmin } = require('../../middleware/auth.middleware.js')
+const { authenticate } = require('../../middleware/auth.middleware.js')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware.js')
 
-router.post(
-  '/',
-  protectAdmin,
-  validationRule.validate('addSession'),
-  academicSessionController.createSession
-)
-router.get('/', protectAdmin, academicSessionController.getAllSessionsController)
-router.get('/session/:id', protectAdmin, academicSessionController.getSessionByIdController)
+router.get('/sync-academics', academicSessionController.syncAcademicSessions)
+
+router.use(authenticate, subscriptionGuard)
+
+router.post('/', validationRule.validate('addSession'), academicSessionController.createSession)
+router.get('/', academicSessionController.getAllSessionsController)
+router.get('/session/:id', academicSessionController.getSessionByIdController)
 router.put(
   '/session/:id',
-  protectAdmin,
   validationRule.validate('updateSession'),
   academicSessionController.updateSessionController
 )
-
-router.get('/sync-academics', academicSessionController.syncAcademicSessions)
 
 module.exports = router

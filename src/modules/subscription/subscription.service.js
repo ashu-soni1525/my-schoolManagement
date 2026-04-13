@@ -254,6 +254,43 @@ const renewSubscription = async ({
   notes,
   superAdminId,
 }) => {
+  const existingSubscription = await subscriptionModel.findOne({ schoolId })
+  if (!existingSubscription) {
+    const school = await schoolModel.findById(schoolId)
+    if (!school) throw new AppError(404, 'School not found')
+    if (!school.isActive) throw new AppError(403, 'School is disabled')
+
+    const startDate = new Date()
+    const endDate = calculateEndDate(plan.duration_days, startDate)
+    const graceDays = gracePeriodDays ?? 7
+    const gracePeriodEnd = endDate ? calculateGraceEnd(endDate, graceDays) : null
+
+    const razorpayOrder = await createOrder(amount, schoolId, plan.name)
+
+    const newSubscription = new subscriptionModel({
+      schoolId,
+      plan,
+      startDate,
+      endDate,
+      gracePeriodDays: graceDays,
+      gracePeriodEndDate: gracePeriodEnd,
+      status: 'payment_pending',
+      amount: amount || 0,
+      razorpayOrderId: razorpayOrder.id,
+      currency: 'INR',
+      paymentMethod: paymentMethod || 'manual',
+      transactionId: transactionId || null,
+      activatedBy: superAdminId,
+      notes: notes || null,
+      renewalHistory: [], // empty history for new subscription
+    })
+
+    await newSubscription.save()
+    await newSubscription.populate('schoolId', 'name email phone')
+
+    return { subscription: newSubscription, razorpayOrder }
+  }
+
   const school = await schoolModel.findById(schoolId)
   if (!school) throw new AppError(404, 'School not found')
   if (!school.isActive) throw new AppError(403, 'School is disabled')
@@ -270,10 +307,8 @@ const renewSubscription = async ({
     throw new AppError(409, 'Already have an upcoming subscription.')
   }
 
-  // Create Razorpay order first
   const razorpayOrder = await createOrder(amount, schoolId, plan.name)
 
-  // Now push to history and update subscription
   subscription.renewalHistory.push({
     plan: subscription.plan,
     startDate: subscription.startDate,

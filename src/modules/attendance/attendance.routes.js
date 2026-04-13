@@ -2,9 +2,10 @@ const express = require('express')
 const router = express.Router()
 const attendanceController = require('./attendance.controller')
 const { authenticate, authorizeRoles } = require('../../middleware/auth.middleware')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware')
 
 // All routes require authentication
-router.use(authenticate)
+router.use(authenticate, subscriptionGuard)
 
 // ---------- Student Attendance ----------
 // Teachers & Admins can mark student attendance
