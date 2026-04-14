@@ -66,7 +66,6 @@ const studentDetailsSchema = new mongoose.Schema(
 
 // ✅ Indexes
 studentDetailsSchema.index({ schoolId: 1, admissionNumber: 1 }, { unique: true })
-studentDetailsSchema.index({ userId: 1 })
 studentDetailsSchema.index({ schoolId: 1, isActive: 1 })
 studentDetailsSchema.index({ schoolId: 1, admissionSessionId: 1 })
 

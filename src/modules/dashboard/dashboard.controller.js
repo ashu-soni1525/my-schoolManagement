@@ -5,6 +5,7 @@ const AcademicSession = require('../academic_session/academic_session.model')
 const { getDateRange } = require('./dashboard.helper')
 const { getComprehensiveAnalytics } = require('./dashboard.service')
 const { default: mongoose } = require('mongoose')
+const { redisClient } = require('../../config/redis')
 
 const validRanges = ['today', 'week', 'month', 'quarter', 'year', 'custom', 'academicSession']
 
@@ -14,13 +15,22 @@ exports.getAdminAnalytics = asyncHandler(async (req, res) => {
 
   let { range, startDate, endDate, academicSessionId, classId, sectionId } = req.query
 
-  // Validate range
+  const cacheKey = `analytics:${schoolId}:${range || 'year'}:${academicSessionId || ''}:${classId || ''}:${sectionId || ''}:${startDate || ''}: ${endDate || ''}`
+
+  const cachedData = await redisClient.get(cacheKey)
+  if (cachedData) {
+    return res.status(200).json({
+      status: 200,
+      message: 'Comprehensive analytics retrieved successfully (cached)',
+      data: JSON.parse(cachedData),
+    })
+  }
+
   if (range && !validRanges.includes(range)) {
     throw new AppError(400, `Invalid range. Allowed: ${validRanges.join(', ')}`)
   }
   range = range || 'year'
 
-  // Handle academic session range
   let academicSession = null
   if (range === 'academicSession') {
     if (academicSessionId) {
@@ -32,7 +42,6 @@ exports.getAdminAnalytics = asyncHandler(async (req, res) => {
     }
   }
 
-  // Get date range
   const { startDate: finalStart, endDate: finalEnd } = getDateRange(
     range,
     startDate,
@@ -40,7 +49,6 @@ exports.getAdminAnalytics = asyncHandler(async (req, res) => {
     academicSession
   )
 
-  // Optional class/section filters (convert to ObjectId if provided)
   const classFilter = classId && mongoose.Types.ObjectId.isValid(classId) ? classId : null
   const sectionFilter = sectionId && mongoose.Types.ObjectId.isValid(sectionId) ? sectionId : null
 
@@ -52,6 +60,8 @@ exports.getAdminAnalytics = asyncHandler(async (req, res) => {
     classFilter,
     sectionFilter
   )
+
+  await redisClient.setex(cacheKey, 300, JSON.stringify(analytics))
 
   res.status(200).json({
     status: 200,

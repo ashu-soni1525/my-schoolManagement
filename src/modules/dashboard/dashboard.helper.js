@@ -1,11 +1,16 @@
 const { default: mongoose } = require('mongoose')
 
-const getWorkingDaysCount = (startDate, endDate) => {
+// ---------- Helper: Count working days (Mon–Fri) between two dates ----------
+const getWorkingDaysCount = (startDate, endDate, excludeWeekends = true, holidays = []) => {
   let count = 0
   const current = new Date(startDate)
+  const holidaySet = new Set(holidays.map((h) => h.toISOString().slice(0, 10)))
   while (current <= endDate) {
     const day = current.getDay()
-    if (day !== 0 && day !== 6) count++ // exclude Sunday (0) and Saturday (6)
+    const isWeekend = excludeWeekends && (day === 0 || day === 6)
+    const dateStr = current.toISOString().slice(0, 10)
+    const isHoliday = holidaySet.has(dateStr)
+    if (!isWeekend && !isHoliday) count++
     current.setDate(current.getDate() + 1)
   }
   return count
@@ -198,16 +203,14 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
   const groupFormat = getGroupFormat(range)
   const dateMatch = { $gte: startDate, $lte: endDate }
 
-  // Additional filters for attendance/enrollment
   const classFilter = classId ? { classId: new mongoose.Types.ObjectId(classId) } : {}
   const sectionFilter = sectionId ? { sectionId: new mongoose.Types.ObjectId(sectionId) } : {}
 
   return [
-    // Dummy match to produce a single document
     { $match: { _id: { $exists: true } } },
     { $limit: 1 },
 
-    // ========== 1. ATTENDANCE ANALYTICS ==========
+    // ========== STUDENT ATTENDANCE (unchanged) ==========
     {
       $lookup: {
         from: 'attendances',
@@ -266,7 +269,7 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
               trends: [
                 {
                   $group: {
-                    _id: getGroupFormat(range, '$date'), // ✅ explicit
+                    _id: getGroupFormat(range, '$date'),
                     presentCount: {
                       $sum: {
                         $cond: [
@@ -300,14 +303,32 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
       },
     },
 
+    // ========== TEACHER ATTENDANCE (FIXED) ==========
+    {
+      $lookup: {
+        from: 'staffs',
+        let: { schoolId: new mongoose.Types.ObjectId(schoolId) },
+        pipeline: [
+          { $match: { $expr: { $eq: ['$school_id', '$$schoolId'] }, status: 'active' } },
+          {
+            $lookup: {
+              from: 'roles',
+              localField: 'roleId',
+              foreignField: '_id',
+              as: 'role',
+            },
+          },
+          { $unwind: '$role' },
+          { $match: { 'role.name': { $regex: '^TEACHER$', $options: 'i' } } },
+          { $project: { teacherId: '$user_id', name: 1, _id: 0 } },
+        ],
+        as: 'allTeachers',
+      },
+    },
     {
       $lookup: {
         from: 'attendances',
-        let: {
-          schoolId: new mongoose.Types.ObjectId(schoolId),
-          start: startDate,
-          end: endDate,
-        },
+        let: { schoolId: new mongoose.Types.ObjectId(schoolId), start: startDate, end: endDate },
         pipeline: [
           {
             $match: {
@@ -321,34 +342,11 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
               },
             },
           },
-          // Get all teachers (active staff with role TEACHER)
           {
-            $lookup: {
-              from: 'staffs',
-              let: { teacherUserId: '$teacherId' },
-              pipeline: [
-                {
-                  $match: {
-                    $expr: { $eq: ['$user_id', '$$teacherUserId'] },
-                    status: 'active',
-                  },
-                },
-                {
-                  $lookup: {
-                    from: 'roles',
-                    localField: 'roleId',
-                    foreignField: '_id',
-                    as: 'role',
-                  },
-                },
-                { $unwind: '$role' },
-                { $match: { 'role.name': 'TEACHER' } },
-              ],
-              as: 'teacherInfo',
+            $addFields: {
+              normalisedDate: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
             },
           },
-          { $unwind: '$teacherInfo' },
-          // Get all holidays in the date range
           {
             $lookup: {
               from: 'holidays',
@@ -365,55 +363,45 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
                     },
                   },
                 },
-                { $project: { date: 1 } },
+                {
+                  $addFields: {
+                    normalisedHoliday: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+                  },
+                },
+                { $project: { normalisedHoliday: 1 } },
               ],
               as: 'holidays',
             },
           },
-          // Add a field to indicate if date is a working day (not weekend, not holiday)
           {
             $addFields: {
-              dayOfWeek: { $dayOfWeek: '$date' }, // 1=Sunday, 7=Saturday
-              isWeekend: { $in: ['$dayOfWeek', [1, 7]] },
-              isHoliday: { $in: ['$date', '$holidays.date'] },
-              isWorkingDay: { $and: [{ $not: '$isWeekend' }, { $not: '$isHoliday' }] },
-              teacherAttendance: {
-                trends: '$teacherAttendanceRaw',
-                overall: {
-                  totalWorkingDays: getWorkingDaysCount(startDate, endDate),
-                  // We'll compute totals from trends in formatting step
-                },
-              },
+              dayOfWeek: { $dayOfWeek: '$date' },
+              isWeekend: { $in: ['$dayOfWeek', [1, 7]] }, // Sunday=1, Saturday=7
+              isHoliday: { $in: ['$normalisedDate', '$holidays.normalisedHoliday'] },
             },
           },
-          // Group by date to get daily teacher attendance metrics
+          { $match: { isWeekend: false, isHoliday: false } },
           {
             $group: {
-              _id: '$date',
-              totalTeachers: { $sum: 1 }, // count of teachers with attendance record for this date
-              presentTeachers: { $sum: { $cond: [{ $ne: ['$checkInTime', null] }, 1, 0] } },
-            },
-          },
-          {
-            $project: {
-              _id: 1,
-              presentCount: '$presentTeachers',
-              totalCount: '$totalTeachers',
-              rate: {
-                $round: [
-                  { $multiply: [{ $divide: ['$presentTeachers', '$totalTeachers'] }, 100] },
-                  1,
-                ],
+              _id: getGroupFormat(range, '$date'),
+              presentCount: {
+                $sum: {
+                  $cond: [
+                    { $or: [{ $ne: ['$checkInTime', null] }, { $ne: ['$checkOutTime', null] }] },
+                    1,
+                    0,
+                  ],
+                },
               },
             },
           },
           { $sort: { _id: 1 } },
         ],
-        as: 'teacherAttendanceRaw',
+        as: 'teacherAttendanceByDate',
       },
     },
 
-    // ========== 2. ENROLLMENT ANALYTICS ==========
+    // ========== ENROLLMENT ANALYTICS ==========
     {
       $lookup: {
         from: 'enrollments',
@@ -442,7 +430,7 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
               trends: [
                 {
                   $group: {
-                    _id: getGroupFormat(range, '$enrolledAt'), // ✅ use enrolledAt
+                    _id: getGroupFormat(range, '$enrolledAt'),
                     count: { $sum: 1 },
                   },
                 },
@@ -456,7 +444,7 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
       },
     },
 
-    // ========== 3. STUDENT DISTRIBUTION ==========
+    // ========== STUDENT DISTRIBUTION ==========
     {
       $lookup: {
         from: 'studentdetails',
@@ -517,7 +505,7 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
       },
     },
 
-    // ========== 4. TEACHER DISTRIBUTION ==========
+    // ========== TEACHER DISTRIBUTION ==========
     {
       $lookup: {
         from: 'staffs',
@@ -563,7 +551,7 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
       },
     },
 
-    // ========== 5. RECENT ACTIVITIES ==========
+    // ========== RECENT ACTIVITIES ==========
     {
       $lookup: {
         from: 'attendances',
@@ -586,7 +574,12 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
             $project: {
               _id: 1,
               type: { $literal: 'attendance' },
-              description: { $concat: ['Attendance marked for ', { $toString: '$classId' }] },
+              description: {
+                $concat: [
+                  'Attendance marked for ',
+                  { $ifNull: [{ $toString: '$classId' }, 'Unknown Class'] },
+                ],
+              },
               time: '$createdAt',
               user: '$markedBy',
             },
@@ -643,7 +636,7 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
       },
     },
 
-    // ========== 6. SUMMARY KPIs ==========
+    // ========== SUMMARY KPIs ==========
     {
       $lookup: {
         from: 'users',
@@ -693,6 +686,10 @@ const buildAnalyticsPipeline = (schoolId, range, startDate, endDate, classId, se
         endDate,
         summary: { $arrayElemAt: ['$userSummary', 0] },
         attendance: { $arrayElemAt: ['$attendanceAnalytics', 0] },
+        teacherAttendance: {
+          byDate: '$teacherAttendanceByDate',
+          totalTeachers: { $size: { $ifNull: ['$allTeachers', []] } },
+        },
         enrollment: { $arrayElemAt: ['$enrollmentAnalytics', 0] },
         studentDistribution: { $arrayElemAt: ['$studentDistribution', 0] },
         teacherDistribution: { $arrayElemAt: ['$teacherDistribution', 0] },
@@ -712,27 +709,34 @@ const formatAnalyticsResponse = (rawData, range, startDate, endDate) => {
   const teacherDist = rawData?.teacherDistribution || {}
   const summary = rawData?.summary || {}
 
-  const teacherAttendanceRaw = rawData?.teacherAttendanceRaw || []
-  const teacherWorkingDays = getWorkingDaysCount(startDate, endDate)
-  const teacherTotalPresentDays = teacherAttendanceRaw.reduce(
+  // Teacher attendance processing
+  const teacherAttendanceRaw = rawData?.teacherAttendance || {}
+  const teacherAttendanceByDate = teacherAttendanceRaw.byDate || []
+  const totalTeachers = teacherAttendanceRaw.totalTeachers || 0
+
+  // Get holidays for this school to compute working days (we don't have them here, so we skip holiday exclusion for totalPossibleDays)
+  // For simplicity, we'll compute working days excluding weekends only (holidays will affect only chart data).
+  // If you need holiday exclusion for KPI, fetch holidays in the pipeline and pass them.
+  const teacherWorkingDaysCount = getWorkingDaysCount(startDate, endDate, true, [])
+  const teacherTotalPresentDays = teacherAttendanceByDate.reduce(
     (sum, day) => sum + (day.presentCount || 0),
     0
   )
-  const teacherTotalPossibleDays = teacherWorkingDays * (rawData?.summary?.totalTeachers || 1)
+  const teacherTotalPossibleDays = teacherWorkingDaysCount * totalTeachers
 
   const teacherAttendanceChart = {
     labels: timeLabels,
-    data: mapDataToLabels(teacherAttendanceRaw, range, timeLabels, 'rate'),
+    data: mapDataToLabels(teacherAttendanceByDate, range, timeLabels, 'presentCount'),
   }
 
-  // Attendance trends
+  // Student attendance
   const attendanceTrends = attendanceRaw?.trends || []
   const attendanceChart = {
     labels: timeLabels,
     data: mapDataToLabels(attendanceTrends, range, timeLabels, 'rate'),
   }
 
-  // Enrollment trends
+  // Enrollment
   const enrollmentTrends = enrollmentRaw?.trends || []
   const enrollmentChart = {
     labels: timeLabels,
@@ -767,7 +771,7 @@ const formatAnalyticsResponse = (rawData, range, startDate, endDate) => {
         attendanceRate: teacherTotalPossibleDays
           ? ((teacherTotalPresentDays / teacherTotalPossibleDays) * 100).toFixed(1)
           : 0,
-        workingDaysInRange: teacherWorkingDays,
+        workingDaysInRange: teacherWorkingDaysCount,
       },
       chart: teacherAttendanceChart,
     },

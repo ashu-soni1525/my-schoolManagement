@@ -9,6 +9,7 @@ const AcademicSession = require('../academic_session/academic_session.model')
 const { canAccessTeacherAttendance } = require('../../acf/teacher')
 const Class = require('../class/class.model')
 const Section = require('../class/section.model')
+const { invalidateAnalytics } = require('../../config/redis')
 
 // Helper: get all students in a class-section
 const getStudentsInClassSection = async (schoolId, classId, sectionId, academicSessionId) => {
@@ -432,6 +433,8 @@ module.exports = {
     // 7. Set check-in time to current server time
     attendance.checkInTime = currentTime
     await attendance.save()
+
+    await invalidateAnalytics(schoolId)
 
     return attendance
   },
