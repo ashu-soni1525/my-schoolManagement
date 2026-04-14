@@ -58,5 +58,6 @@ router.use('/teacher/assignment&notes', teacherAssignmentRoute)
 
 ///////------------PARENT ROUTES------------------///////
 router.use('/parent', parentRoute)
+router.use('/dashboard', dashboardRoute)
 
 module.exports = router

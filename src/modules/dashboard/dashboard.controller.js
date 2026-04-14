@@ -1,33 +1,7 @@
 const dashboardService = require('./dashboard.service')
 const asyncHandler = require('../../utils/asyncHandler')
 const { AppError } = require('../../utils/AppError')
-const os = require('os')
 module.exports = {
-  // getTeacherDashboard: asyncHandler(async (req, res) => {
-  //   const teacherId = req.user.id
-  //   console.log('Teacher ID:', teacherId)
-  //   const schoolId = req.user.school_id
-
-  //   const month = parseInt(req.query.month)
-  //   const year = parseInt(req.query.year)
-
-  //   if (!month || !year) {
-  //     throw new AppError(400, 'Month and Year required')
-  //   }
-
-  //   const data = await dashboardService.getTeacherDashboard(
-  //     teacherId,
-  //     schoolId,
-  //     month,
-  //     year
-  //   )
-
-  //   res.status(200).json({
-  //     success: true,
-  //     message: 'Dashboard fetched successfully',
-  //     data,
-  //   })
-  // }),
   getTeacherDashboard: asyncHandler(async (req, res) => {
     const teacherId = req.user.id
     const schoolId = req.user.school_id
@@ -57,6 +31,18 @@ module.exports = {
       status: 200,
       message: 'Student dashboard fetched successfully',
       data,
+    })
+  }),
+  getParentDashboard: asyncHandler(async (req, res) => {
+    const userId = req.user.id
+    const schoolId = req.user.school_id
+
+    const result = await dashboardService.getParentDashboardService({ userId, schoolId })
+
+    res.status(200).json({
+      status: 200,
+      message: 'Parent dashboard fetched successfully',
+      data: result,
     })
   }),
 }
