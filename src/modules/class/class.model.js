@@ -33,5 +33,6 @@ const classSchema = new mongoose.Schema(
   { timestamps: true, versionKey: false }
 )
 classSchema.index({ name: 1 })
+classSchema.index({ schoolId: 1, academicSessionId: 1 })
 
 module.exports = mongoose.model('Class', classSchema)

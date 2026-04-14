@@ -72,5 +72,9 @@ userSchema.pre('save', async function () {
     return
   }
 })
-//  Unique email index
+
+// Essential for filtering by school + role
+userSchema.index({ school_id: 1, roleId: 1, status: 1 })
+
+userSchema.index({ _id: 1, school_id: 1 })
 module.exports = mongoose.model('User', userSchema)

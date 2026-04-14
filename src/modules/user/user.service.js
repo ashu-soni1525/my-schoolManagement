@@ -2,7 +2,6 @@ const User = require('./user.model')
 const Role = require('./role.model')
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
-const { adminProfile } = require('./user.controller')
 const { default: mongoose } = require('mongoose')
 const { AppError } = require('../../utils/AppError')
 
