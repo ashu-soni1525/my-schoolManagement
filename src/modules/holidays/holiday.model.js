@@ -36,5 +36,7 @@ const holidaySchema = new mongoose.Schema(
 )
 
 holidaySchema.index({ schoolId: 1, academicSessionId: 1, date: 1 }, { unique: true })
+holidaySchema.index({ schoolId: 1, date: 1 })
+holidaySchema.index({ schoolId: 1, academicSessionId: 1, date: 1 })
 
 module.exports = mongoose.model('Holiday', holidaySchema)

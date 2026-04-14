@@ -19,4 +19,5 @@ const subjectSchema = new mongoose.Schema(
   { timestamps: true, versionKey: false }
 )
 subjectSchema.index({ name: 1 })
+subjectSchema.index({ schoolId: 1, status: 1 })
 module.exports = mongoose.model('Subject', subjectSchema)

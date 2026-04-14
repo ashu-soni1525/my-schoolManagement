@@ -39,5 +39,6 @@ const academicSessionSchema = new mongoose.Schema(
   },
   { timestamps: true, versionKey: false }
 )
-
+academicSessionSchema.index({ schoolId: 1, status: 1 })
+academicSessionSchema.index({ startDate: 1, endDate: 1 })
 module.exports = mongoose.model('AcademicSession', academicSessionSchema)

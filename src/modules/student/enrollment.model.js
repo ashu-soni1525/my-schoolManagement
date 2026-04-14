@@ -79,8 +79,10 @@ const enrollmentSchema = new mongoose.Schema(
 )
 
 // One enrollment per student per session per school
-enrollmentSchema.index({ schoolId: 1, studentId: 1, sessionId: 1 }, { unique: true })
+enrollmentSchema.index({ schoolId: 1, studentId: 1, sessionId: 1, classId: 1 }, { unique: true })
 enrollmentSchema.index({ schoolId: 1, classId: 1, sessionId: 1 })
+enrollmentSchema.index({ schoolId: 1, enrolledAt: 1 })
 enrollmentSchema.index({ schoolId: 1, sessionId: 1 })
+enrollmentSchema.index({ schoolId: 1, result: 1 })
 
 module.exports = mongoose.model('Enrollment', enrollmentSchema)

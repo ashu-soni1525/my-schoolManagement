@@ -113,5 +113,6 @@ const salarySchema = new mongoose.Schema(
 )
 
 salarySchema.index({ schoolId: 1, staffId: 1, month: 1, year: 1 }, { unique: true })
+salarySchema.index({ schoolId: 1, year: 1, month: 1 })
 
 module.exports = mongoose.model('Salary', salarySchema)
