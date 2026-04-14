@@ -19,6 +19,7 @@ const adminExamRoute = require('../modules/exam/admin.exam.routes')
 const attendanceRoute = require('../modules/attendance/attendance.routes')
 const teacherAssignmentRoute = require('../modules/assignment/assignment.routes')
 const parentRoute = require('../modules/parent/parent.routes')
+const dashboardRoute = require('../modules/dashboard/dashboard.routes')
 
 ////////SETUP OF CLOUDINARY UPLOAD ///////////////////
 
@@ -29,7 +30,7 @@ const parentRoute = require('../modules/parent/parent.routes')
 // )
 
 //  FIX HERE
-router.use('/user', loginRoute)
+router.use('/user', loginRoute, dashboardRoute)
 
 router.use('/attendance', attendanceRoute)
 //super admin
