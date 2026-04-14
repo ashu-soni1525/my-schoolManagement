@@ -124,14 +124,14 @@ module.exports = {
           // Current enrollment details (if in active session)
           currentEnrollment: enrollment
             ? {
-              enrollmentId: enrollment._id,
-              rollNumber: enrollment.rollNumber,
-              class: enrollment.classId,
-              section: enrollment.sectionId,
-              academicSession: enrollment.sessionId,
-              result: enrollment.result,
-              enrolledAt: enrollment.enrolledAt,
-            }
+                enrollmentId: enrollment._id,
+                rollNumber: enrollment.rollNumber,
+                class: enrollment.classId,
+                section: enrollment.sectionId,
+                academicSession: enrollment.sessionId,
+                result: enrollment.result,
+                enrolledAt: enrollment.enrolledAt,
+              }
             : null,
         }
       })
@@ -232,22 +232,22 @@ module.exports = {
       { $unwind: { path: '$enrollment', preserveNullAndEmptyArrays: true } },
       ...(classId
         ? [
-          {
-            $match: {
-              'enrollment.classId': new mongoose.Types.ObjectId(classId),
+            {
+              $match: {
+                'enrollment.classId': new mongoose.Types.ObjectId(classId),
+              },
             },
-          },
-        ]
+          ]
         : []),
 
       ...(sectionId
         ? [
-          {
-            $match: {
-              'enrollment.sectionId': new mongoose.Types.ObjectId(sectionId),
+            {
+              $match: {
+                'enrollment.sectionId': new mongoose.Types.ObjectId(sectionId),
+              },
             },
-          },
-        ]
+          ]
         : []),
       {
         $project: {
@@ -499,9 +499,9 @@ module.exports = {
           _id: pay._id,
           class: pay.classId
             ? {
-              _id: pay.classId._id,
-              name: pay.classId.name,
-            }
+                _id: pay.classId._id,
+                name: pay.classId.name,
+              }
             : null,
           amount: pay.amount,
           paymentMode: pay.paymentMode,
