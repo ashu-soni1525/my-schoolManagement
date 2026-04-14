@@ -527,7 +527,6 @@ module.exports = {
   getMyChildrenFeesService: async ({ userId, schoolId, page, limit }) => {
     const skip = (page - 1) * limit
 
-    // ✅ Find parent
     const parent = await Parent.findOne({ userId, schoolId }).lean()
     if (!parent) throw new AppError(404, 'Parent not found')
 
@@ -542,7 +541,7 @@ module.exports = {
         },
       },
 
-      // 👤 User (name)
+      // 👤 User
       {
         $lookup: {
           from: 'users',
@@ -553,17 +552,39 @@ module.exports = {
       },
       { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
 
-      // 💳 Payments (IMPORTANT FIX)
+      // 🎓 Enrollment (for class)
       {
         $lookup: {
-          from: 'studentpayments', // ✅ your actual collection
+          from: 'enrollments',
           localField: '_id',
+          foreignField: 'studentId',
+          as: 'enrollment',
+        },
+      },
+      { $unwind: { path: '$enrollment', preserveNullAndEmptyArrays: true } },
+
+      // 🏫 Class
+      {
+        $lookup: {
+          from: 'classes',
+          localField: 'enrollment.classId',
+          foreignField: '_id',
+          as: 'class',
+        },
+      },
+      { $unwind: { path: '$class', preserveNullAndEmptyArrays: true } },
+
+      // 💳 Payments
+      {
+        $lookup: {
+          from: 'studentpayments',
+          localField: '_id', // ✅ correct
           foreignField: 'studentId',
           as: 'payments',
         },
       },
 
-      // 📊 Calculate totals
+      // 📊 Calculations
       {
         $addFields: {
           totalPaid: {
@@ -576,6 +597,28 @@ module.exports = {
                 },
               },
             },
+          },
+
+          // 👉 assume total fee (you can replace with DB value)
+          totalFee: 50000,
+        },
+      },
+
+      // ➕ Pending + Status
+      {
+        $addFields: {
+          pendingAmount: {
+            $subtract: ['$totalFee', '$totalPaid'],
+          },
+
+          paymentStatus: {
+            $cond: [
+              { $eq: ['$totalPaid', 0] },
+              'Pending',
+              {
+                $cond: [{ $gte: ['$totalPaid', '$totalFee'] }, 'Paid', 'Partial'],
+              },
+            ],
           },
         },
       },
@@ -590,9 +633,16 @@ module.exports = {
             name: '$user.name',
             email: '$user.email',
             phone: '$user.phone',
+
+            // ✅ MOVE CLASS HERE
+            className: '$class.name',
+            classId: '$class._id',
           },
 
+          totalFee: 1,
           totalPaid: 1,
+          pendingAmount: 1,
+          paymentStatus: 1,
 
           payments: {
             $map: {

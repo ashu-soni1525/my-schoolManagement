@@ -1,7 +1,8 @@
 const express = require('express')
-const bodyParser = require('body-parser')
 const routes = require('./routes')
 const cors = require('cors')
+const helmet = require('helmet')
+const compression = require('compression')
 require('dotenv').config()
 
 const app = express()
@@ -14,11 +15,15 @@ const corsOption = {
 
 const subExpiryCron = require('./jobs/subscriptionExpiry.job')
 const { syncAcademicSession } = require('./jobs/acedmicSession.job')
+const { limiter } = require('./config/rateLimiter')
 
 app.use(cors(corsOption))
-app.use(bodyParser.json())
-app.use(bodyParser.urlencoded({ extended: true }))
+app.use(helmet())
+app.use(compression())
+app.use(express.json({ limit: '2mb' }))
+app.use(express.urlencoded({ extended: true, limit: '2mb' }))
 
+app.use(limiter)
 app.use('/api', routes)
 
 app.use(function (req, res) {

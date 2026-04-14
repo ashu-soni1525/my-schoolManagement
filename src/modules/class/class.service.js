@@ -1231,28 +1231,82 @@ const adminClassService = {
 
   getStudents: async (schoolId, className, section) => {
     try {
-      const filter = { schoolId }
+      const pipeline = [
+        {
+          $match: {
+            schoolId: new mongoose.Types.ObjectId(schoolId),
+          },
+        },
 
-      const [classData, sectionData] = await Promise.all([
-        className ? Class.findOne({ name: className, schoolId }).select('_id') : null,
-        section ? Section.findOne({ name: section, schoolId }).select('_id') : null,
-      ])
+        // Join Class
+        {
+          $lookup: {
+            from: 'classes',
+            localField: 'classId',
+            foreignField: '_id',
+            as: 'classData',
+          },
+        },
+        { $unwind: '$classData' },
 
+        // Join Section
+        {
+          $lookup: {
+            from: 'sections',
+            localField: 'sectionId',
+            foreignField: '_id',
+            as: 'sectionData',
+          },
+        },
+        { $unwind: '$sectionData' },
+
+        // Join Student
+        {
+          $lookup: {
+            from: 'studentdetails',
+            localField: 'studentId',
+            foreignField: 'userId',
+            as: 'studentData',
+          },
+        },
+        { $unwind: '$studentData' },
+      ]
+
+      // Apply class filter (if provided)
       if (className) {
-        if (!classData) return []
-        filter.classId = classData._id
+        pipeline.push({
+          $match: {
+            'classData.name': className,
+          },
+        })
       }
 
+      // Apply section filter (if provided)
       if (section) {
-        if (!sectionData) return []
-        filter.sectionId = sectionData._id
+        pipeline.push({
+          $match: {
+            'sectionData.name': section,
+          },
+        })
       }
 
-      const studentData = await Enrollment.find(filter)
-        .populate('classId', 'name')
-        .populate('sectionId', 'name')
-        .populate('studentId', 'firstName lastName')
-        .lean()
+      // Final projection (like populate select)
+      pipeline.push({
+        $project: {
+          _id: 1,
+          schoolId: 1,
+          'classId._id': '$classData._id',
+          'classId.name': '$classData.name',
+          'sectionId._id': '$sectionData._id',
+          'sectionId.name': '$sectionData.name',
+          'studentId._id': '$studentData._id',
+          'studentId.firstName': '$studentData.firstName',
+          'studentId.lastName': '$studentData.lastName',
+          rollNumber: 1,
+        },
+      })
+
+      const studentData = await Enrollment.aggregate(pipeline)
 
       return studentData
     } catch (error) {
@@ -1272,7 +1326,7 @@ const adminClassService = {
           $lookup: {
             from: 'studentdetails',
             localField: 'studentId',
-            foreignField: '_id',
+            foreignField: 'userId',
             as: 'studentId',
           },
         },

@@ -98,6 +98,7 @@ const staffSchema = new mongoose.Schema(
 
 // Index for efficient queries
 staffSchema.index({ user_id: 1 })
-// staffSchema.index({ employee_id: 1 })
+staffSchema.index({ school_id: 1, status: 1, roleId: 1 })
+staffSchema.index({ roleId: 1, status: 1 })
 
 module.exports = mongoose.model('Staff', staffSchema)
