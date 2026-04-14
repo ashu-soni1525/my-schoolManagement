@@ -19,7 +19,7 @@ const adminExamRoute = require('../modules/exam/admin.exam.routes')
 const attendanceRoute = require('../modules/attendance/attendance.routes')
 const teacherAssignmentRoute = require('../modules/assignment/assignment.routes')
 const parentRoute = require('../modules/parent/parent.routes')
-
+const dashboardRoute = require('../modules/dashboard/dashboard.routes')
 ////////SETUP OF CLOUDINARY UPLOAD ///////////////////
 
 // router.post('/', schoolDoc,(async(req, res) => {
@@ -56,5 +56,6 @@ router.use('/teacher/assignment&notes', teacherAssignmentRoute)
 
 ///////------------PARENT ROUTES------------------///////
 router.use('/parent', parentRoute)
+router.use('/dashboard', dashboardRoute)
 
 module.exports = router
