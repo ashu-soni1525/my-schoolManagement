@@ -153,7 +153,6 @@ const authenticate = async (req, res, next) => {
 const authorizeRoles = (...allowedRoles) => {
   return async (req, res, next) => {
     const role = await roleModel.findById(req.user.roleId)
-
     if (!role || !allowedRoles.includes(role.name)) {
       return res.status(403).json({
         message: `Access denied ${role.name}`,
