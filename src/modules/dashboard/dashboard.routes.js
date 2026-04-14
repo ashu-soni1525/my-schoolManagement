@@ -3,11 +3,10 @@ const router = express.Router()
 const dashboardController = require('./dashboard.controller.js')
 
 const { authorizeRoles, authenticate } = require('../../middleware/auth.middleware.js')
+const subscriptionGuard = require('../../middleware/subscriptionGuard.middleware')
 
-router.get(
-  '/dashboard/teacher',
-  authenticate,
-  authorizeRoles('TEACHER'),
-  dashboardController.getTeacherDashboard
-)
+router.use(authenticate, subscriptionGuard)
+router.get('/dashboard/teacher', authorizeRoles('TEACHER'), dashboardController.getTeacherDashboard)
+router.get('/student', authorizeRoles('STUDENT'), dashboardController.getStudentDashboardController)
+
 module.exports = router

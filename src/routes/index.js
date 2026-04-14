@@ -48,6 +48,7 @@ router.use('/holiday', holidayRoute)
 
 // student
 router.use('/student', studentRoute)
+router.use('/dashboard', dashboardRoute)
 router.use('/exam', examRoute)
 router.use('/teacher/exams', teacherExamRoute)
 router.use('/admin/exam', adminExamRoute)

@@ -1241,53 +1241,53 @@ const adminClassService = {
         // Join Class
         {
           $lookup: {
-            from: "classes",
-            localField: "classId",
-            foreignField: "_id",
-            as: "classData",
+            from: 'classes',
+            localField: 'classId',
+            foreignField: '_id',
+            as: 'classData',
           },
         },
-        { $unwind: "$classData" },
+        { $unwind: '$classData' },
 
         // Join Section
         {
           $lookup: {
-            from: "sections",
-            localField: "sectionId",
-            foreignField: "_id",
-            as: "sectionData",
+            from: 'sections',
+            localField: 'sectionId',
+            foreignField: '_id',
+            as: 'sectionData',
           },
         },
-        { $unwind: "$sectionData" },
+        { $unwind: '$sectionData' },
 
         // Join Student
         {
           $lookup: {
-            from: "studentdetails",
-            localField: "studentId",
-            foreignField: "userId",
-            as: "studentData",
+            from: 'studentdetails',
+            localField: 'studentId',
+            foreignField: 'userId',
+            as: 'studentData',
           },
         },
-        { $unwind: "$studentData" },
-      ];
+        { $unwind: '$studentData' },
+      ]
 
       // Apply class filter (if provided)
       if (className) {
         pipeline.push({
           $match: {
-            "classData.name": className,
+            'classData.name': className,
           },
-        });
+        })
       }
 
       // Apply section filter (if provided)
       if (section) {
         pipeline.push({
           $match: {
-            "sectionData.name": section,
+            'sectionData.name': section,
           },
-        });
+        })
       }
 
       // Final projection (like populate select)
@@ -1295,22 +1295,22 @@ const adminClassService = {
         $project: {
           _id: 1,
           schoolId: 1,
-          "classId._id": "$classData._id",
-          "classId.name": "$classData.name",
-          "sectionId._id": "$sectionData._id",
-          "sectionId.name": "$sectionData.name",
-          "studentId._id": "$studentData._id",
-          "studentId.firstName": "$studentData.firstName",
-          "studentId.lastName": "$studentData.lastName",
-          rollNumber: 1
+          'classId._id': '$classData._id',
+          'classId.name': '$classData.name',
+          'sectionId._id': '$sectionData._id',
+          'sectionId.name': '$sectionData.name',
+          'studentId._id': '$studentData._id',
+          'studentId.firstName': '$studentData.firstName',
+          'studentId.lastName': '$studentData.lastName',
+          rollNumber: 1,
         },
-      });
+      })
 
-      const studentData = await Enrollment.aggregate(pipeline);
+      const studentData = await Enrollment.aggregate(pipeline)
 
-      return studentData;
+      return studentData
     } catch (error) {
-      throw error;
+      throw error
     }
   },
 
